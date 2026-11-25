@@ -53,6 +53,12 @@ function copyRecursive(src, dest, relPath = "") {
       ) {
         continue;
       }
+      if (
+        entryRel.startsWith("public/ai-style-refs/") &&
+        /\.(jpg|jpeg|png|webp)$/i.test(entry)
+      ) {
+        continue;
+      }
       copyRecursive(path.join(src, entry), path.join(dest, entry), entryRel);
     }
   } else {
@@ -96,6 +102,7 @@ console.log(
 const pkgPath = path.join(outDir, "package.json");
 const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
 pkg.name = "gk-mixer-nightworks";
+delete pkg.scripts["r2:sync-refs"];
 delete pkg.scripts["build:ios-algorithms"];
 delete pkg.scripts["dev:nightworks"];
 delete pkg.scripts["sync:nightworks"];

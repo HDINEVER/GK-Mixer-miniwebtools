@@ -40,6 +40,25 @@ export interface TonalStep {
   role?: TonalRole;
 }
 
+export type SwatchAdditiveRole = 'tint' | 'mix' | 'metallic' | 'topcoat' | 'clear';
+
+export interface SwatchFormulaAdditive {
+  id: string;
+  role: SwatchAdditiveRole;
+  /** Full descriptive name (e.g. "盖亚 072 中性灰Ⅱ" / "郡士 GX100 超级光油" / "消光黑") */
+  label: string;
+  /** Compact display label on floating swatch card (e.g. "盖亚 072" / "GX210 蓝金" / "消光黑") */
+  shortLabel: string;
+  /** Ratio / usage tag shown on card (e.g. "少量", "5%", "20%", "封层", "叠喷") */
+  amount?: string;
+  /** Visual swatch dot hex */
+  hex: string;
+  /** Optional linked catalog metadata */
+  brand?: string;
+  code?: string;
+  finish?: string;
+}
+
 export interface ColorData {
   id: string;
   hex: string;
@@ -58,6 +77,7 @@ export interface ColorData {
   labelNy?: number;
   labelScale?: number;
   assignedPaint?: CatalogPaint;
+  formulaAdditives?: SwatchFormulaAdditive[];
   tonalGradient?: TonalStep[];
 }
 
@@ -208,6 +228,7 @@ export interface FloatingSwatchNode {
   hex: string;
   basePaintHex?: string; // Original commercial bottle paint HEX when fine-tuned
   tintBadgeText?: string; // Compact drop-in modifier formula badge (e.g. "NDL033 (90%) + 白 (10%) · [+9%L 提亮]")
+  formulaAdditives?: SwatchFormulaAdditive[]; // Multi-paint formula stack (A + B + C: tints, metallics, topcoats/clears)
   mixRatio?: string;
   lightness?: number;
   chroma?: number;

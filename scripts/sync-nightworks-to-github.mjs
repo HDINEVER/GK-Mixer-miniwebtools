@@ -89,8 +89,6 @@ async function main() {
         token = c;
         apiReachable = true;
         console.log(`[sync] Authenticated as GitHub user: ${uRes.data?.login} (token len=${c.length})`);
-        const localEnvPath = path.join(repoRoot, "GK-Mixer-miniwebtools-main", ".env.local");
-        fs.writeFileSync(localEnvPath, `GITHUB_PAT=${c}\n`, "utf8");
         break;
       } else {
         console.log(`[sync] Candidate len=${c.length} returned HTTP ${uRes.status}: ${uRes.data?.message}`);

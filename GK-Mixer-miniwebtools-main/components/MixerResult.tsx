@@ -371,8 +371,8 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
 
   if (!color) {
     return (
-      <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-900/50">
-        <div className="w-14 h-14 rounded-2xl bg-accent/12 flex items-center justify-center text-accent mb-4 shadow-sm">
+      <div className="bp-dashed-box h-full min-h-[320px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="bp-swatch w-14 h-14 rounded-2xl bg-accent/12 flex items-center justify-center text-accent mb-4 shadow-sm">
           <DropIcon className="w-7 h-7" weight="bold" />
         </div>
         <p className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">
@@ -389,7 +389,7 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
           <button
             type="button"
             onClick={onNavigateToExtract}
-            className="px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-bold shadow-md active:scale-95 transition-all flex items-center gap-1.5 whitespace-nowrap"
+            className="bp-btn gk-btn-primary px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-bold shadow-md active:scale-95 transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <PlusIcon className="w-4 h-4" weight="bold" />
             <span>{lang === 'zh' ? '前往取色页面' : lang === 'ja' ? '色抽出へ' : 'Go to Pick Color'}</span>
@@ -488,7 +488,7 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
 
              {/* Intermediate / Secondary Translucent Color Sources Toggle (启用间色色源开关) */}
              <div className="w-full mb-3">
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                <div className="bp-subcard-lg flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
@@ -498,10 +498,10 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
                               ? '中間色ソースを有効化 (橙・緑・紫)'
                               : 'Use Secondary Color Sources (O / G / P)'}
                          </span>
-                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-700">
-                            <span className="w-2 h-2 rounded-full bg-[#FF8000]" title="色源橙 015" />
-                            <span className="w-2 h-2 rounded-full bg-[#00FF00]" title="色源绿 036" />
-                            <span className="w-2 h-2 rounded-full bg-[#8000FF]" title="色源紫 037" />
+                         <span className="bp-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-700">
+                            <span className="bp-dot w-2.5 h-2.5 rounded-full bg-[#FF8000]" title="色源橙 015" />
+                            <span className="bp-dot w-2.5 h-2.5 rounded-full bg-[#00FF00]" title="色源绿 036" />
+                            <span className="bp-dot w-2.5 h-2.5 rounded-full bg-[#8000FF]" title="色源紫 037" />
                          </span>
                       </div>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
@@ -527,7 +527,7 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
                       role="switch"
                       aria-checked={useSecondaryColors}
                       onClick={handleToggleSecondaryColors}
-                      className={`gk-switch-track relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      className={`gk-switch-track relative inline-flex h-6 w-11 shrink-0 items-center cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                         useSecondaryColors ? 'gk-switch-track-on bg-accent' : 'gk-switch-track-off bg-slate-300 dark:bg-slate-600'
                       }`}
                    >
@@ -550,7 +550,7 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
                 />
              </div>
 
-             <div className="bp-subcard-lg flex flex-col sm:flex-row gap-4 items-end w-full justify-center bg-slate-50 dark:bg-slate-800/30 p-3.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-700 relative overflow-hidden min-h-[260px]">
+             <div className="bp-subcard-lg flex flex-col sm:flex-row gap-4 items-center sm:items-start w-full justify-center bg-slate-50 dark:bg-slate-800/30 p-3.5 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-700 relative overflow-hidden">
                 
                 {/* Bottle Graphic */}
                 <div className="relative mx-auto sm:mx-0 flex-shrink-0">
@@ -619,8 +619,8 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
                          const targetHsb = rgbToHsb(targetRgb.r, targetRgb.g, targetRgb.b);
                          if (targetHsb.s < 15) {
                              return (
-                                 <div className="mb-2 px-2 py-1 rounded text-[10px] flex items-center justify-center bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700">
-                                     <span className="text-slate-400 dark:text-slate-500 font-medium">
+                                 <div className="bp-subcard mb-2 px-2.5 py-1.5 rounded text-[10px] flex items-center justify-center bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700">
+                                     <span className="text-slate-500 dark:text-slate-400 font-medium">
                                          {lang === 'zh' ? '低饱和度 - 无需色相验证' : lang === 'ja' ? '低彩度 - 色相検証不要' : 'Low Saturation - No Hue Check'}
                                      </span>
                                  </div>
@@ -658,7 +658,7 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
                          };
                          const config = statusConfig[hueVerification.status];
                          return (
-                             <div className={`mb-2 px-2.5 py-1.5 rounded-lg text-[10px] flex items-center justify-between ${config.bgColor}`}>
+                             <div className={`bp-subcard mb-2 px-2.5 py-1.5 rounded-lg text-[10px] flex items-center justify-between ${config.bgColor}`}>
                                  <span className={`flex items-center gap-1 font-medium ${config.color}`}>
                                      {config.icon}
                                      {config.text}
@@ -687,12 +687,12 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
                            >
                              <div className="flex items-center gap-2 min-w-0">
                                <div
-                                 className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 shadow-xs shrink-0"
+                                 className="bp-dot w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 shadow-xs shrink-0"
                                  style={{ backgroundColor: layer.color }}
                                />
                                <div className="min-w-0 flex flex-col">
                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${rolePillClass}`}>
+                                   <span className={`bp-badge text-[9px] font-bold px-1.5 py-0.5 rounded ${rolePillClass}`}>
                                      {layer.roleBadge}
                                    </span>
                                    <span className="text-slate-700 dark:text-slate-200 font-mono font-bold">
@@ -765,7 +765,7 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
                         </h3>
                         <div className="flex items-center gap-1">
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold inline-flex items-center gap-0.5 ${
+                            className={`bp-badge px-1.5 py-0.5 rounded text-[9px] font-bold inline-flex items-center gap-0.5 ${
                               professionalRecipe.strategy === 'high-brightness'
                                 ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300'
                                 : professionalRecipe.strategy === 'mid-brightness'

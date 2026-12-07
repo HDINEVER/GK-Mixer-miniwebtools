@@ -319,7 +319,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
 
       {/* Warning Banner when Cross-Brand Mixing is Enabled or Different Brands are Selected */}
       {(allowCrossBrand || isDifferentBrand) && (
-        <div className="rounded-xl border border-amber-400/80 dark:border-amber-500/60 bg-amber-50/90 dark:bg-amber-950/45 px-2.5 py-2 text-[11px] text-amber-900 dark:text-amber-200 space-y-1 animate-in fade-in duration-150">
+        <div className="bp-dashed-box rounded-xl border border-amber-400/80 dark:border-amber-500/60 bg-amber-50/90 dark:bg-amber-950/45 px-2.5 py-2 text-[11px] text-amber-900 dark:text-amber-200 space-y-1 animate-in fade-in duration-150">
           <div className="flex items-start gap-1.5 font-extrabold leading-snug">
             <WarningIcon className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" weight="fill" />
             <span>
@@ -327,7 +327,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
             </span>
           </div>
           {isDifferentSolvent && (
-            <div className="rounded-lg bg-rose-600/15 dark:bg-rose-950/80 border border-rose-500/50 px-2 py-1 text-[10px] font-black text-rose-700 dark:text-rose-300">
+            <div className="bp-badge rounded-lg bg-rose-600/15 dark:bg-rose-950/80 border border-rose-500/50 px-2 py-1 text-[10px] font-black text-rose-700 dark:text-rose-300">
               🚫 水油不相溶警告：当前 A 槽为「{solventA === "oil" ? "🧪油性漆" : "💧水性漆"}」、B 槽为「{solventB === "oil" ? "🧪油性漆" : "💧水性漆"}」，油性与水性直接混合会发生絮凝结块导致油漆报废，严禁直接混调！
             </div>
           )}
@@ -347,7 +347,9 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
             }
             setPickerQuery("");
           }}
-          className={`bp-subcard group flex items-center gap-2 rounded-xl border p-2 text-left transition cursor-pointer min-w-0 ${
+          className={`bp-subcard ${
+            activePickerSlot === "A" ? "bp-subcard-active" : ""
+          } group flex items-center gap-2 rounded-xl border p-2 text-left transition cursor-pointer min-w-0 ${
             activePickerSlot === "A"
               ? "border-accent ring-2 ring-accent/30 bg-accent/5 dark:bg-accent/15"
               : "border-slate-200 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/80 hover:border-accent/60"
@@ -365,7 +367,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                 className="bp-swatch relative h-10 w-10 rounded-lg border border-black/15 shrink-0 overflow-hidden flex items-center justify-center"
                 style={{ backgroundColor: paintA.hex }}
               >
-                <span className="absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
+                <span className="bp-swatch-overlay-badge absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
                   A·{pctA}%
                 </span>
               </div>
@@ -375,7 +377,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
               className="bp-swatch relative h-10 w-10 rounded-lg border border-black/15 shrink-0 overflow-hidden flex items-center justify-center"
               style={{ backgroundColor: "#3B82F6" }}
             >
-              <span className="absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
+              <span className="bp-swatch-overlay-badge absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
                 A·{pctA}%
               </span>
             </div>
@@ -383,7 +385,9 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
               <span className="truncate text-[10px] font-extrabold text-accent">
-                {paintA ? `${localizedBrand(paintA.brand, lang)} ${paintA.code}` : "选择油漆 A"}
+                {paintA
+                  ? `${localizedBrand(paintA.brand, lang)}${paintA.code && paintA.code !== "null" ? ` ${paintA.code}` : ""}`
+                  : "选择油漆 A"}
               </span>
               <CaretDownIcon className="h-3 w-3 text-slate-400 shrink-0" />
             </div>
@@ -419,7 +423,9 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
             }
             setPickerQuery("");
           }}
-          className={`bp-subcard group flex items-center gap-2 rounded-xl border p-2 text-left transition cursor-pointer min-w-0 ${
+          className={`bp-subcard ${
+            activePickerSlot === "B" ? "bp-subcard-active" : ""
+          } group flex items-center gap-2 rounded-xl border p-2 text-left transition cursor-pointer min-w-0 ${
             activePickerSlot === "B"
               ? "border-accent ring-2 ring-accent/30 bg-accent/5 dark:bg-accent/15"
               : "border-slate-200 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/80 hover:border-accent/60"
@@ -437,7 +443,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                 className="bp-swatch relative h-10 w-10 rounded-lg border border-black/15 shrink-0 overflow-hidden flex items-center justify-center"
                 style={{ backgroundColor: paintB.hex }}
               >
-                <span className="absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
+                <span className="bp-swatch-overlay-badge absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
                   B·{pctB}%
                 </span>
               </div>
@@ -447,7 +453,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
               className="bp-swatch relative h-10 w-10 rounded-lg border border-black/15 shrink-0 overflow-hidden flex items-center justify-center"
               style={{ backgroundColor: "#EAB308" }}
             >
-              <span className="absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
+              <span className="bp-swatch-overlay-badge absolute left-0.5 top-0.5 rounded bg-slate-900/85 px-1 text-[8px] font-mono font-black text-white">
                 B·{pctB}%
               </span>
             </div>
@@ -455,7 +461,9 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
               <span className="truncate text-[10px] font-extrabold text-accent">
-                {paintB ? `${localizedBrand(paintB.brand, lang)} ${paintB.code}` : "选择油漆 B"}
+                {paintB
+                  ? `${localizedBrand(paintB.brand, lang)}${paintB.code && paintB.code !== "null" ? ` ${paintB.code}` : ""}`
+                  : "选择油漆 B"}
               </span>
               <CaretDownIcon className="h-3 w-3 text-slate-400 shrink-0" />
             </div>
@@ -471,7 +479,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
 
       {/* Inline Searchable Brand Paint Selector Drawer (when Slot A or Slot B is active) */}
       {activePickerSlot && (
-        <div className="rounded-xl border border-accent/40 bg-slate-50/95 dark:bg-slate-950/90 p-2.5 space-y-2 animate-in fade-in duration-150">
+        <div className="bp-subcard rounded-xl border border-accent/40 bg-slate-50/95 dark:bg-slate-950/90 p-2.5 space-y-2 animate-in fade-in duration-150">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
               正在选择「油漆 {activePickerSlot}」
@@ -529,14 +537,14 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
 
           {/* Brand Pills (Locked to paintA.brand when selecting Slot B in default same-brand mode) */}
           {IS_SINGLE_BRAND_EDITION ? null : !allowCrossBrand && activePickerSlot === "B" && paintA ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[10px]">
+            <div className="bp-dashed-box flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[10px]">
               <span className="font-extrabold text-emerald-800 dark:text-emerald-200">
                 🔒 默认仅允许同一品牌「{localizedBrand(paintA.brand, lang)}」内部混色
               </span>
               <button
                 type="button"
                 onClick={() => setAllowCrossBrand(true)}
-                className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black text-white hover:bg-amber-600 transition cursor-pointer"
+                className="bp-pill-active rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black text-white hover:bg-amber-600 transition cursor-pointer"
               >
                 🔓 手动开启跨品牌混合
               </button>
@@ -557,8 +565,8 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                   onClick={() => setPickerBrand(b.id)}
                   className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition ${
                     pickerBrand === b.id
-                      ? "bg-accent text-white"
-                      : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                      ? "bp-pill-active bg-accent text-white"
+                      : "bp-pill bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                   }`}
                 >
                   {b.label}
@@ -579,7 +587,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                   ? "搜索色号或名称 (如 NAL057 / 钴蓝 / NDL033)…"
                   : "搜索色号或名称 (如 004 / 钴蓝 / EX01 / GP-01)…"
               }
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-accent"
+              className="bp-input w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -592,16 +600,17 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                   key={p.id}
                   type="button"
                   onClick={() => handleSelectPaintForSlot(p)}
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 text-left hover:border-accent transition cursor-pointer min-w-0"
+                  className="bp-subcard flex items-center gap-1.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 text-left hover:border-accent transition cursor-pointer min-w-0"
                 >
                   <span
-                    className="h-5 w-5 rounded border border-black/15 shrink-0"
+                    className="bp-swatch h-5 w-5 rounded border border-black/15 shrink-0"
                     style={{ backgroundColor: p.hex }}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1 min-w-0">
                       <span className="truncate text-[10px] font-extrabold text-slate-800 dark:text-slate-100">
-                        {localizedBrand(p.brand, lang)} {p.code}
+                        {localizedBrand(p.brand, lang)}
+                        {p.code && p.code !== "null" ? ` ${p.code}` : ""}
                       </span>
                       <span className="shrink-0 text-[8px] font-bold text-slate-400">
                         {st === "oil" ? "油" : "水"}
@@ -633,11 +642,11 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
         {/* Live Mixbox Gradient Slider */}
         <div className="relative flex items-center h-5 w-full select-none">
           <div
-            className="w-full h-3 rounded-full border border-black/20 dark:border-white/20 shadow-inner"
+            className="bp-gradient-slider-track w-full h-3 rounded-full border border-black/20 dark:border-white/20 shadow-inner"
             style={{ background: mixGradientCss }}
           />
           <div
-            className="pointer-events-none absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-1 ring-black/40 shadow-md"
+            className="bp-gradient-slider-thumb pointer-events-none absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-1 ring-black/40 shadow-md"
             style={{
               left: `${ratioBPct}%`,
               backgroundColor: mixedHex,
@@ -667,8 +676,8 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                 onClick={() => setRatioBPct(pval)}
                 className={`flex-1 py-1 rounded-lg font-mono text-[10px] font-extrabold transition cursor-pointer ${
                   active
-                    ? "bg-accent text-white shadow-2xs"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    ? "bp-pill-active bg-accent text-white shadow-2xs"
+                    : "bp-pill bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 {preset.label}
@@ -679,11 +688,11 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
       </div>
 
       {/* Mixed Result Banner + 1-Click Send to Right BrandMatcher */}
-      <div className="rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 p-2.5 space-y-2.5">
+      <div className="bp-subcard rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 p-2.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {/* Visual A + B -> Mix Swatch Strip */}
-            <div className="flex items-center h-9 rounded-lg overflow-hidden border border-black/15 dark:border-white/15 shrink-0 shadow-2xs">
+            <div className="bp-swatch flex items-center h-9 rounded-lg overflow-hidden border border-black/15 dark:border-white/15 shrink-0 shadow-2xs">
               <span
                 className="w-4 h-full"
                 style={{ backgroundColor: paintA?.hex || "#3B82F6" }}
@@ -711,8 +720,14 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                 </span>
               </div>
               <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">
-                {paintA ? `${localizedBrand(paintA.brand, lang)}${paintA.code}` : "A"} ({dropsA}滴) +{" "}
-                {paintB ? `${localizedBrand(paintB.brand, lang)}${paintB.code}` : "B"} ({dropsB}滴)
+                {paintA
+                  ? `${localizedBrand(paintA.brand, lang)}${paintA.code && paintA.code !== "null" ? paintA.code : ""}`
+                  : "A"}{" "}
+                ({dropsA}滴) +{" "}
+                {paintB
+                  ? `${localizedBrand(paintB.brand, lang)}${paintB.code && paintB.code !== "null" ? paintB.code : ""}`
+                  : "B"}{" "}
+                ({dropsB}滴)
               </div>
             </div>
           </div>
@@ -730,7 +745,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
 
         {/* Fast Same-Color Paint Matches (同色现成油漆快速匹配) */}
         {topSameColorPaints.length > 0 && (
-          <div className="space-y-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70">
+          <div className="bp-top-divider space-y-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 flex items-center gap-1">
                 <SparkleIcon className="h-3 w-3 text-amber-500" weight="fill" />
@@ -749,7 +764,7 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                 return (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-1.5 min-w-0"
+                    className="bp-subcard flex items-center justify-between gap-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-1.5 min-w-0"
                   >
                     <button
                       type="button"
@@ -765,13 +780,14 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                         className="shrink-0"
                       >
                         <span
-                          className="h-6 w-6 rounded-md border border-black/15 shrink-0 overflow-hidden flex items-center justify-center block"
+                          className="bp-swatch h-6 w-6 rounded-md border border-black/15 shrink-0 overflow-hidden flex items-center justify-center block"
                           style={{ backgroundColor: p.hex }}
                         />
                       </PaintBottleHover>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[10px] font-black text-slate-800 dark:text-slate-100">
-                          {localizedBrand(p.brand, lang)} {p.code}
+                          {localizedBrand(p.brand, lang)}
+                          {p.code && p.code !== "null" ? ` ${p.code}` : ""}
                         </div>
                         <div className="truncate text-[9px] text-slate-500 dark:text-slate-400">
                           {p.name} · <span className="font-mono">ΔE {m.deltaE.toFixed(1)}</span> ({qText})
@@ -785,8 +801,8 @@ export const DualBrandPaintMixerCard: React.FC<DualBrandPaintMixerCardProps> = (
                         onClick={() => onAssignCatalogPaint(p)}
                         className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-extrabold transition cursor-pointer flex items-center gap-0.5 ${
                           isAssigned
-                            ? "bg-emerald-600 text-white"
-                            : "bg-accent/12 text-accent hover:bg-accent hover:text-white"
+                            ? "bp-use-btn-used bg-emerald-600 text-white"
+                            : "bp-use-btn bg-accent/12 text-accent hover:bg-accent hover:text-white"
                         }`}
                       >
                         {isAssigned ? (

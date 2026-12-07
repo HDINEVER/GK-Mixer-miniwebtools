@@ -45,7 +45,12 @@ function copyRecursive(src, dest, relPath = "") {
       if (entry === ".DS_Store") continue;
       const entryRel = relPath ? `${relPath}/${entry}` : entry;
       if (!relPath && EXCLUDED_TOP_ITEMS.has(entry)) continue;
-      if (entryRel === ".github/workflows/build-apk.yml") continue;
+      if (
+        entryRel === ".github/workflows/build-apk.yml" ||
+        entryRel === ".github/workflows/deploy.yml"
+      ) {
+        continue;
+      }
       if (
         entryRel.startsWith("public/paints/") &&
         entryRel !== "public/paints/nightworks" &&
@@ -111,21 +116,40 @@ delete pkg.scripts["cap:sync"];
 delete pkg.scripts["cap:open"];
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n", "utf8");
 
+const pkgLockPath = path.join(outDir, "package-lock.json");
+if (fs.existsSync(pkgLockPath)) {
+  const pkgLock = JSON.parse(fs.readFileSync(pkgLockPath, "utf8"));
+  pkgLock.name = "gk-mixer-nightworks";
+  if (pkgLock.packages && pkgLock.packages[""]) {
+    pkgLock.packages[""].name = "gk-mixer-nightworks";
+  }
+  fs.writeFileSync(pkgLockPath, JSON.stringify(pkgLock, null, 2) + "\n", "utf8");
+}
+
 const wranglerPath = path.join(outDir, "wrangler.toml");
 const wranglerContent = `name = "gk-mixer-nightworks"
 compatibility_date = "2024-12-01"
 
 [assets]
 directory = "./dist"
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true
 `;
 fs.writeFileSync(wranglerPath, wranglerContent, "utf8");
 
+// Remove legacy GitHub Actions Pages workflow (deployment is handled directly by Cloudflare Workers Builds)
 const subDeployWorkflowPath = path.join(outDir, ".github", "workflows", "deploy.yml");
 if (fs.existsSync(subDeployWorkflowPath)) {
-  const wfContent = fs
-    .readFileSync(subDeployWorkflowPath, "utf8")
-    .replace(/--project-name=gkcolor-mixer/g, "--project-name=gk-mixer-nightworks");
-  fs.writeFileSync(subDeployWorkflowPath, wfContent, "utf8");
+  fs.rmSync(subDeployWorkflowPath, { force: true });
 }
 
 // 4. Write clean README.md & proprietary LICENSE

@@ -5,6 +5,7 @@ import {
   Language,
   PaintProject,
   PartCanvas,
+  SwatchFormulaAdditive,
 } from "../types";
 import {
   loadBottle,
@@ -19,6 +20,8 @@ import { localizedBrand } from "../utils/paintCatalog";
 import { computeBrandTintRecipe } from "../utils/brandTintRecipe";
 import { getContrastColor } from "../utils/colorUtils";
 import { cleanPaintCardName, SwatchSettings } from "../utils/swatchLayout";
+import { THEME_SYNC_EVENT } from "../utils/accentTheme";
+import { createAndCopyShareLink } from "../utils/shareLink";
 import {
   isValidImageSrc,
   reconstructCompositeFromSession,
@@ -47,6 +50,8 @@ import {
   FilmStripIcon,
   SparkleIcon,
   ArrowsClockwiseIcon,
+  LinkSimpleIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react";
 
 export type PosterThemeMode = "light" | "dark";
@@ -202,7 +207,7 @@ interface ProjectSharePosterModalProps {
   lang: Language;
 }
 
-const inferStepCategoryMeta = (actionText: string) => {
+const inferStepCategoryMeta = (actionText: string, primaryAccentHex = "#2563EB") => {
   if (/Citadel|Recess|Chunky|Fine Edge|Dot Highlight|Stippl|Glaze|Contrast|Slapchop|NMM|手涂|层涂|点拍|刀锋/.test(actionText)) {
     return { label: "战锤手涂", color: "#0284C7" };
   }
@@ -210,16 +215,38 @@ const inferStepCategoryMeta = (actionText: string) => {
     return { label: "底漆打底", color: "#64748B" };
   }
   if (/阴影|高光|MAX|预置|渍洗|旧化|滤镜|掉漆|Grimdark|OSL|荧光/.test(actionText)) {
-    return { label: "光影层次", color: "#F59E0B" };
+    return { label: "光影层次", color: "#D97706" };
   }
   if (/保护漆|消光|光油|半光|封层|水研|抛光/.test(actionText)) {
-    return { label: "封层保护", color: "#10B981" };
+    return { label: "封层保护", color: "#059669" };
   }
   if (/水贴|渗线|刻线|蚀刻片|细节|点缀|遮盖/.test(actionText)) {
-    return { label: "分色细节", color: "#8B5CF6" };
+    return { label: "分色细节", color: "#7C3AED" };
   }
-  return { label: "主色面漆", color: "#EF5350" };
+  return { label: "主色面漆", color: primaryAccentHex };
 };
+
+function hexWithAlpha(hex: string, alpha: number): string {
+  const clean = String(hex || "").replace("#", "").trim();
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num) || full.length !== 6) return `rgba(37, 99, 235, ${alpha})`;
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function readLiveWebAccentHex(): string {
+  if (typeof window === "undefined") return "#2563EB";
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue("--accent-color")
+    .trim();
+  if (/^#[0-9a-fA-F]{3,6}$/.test(raw)) {
+    return raw.toUpperCase();
+  }
+  return "#2563EB";
+}
 
 function shiftHexL(hex: string, deltaL: number): string {
   const clean = hex.replace("#", "").trim();
@@ -432,6 +459,8 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
   const [cornerRadius, setCornerRadius] = useState<number>(14);
   const [shadowFollowsPaintColor, setShadowFollowsPaintColor] = useState<boolean>(false);
   const [enableEffectAnimation, setEnableEffectAnimation] = useState<boolean>(false);
+  const [isCreatingShareLink, setIsCreatingShareLink] = useState<boolean>(false);
+  const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
 
   // Holo Foil style specific customizable parameters
   const [holoPreset, setHoloPreset] = useState<HoloPreset>("bursts");
@@ -476,6 +505,13 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
   const [showQrCard, setShowQrCard] = useState<boolean>(true);
   const [showPromoQr, setShowPromoQr] = useState<boolean>(true);
   const [renderRetryCount, setRenderRetryCount] = useState<number>(0);
+  const [webThemeEpoch, setWebThemeEpoch] = useState<number>(0);
+
+  useEffect(() => {
+    const onThemeSync = () => setWebThemeEpoch((v) => v + 1);
+    window.addEventListener(THEME_SYNC_EVENT, onThemeSync);
+    return () => window.removeEventListener(THEME_SYNC_EVENT, onThemeSync);
+  }, []);
 
   // Interactive Live Preview pan & zoom state
   const [previewScale, setPreviewScale] = useState<number>(1);
@@ -595,6 +631,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
           ny: c.sampleY ?? 0.5,
           hex: c.hex,
           paint: c.assignedPaint,
+          formulaAdditives: c.formulaAdditives,
           labelNx: c.labelNx,
           labelNy: c.labelNy,
           labelScale: c.labelScale,
@@ -607,6 +644,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
         const isLight = posterTheme === "light";
         const isHolo = stylePreset === "holo";
         const isGoldHolo = isHolo && holoPreset === "gold";
+        const webAccentHex = readLiveWebAccentHex();
         const palette = isHolo
           ? isLight
             ? {
@@ -659,8 +697,8 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               }
           : isLight
           ? {
-              sheetBg: "#F4F6FA",
-              gridLine: "rgba(15, 23, 42, 0.045)",
+              sheetBg: "#F4F7FB",
+              gridLine: "rgba(15, 23, 42, 0.05)",
               cardBg: "#FFFFFF",
               cardBgAlt: "#F8FAFC",
               border: "#0F172A",
@@ -669,15 +707,15 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               textPrimary: "#0F172A",
               textSecondary: "#334155",
               textMuted: "#64748B",
-              accent: "#EF5350",
-              accentSoft: "rgba(239, 83, 80, 0.12)",
+              accent: webAccentHex,
+              accentSoft: hexWithAlpha(webAccentHex, 0.12),
               directBg: "#ECFDF5",
               directText: "#047857",
               tintBg: "#FFFBEB",
               tintText: "#B45309",
               chipBg: "#F1F5F9",
               chipText: "#334155",
-              connector: "#94A3B8",
+              connector: webAccentHex,
               artBg: "#0F172A",
             }
           : {
@@ -685,21 +723,21 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               gridLine: "rgba(148, 163, 184, 0.055)",
               cardBg: "#111827",
               cardBgAlt: "#1E293B",
-              border: "#64748B",
+              border: "#475569",
               borderSubtle: "#334155",
               hardShadow: "#020617",
               textPrimary: "#F8FAFC",
               textSecondary: "#CBD5E1",
               textMuted: "#94A3B8",
-              accent: "#EF5350",
-              accentSoft: "rgba(239, 83, 80, 0.18)",
+              accent: webAccentHex,
+              accentSoft: hexWithAlpha(webAccentHex, 0.2),
               directBg: "rgba(16, 185, 129, 0.16)",
               directText: "#34D399",
               tintBg: "rgba(245, 158, 11, 0.16)",
               tintText: "#FBBF24",
               chipBg: "#1E293B",
               chipText: "#E2E8F0",
-              connector: "#64748B",
+              connector: webAccentHex,
               artBg: "#020617",
             };
 
@@ -709,41 +747,62 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
         const hasSpec = hasPaints || hasSteps || hasQr;
         const isSide = posterLayout !== "bottom" && hasSpec;
 
+        const maxAdditivesPerNode = hasPaints
+          ? part.nodes.reduce(
+              (maxCnt, n) =>
+                Math.max(maxCnt, Array.isArray(n.formulaAdditives) ? n.formulaAdditives.length : 0),
+              0
+            )
+          : 0;
+        const formulaStripRows =
+          maxAdditivesPerNode > 0
+            ? Math.min(2, Math.ceil(Math.min(maxAdditivesPerNode, 4) / 2))
+            : 0;
+
         // ------------------------------------------------------------
         // Layout computation (all values in px at unit scale `u`)
         // ------------------------------------------------------------
         const computeLayout = (u: number) => {
           const r = (v: number) => Math.round(v * u);
           const specPanelW = isSide ? r(900) : Math.round(1080 * u);
-          const padX = r(40);
-          const padTop = r(40);
-          const padBottom = r(40);
-          const sectionGap = r(36);
-          const headerH = r(30);
-          const headerGap = r(16);
+          const padX = r(36);
+          const padTop = r(32);
+          const padBottom = r(32);
+          const sectionGap = r(26);
+          const headerH = r(28);
+          const headerGap = r(12);
           const contentW = specPanelW - padX * 2;
 
           const paintCols = isSide ? 3 : 4;
-          const paintGap = r(18);
+          const paintGap = r(16);
           const paintCardW = Math.floor((contentW - paintGap * (paintCols - 1)) / paintCols);
-          const paintColorH = r(96);
-          const paintCardH = paintColorH + r(96);
+          const paintColorH = r(78);
+          const formulaRowUnitH = r(22);
+          const paintFormulaH =
+            formulaStripRows > 0 ? r(12) + formulaStripRows * formulaRowUnitH + r(6) : 0;
+          const paintCardH = paintColorH + r(82) + paintFormulaH;
           const paintRows = hasPaints ? Math.ceil(part.nodes.length / paintCols) : 0;
           const paintsGridH =
             paintRows * paintCardH + Math.max(0, paintRows - 1) * paintGap;
 
-          const stepCols = isSide ? 3 : 4;
-          const stepArrowGap = r(34);
-          const stepRowGap = r(44);
+          const stepCols = isSide
+            ? part.steps.length >= 10
+              ? 4
+              : 3
+            : part.steps.length >= 9
+            ? 5
+            : 4;
+          const stepArrowGap = stepCols >= 5 ? r(16) : r(22);
+          const stepRowGap = r(24);
           const stepCardW = Math.floor(
             (contentW - stepArrowGap * (stepCols - 1)) / stepCols
           );
-          const stepCardH = r(200);
+          const stepCardH = r(116);
           const stepRows = hasSteps ? Math.ceil(part.steps.length / stepCols) : 0;
           const stepsGridH =
             stepRows * stepCardH + Math.max(0, stepRows - 1) * stepRowGap;
 
-          const qrCardH = r(232);
+          const qrCardH = r(206);
 
           const blocks: number[] = [];
           if (hasPaints) blocks.push(headerH + headerGap + paintsGridH);
@@ -780,6 +839,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
             paintGap,
             paintCardW,
             paintColorH,
+            paintFormulaH,
             paintCardH,
             paintsGridH,
             stepCols,
@@ -864,7 +924,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       logoImg,
                       fgColor: "#0F172A",
                       bgColor: "#FFFFFF",
-                      accentBorderColor: "#EF5350",
+                      accentBorderColor: webAccentHex,
                       logoScale: 0.21,
                     }),
                     false
@@ -913,6 +973,9 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     code: cat?.code || node.paintCode,
                   })
                 : null;
+            const additives: SwatchFormulaAdditive[] = Array.isArray(node.formulaAdditives)
+              ? node.formulaAdditives
+              : [];
             return {
               node,
               hex,
@@ -927,6 +990,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               isFineTuned,
               isCustom: !cat && !node.paintCode,
               recipeText,
+              additives,
               thumb,
             };
           })
@@ -1108,31 +1172,31 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
             ctx.stroke();
             ctx.restore();
           } else {
-            const off = r(4.5);
+            const off = r(3.2);
             const effectiveShadowColor =
               shadowFollowsPaintColor && assignedPaintHex
                 ? assignedPaintHex
                 : palette.hardShadow;
 
-            // 1. Offset hard shadow
+            // 1. Offset hard shadow (matches .gk-panel-card / .bp-subcard-lg 3px wireframe depth)
             ctx.save();
             drawCardShape(ctx, x + off, y + off, w, h, radiusPx, cornerStyle);
             ctx.fillStyle = effectiveShadowColor;
             ctx.fill();
             if (shadowFollowsPaintColor && assignedPaintHex) {
               ctx.strokeStyle = palette.border;
-              ctx.lineWidth = r(1.5);
+              ctx.lineWidth = r(1.3);
               ctx.stroke();
             }
             ctx.restore();
 
-            // 2. Main card surface & wireframe border
+            // 2. Main card surface & crisp blueprint wireframe border
             ctx.save();
             drawCardShape(ctx, x, y, w, h, radiusPx, cornerStyle);
             ctx.fillStyle = fill;
             ctx.fill();
             ctx.strokeStyle = palette.border;
-            ctx.lineWidth = r(2);
+            ctx.lineWidth = r(1.6);
             ctx.stroke();
             ctx.restore();
           }
@@ -1239,10 +1303,10 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
           const fittedSub = fitText(subtitle, x + maxW - subX);
           ctx.fillText(fittedSub, subX, y + badgeH / 2 + r(1));
 
-          if (isHolo) {
-            const lineStartX = subX + ctx.measureText(fittedSub).width + r(16);
-            if (lineStartX < x + maxW - r(24)) {
-              ctx.save();
+          const lineStartX = subX + ctx.measureText(fittedSub).width + r(14);
+          if (lineStartX < x + maxW - r(18)) {
+            ctx.save();
+            if (isHolo) {
               ctx.strokeStyle = createHoloFoilGrad(
                 lineStartX,
                 y + badgeH / 2,
@@ -1251,12 +1315,16 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               );
               ctx.lineWidth = r(1.5);
               ctx.globalAlpha = 0.55;
-              ctx.beginPath();
-              ctx.moveTo(lineStartX, y + badgeH / 2);
-              ctx.lineTo(x + maxW, y + badgeH / 2);
-              ctx.stroke();
-              ctx.restore();
+            } else {
+              ctx.strokeStyle = palette.borderSubtle;
+              ctx.lineWidth = Math.max(1, r(1.1));
+              ctx.setLineDash([r(4), r(3)]);
             }
+            ctx.beginPath();
+            ctx.moveTo(lineStartX, y + badgeH / 2);
+            ctx.lineTo(x + maxW, y + badgeH / 2);
+            ctx.stroke();
+            ctx.restore();
           }
           ctx.textBaseline = "alphabetic";
         };
@@ -1338,6 +1406,19 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               ctx.lineTo(specX + L.specPanelW, gy);
               ctx.stroke();
             }
+            // Subtle engineering crosshair intersection ticks every 96u
+            ctx.strokeStyle = hexWithAlpha(palette.accent, isLight ? 0.16 : 0.22);
+            const tick = r(3);
+            for (let gx = specX + step * 2; gx < specX + L.specPanelW; gx += step * 4) {
+              for (let gy = specY + step * 2; gy < specY + specH; gy += step * 4) {
+                ctx.beginPath();
+                ctx.moveTo(gx - tick, gy);
+                ctx.lineTo(gx + tick, gy);
+                ctx.moveTo(gx, gy - tick);
+                ctx.lineTo(gx, gy + tick);
+                ctx.stroke();
+              }
+            }
             ctx.restore();
           }
 
@@ -1348,17 +1429,22 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
           }
           let sectionIdx = 0;
 
-          // C. 使用的油漆 (tonal swatch grid)
+          // C. 使用的油漆 (tonal swatch + multi-paint mixed formula grid)
           if (hasPaints) {
             sectionIdx += 1;
+            const mixedPaintCount = paintInfos.filter((p) => p.additives.length > 0).length;
             drawSectionHeader(
               cx,
               curY,
               sectionIdx,
               "使用的油漆",
               isHolo
-                ? `HOLO SWATCHES · ${part.nodes.length} 款收藏级色卡`
-                : `PAINTS · ${part.nodes.length} 款`,
+                ? `HOLO SWATCHES · ${part.nodes.length} 款收藏级色卡${
+                    mixedPaintCount > 0 ? ` · ${mixedPaintCount} 项含混色配方` : ""
+                  }`
+                : `PAINTS · ${part.nodes.length} 款${
+                    mixedPaintCount > 0 ? ` · ${mixedPaintCount} 项复合调配` : ""
+                  }`,
               L.contentW
             );
             const gridY = curY + L.headerH + L.headerGap;
@@ -1400,7 +1486,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               }
               const blockX = x + thumbW;
               const blockW = w - thumbW;
-              const stripH = r(26);
+              const stripH = r(22);
               const mainH = L.paintColorH - stripH;
               ctx.fillStyle = info.hex;
               ctx.fillRect(blockX, y, blockW, mainH);
@@ -1440,9 +1526,9 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 ctx.fillRect(sx, y + mainH, Math.ceil(segW), stripH);
                 ctx.fillStyle =
                   getContrastColor(sg.hex) === "#000000"
-                    ? "rgba(15,23,42,0.75)"
-                    : "rgba(255,255,255,0.9)";
-                ctx.font = `800 ${r(11)}px ${SANS}`;
+                    ? "rgba(15,23,42,0.78)"
+                    : "rgba(255,255,255,0.92)";
+                ctx.font = `800 ${r(10)}px ${SANS}`;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(
@@ -1454,23 +1540,23 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 ctx.textBaseline = "alphabetic";
               });
 
-              // Index badge (Collector Foil Rarity Badge in Holo mode)
+              // Index badge
               const lightSwatch = getContrastColor(info.hex) === "#000000";
-              ctx.font = `900 ${r(11)}px ${MONO}`;
+              ctx.font = `900 ${r(10.5)}px ${MONO}`;
               const idxText = isHolo
                 ? `✦ #${String(idx + 1).padStart(2, "0")}`
                 : `#${idx + 1}`;
-              const idxW = Math.ceil(ctx.measureText(idxText).width + r(12));
+              const idxW = Math.ceil(ctx.measureText(idxText).width + r(11));
               ctx.fillStyle = lightSwatch
                 ? "rgba(15,23,42,0.2)"
                 : "rgba(2,6,23,0.44)";
               drawCardShape(
                 ctx,
-                blockX + r(8),
-                y + r(8),
+                blockX + r(7),
+                y + r(6),
                 idxW,
-                r(20),
-                Math.min(r(5), effectiveCornerPx * 0.4),
+                r(18),
+                Math.min(r(4), effectiveCornerPx * 0.35),
                 cornerStyle
               );
               ctx.fill();
@@ -1481,58 +1567,49 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               }
               ctx.fillStyle = lightSwatch ? "#0F172A" : "#FFFFFF";
               ctx.textBaseline = "middle";
-              ctx.fillText(idxText, blockX + r(14), y + r(18.5));
+              ctx.fillText(idxText, blockX + r(12.5), y + r(15.5));
               // HEX on the color block
-              ctx.font = `800 ${r(11)}px ${MONO}`;
+              ctx.font = `800 ${r(10.5)}px ${MONO}`;
               ctx.textAlign = "right";
               ctx.fillText(
                 info.hex,
-                blockX + blockW - r(10),
-                y + mainH - r(12)
+                blockX + blockW - r(8),
+                y + mainH - r(9)
               );
               ctx.textAlign = "left";
               ctx.textBaseline = "alphabetic";
 
-              // Divider between color block & text (Prismatic foil strip in Holo mode)
+              // Divider between color block & text
               ctx.fillStyle = isHolo
                 ? createHoloFoilGrad(x, y + L.paintColorH, x + w, y + L.paintColorH, info.hex)
                 : palette.border;
-              ctx.fillRect(x, y + L.paintColorH, w, Math.max(1, r(isHolo ? 2.2 : 1.5)));
-
-              if (isHolo) {
-                // Subtle holographic watermark in bottom-right of paint card
-                ctx.save();
-                ctx.font = `900 ${r(10)}px ${MONO}`;
-                ctx.fillStyle = isLight
-                  ? "rgba(99, 102, 241, 0.16)"
-                  : "rgba(129, 140, 248, 0.22)";
-                ctx.textAlign = "right";
-                ctx.fillText("◇ HOLO", x + w - r(10), y + h - r(12));
-                ctx.restore();
-              }
+              ctx.fillRect(x, y + L.paintColorH, w, Math.max(1, r(isHolo ? 2 : 1.5)));
 
               // Text area
-              const tx = x + r(14);
-              const tMaxW = w - r(28);
+              const tx = x + r(12);
+              const tMaxW = w - r(24);
               const line1 = `${info.brandLabel} ${info.code}`.trim();
-              const l1Px = fitFontSize(line1, "900", MONO, r(17), r(12), tMaxW);
+              const l1Px = fitFontSize(line1, "900", MONO, r(15.5), r(11.5), tMaxW);
               ctx.fillStyle = palette.textPrimary;
               ctx.font = `900 ${l1Px}px ${MONO}`;
               ctx.fillText(
                 fitText(line1, tMaxW),
                 tx,
-                y + L.paintColorH + r(28)
+                y + L.paintColorH + r(23)
               );
 
               ctx.fillStyle = palette.textSecondary;
-              ctx.font = `700 ${r(13.5)}px ${SANS}`;
+              ctx.font = `700 ${r(12.5)}px ${SANS}`;
               ctx.fillText(
                 fitText(info.name, tMaxW),
                 tx,
-                y + L.paintColorH + r(50)
+                y + L.paintColorH + r(43)
               );
 
-              const badgeText = info.isCustom
+              const hasMixFormula = info.additives.length > 0;
+              const badgeText = hasMixFormula
+                ? `${isHolo ? "✦ " : ""}多漆混合 · ${1 + info.additives.length} 漆`
+                : info.isCustom
                 ? isHolo
                   ? "✦ 自定义调色"
                   : "自定义调色"
@@ -1543,32 +1620,169 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 : "原漆直喷";
               drawChip(
                 tx,
-                y + L.paintColorH + r(62),
+                y + L.paintColorH + r(52),
                 badgeText,
-                r(22),
-                info.isFineTuned || info.isCustom
+                r(20),
+                hasMixFormula
+                  ? palette.accentSoft
+                  : info.isFineTuned || info.isCustom
                   ? palette.tintBg
                   : palette.directBg,
-                info.isFineTuned || info.isCustom
+                hasMixFormula
+                  ? palette.accent
+                  : info.isFineTuned || info.isCustom
                   ? palette.tintText
                   : palette.directText,
-                `800 ${r(11)}px ${SANS}`,
+                `800 ${r(10.5)}px ${SANS}`,
                 tMaxW
               );
 
-              // Re-stroke card border on top of clipped content so corners stay razor sharp
+              // Multi-paint mixed formula strip inside card (if any node in project has additives)
+              if (L.paintFormulaH > 0) {
+                const fTopY = y + L.paintColorH + r(80);
+                ctx.save();
+                ctx.fillStyle = isLight ? "rgba(15, 23, 42, 0.025)" : "rgba(255, 255, 255, 0.025)";
+                ctx.fillRect(x, fTopY, w, h - (fTopY - y));
+                ctx.strokeStyle = palette.borderSubtle;
+                ctx.lineWidth = Math.max(1, r(1));
+                ctx.setLineDash([r(3.5), r(3)]);
+                ctx.beginPath();
+                ctx.moveTo(tx, fTopY);
+                ctx.lineTo(x + w - r(12), fTopY);
+                ctx.stroke();
+                ctx.restore();
+
+                if (hasMixFormula) {
+                  const visibleItems =
+                    info.additives.length > 4 ? info.additives.slice(0, 3) : info.additives.slice(0, 4);
+                  const extraCount = info.additives.length > 4 ? info.additives.length - 3 : 0;
+                  const fGapX = r(6);
+                  const cellW = Math.floor((tMaxW - fGapX) / 2);
+                  const cellH = r(18);
+                  const drawFormulaPill = (
+                    px: number,
+                    py: number,
+                    pw: number,
+                    dotHex: string,
+                    role: SwatchFormulaAdditive["role"] | "more",
+                    label: string,
+                    amount?: string
+                  ) => {
+                    ctx.save();
+                    drawCardShape(
+                      ctx,
+                      px,
+                      py,
+                      pw,
+                      cellH,
+                      Math.min(r(4), effectiveCornerPx * 0.35),
+                      cornerStyle
+                    );
+                    ctx.fillStyle = palette.cardBgAlt;
+                    ctx.fill();
+                    ctx.strokeStyle = palette.borderSubtle;
+                    ctx.lineWidth = Math.max(1, r(0.9));
+                    ctx.stroke();
+
+                    let textStartX = px + r(5);
+                    if (role !== "more") {
+                      const ds = r(8);
+                      const dx = px + r(4.5);
+                      const dy = py + (cellH - ds) / 2;
+                      drawCardShape(ctx, dx, dy, ds, ds, r(2), cornerStyle);
+                      if (role === "metallic") {
+                        const mg = ctx.createLinearGradient(dx, dy, dx + ds, dy + ds);
+                        mg.addColorStop(0, dotHex || "#94A3B8");
+                        mg.addColorStop(0.5, "#FFFFFF");
+                        mg.addColorStop(1, dotHex || "#64748B");
+                        ctx.fillStyle = mg;
+                      } else {
+                        ctx.fillStyle = dotHex || "#64748B";
+                      }
+                      ctx.fill();
+                      ctx.strokeStyle = "rgba(15,23,42,0.35)";
+                      ctx.lineWidth = Math.max(0.8, r(0.8));
+                      ctx.stroke();
+                      textStartX = dx + ds + r(4);
+                    }
+
+                    let rightEdge = px + pw - r(4);
+                    if (amount) {
+                      ctx.font = `800 ${r(8.5)}px ${MONO}`;
+                      const amtText = fitText(amount, Math.floor(pw * 0.4));
+                      const aw = ctx.measureText(amtText).width;
+                      ctx.fillStyle = palette.accent;
+                      ctx.textAlign = "right";
+                      ctx.textBaseline = "middle";
+                      ctx.fillText(amtText, rightEdge, py + cellH / 2 + r(0.5));
+                      ctx.textAlign = "left";
+                      rightEdge -= aw + r(4);
+                    }
+                    ctx.font = `700 ${r(9.5)}px ${SANS}`;
+                    ctx.fillStyle = palette.textPrimary;
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(
+                      fitText(label, Math.max(r(12), rightEdge - textStartX)),
+                      textStartX,
+                      py + cellH / 2 + r(0.5)
+                    );
+                    ctx.textBaseline = "alphabetic";
+                    ctx.restore();
+                  };
+
+                  visibleItems.forEach((addItem, aIdx) => {
+                    const fCol = aIdx % 2;
+                    const fRow = Math.floor(aIdx / 2);
+                    const fx = tx + fCol * (cellW + fGapX);
+                    const fy = fTopY + r(6) + fRow * r(22);
+                    drawFormulaPill(
+                      fx,
+                      fy,
+                      cellW,
+                      addItem.hex,
+                      addItem.role,
+                      addItem.shortLabel || addItem.label,
+                      addItem.amount
+                    );
+                  });
+                  if (extraCount > 0) {
+                    const fx = tx + (3 % 2) * (cellW + fGapX);
+                    const fy = fTopY + r(6) + Math.floor(3 / 2) * r(22);
+                    drawFormulaPill(
+                      fx,
+                      fy,
+                      cellW,
+                      palette.accent,
+                      "more",
+                      `+另 ${extraCount} 种添加`,
+                      undefined
+                    );
+                  }
+                } else {
+                  ctx.fillStyle = palette.textMuted;
+                  ctx.font = `600 ${r(10)}px ${SANS}`;
+                  ctx.textBaseline = "middle";
+                  ctx.fillText("单瓶直用 · 未叠加辅色", tx, fTopY + r(16));
+                  ctx.textBaseline = "alphabetic";
+                }
+              }
+
+              ctx.restore();
+
+              // Re-stroke full unclipped card border on top of clipped content so corners stay razor sharp
+              ctx.save();
               drawCardShape(ctx, x, y, w, h, effectiveCornerPx, cornerStyle);
               ctx.strokeStyle = isHolo
                 ? createHoloFoilGrad(x, y, x + w, y + h, info.hex)
                 : palette.border;
-              ctx.lineWidth = r(isHolo ? 2.4 : 2);
+              ctx.lineWidth = r(isHolo ? 2.2 : 1.6);
               ctx.stroke();
               ctx.restore();
             });
             curY = gridY + L.paintsGridH + L.sectionGap;
           }
 
-          // D. 涂装工序 (workflow pipeline cards)
+          // D. 涂装工序 (compact blueprint-aligned workflow pipeline cards)
           if (hasSteps) {
             sectionIdx += 1;
             drawSectionHeader(
@@ -1577,20 +1791,21 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               sectionIdx,
               "涂装工序",
               isHolo
-                ? `HOLO WORKFLOW · ${part.steps.length} STEPS · 全息收藏级工序卡`
-                : `WORKFLOW · ${part.steps.length} STEPS · 按箭头顺序施工`,
+                ? `HOLO WORKFLOW · ${part.steps.length} STEPS · 全息收藏工序流`
+                : `WORKFLOW · ${part.steps.length} 步流程 · 按引导线推进`,
               L.contentW
             );
             const gridY = curY + L.headerH + L.headerGap;
             const findStepNode = (actionText: string, paintID?: string) =>
               part.nodes.find((n) => {
-                if (!n.paintCode) return false;
+                if (!n.paintCode && !n.paintName) return false;
                 if (
                   paintID &&
+                  n.paintCode &&
                   paintID.toUpperCase().includes(n.paintCode.toUpperCase())
                 )
                   return true;
-                if (actionText.includes(n.paintCode)) return true;
+                if (n.paintCode && actionText.includes(n.paintCode)) return true;
                 const nm = cleanPaintCardName(n.paintName || "");
                 return nm.length >= 2 && actionText.includes(nm);
               });
@@ -1602,7 +1817,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               const y = gridY + row * (L.stepCardH + L.stepRowGap);
               const w = L.stepCardW;
               const h = L.stepCardH;
-              const meta = inferStepCategoryMeta(step.actionText || "");
+              const meta = inferStepCategoryMeta(step.actionText || "", palette.accent);
               const { ratio, pressure, nozzle, technique } = parseStepParams(
                 step.ratioAndPressure,
                 step.nozzle
@@ -1615,171 +1830,230 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               drawCardShape(ctx, x, y, w, h, effectiveCornerPx, cornerStyle);
               ctx.clip();
 
-              // Header strip: STEP number + category
-              const stripH = r(36);
+              // Compact Blueprint Header Strip (clean tinted wash + dashed rule; no raw top bar that bleeds into rounded corners)
+              const stripH = r(24);
               if (isHolo) {
                 const hdrGrad = ctx.createLinearGradient(x, y, x + w, y + stripH);
-                hdrGrad.addColorStop(0, shiftHexL(meta.color, 8));
-                hdrGrad.addColorStop(0.55, meta.color);
-                hdrGrad.addColorStop(1, shiftHexL(meta.color, -14));
+                hdrGrad.addColorStop(0, hexWithAlpha(meta.color, isLight ? 0.16 : 0.34));
+                hdrGrad.addColorStop(1, hexWithAlpha(meta.color, isLight ? 0.05 : 0.14));
                 ctx.fillStyle = hdrGrad;
                 ctx.fillRect(x, y, w, stripH);
-
-                // Diagonal metallic foil sheen on step header
-                const hdrSheen = ctx.createLinearGradient(x, y, x + w * 0.7, y + stripH);
-                hdrSheen.addColorStop(0, "rgba(255,255,255,0.28)");
-                hdrSheen.addColorStop(0.5, "rgba(255,255,255,0.05)");
-                hdrSheen.addColorStop(1, "rgba(255,255,255,0.18)");
-                ctx.fillStyle = hdrSheen;
-                ctx.fillRect(x, y, w, stripH);
-
-                ctx.fillStyle = createHoloFoilGrad(x, y + stripH, x + w, y + stripH, meta.color);
-                ctx.fillRect(x, y + stripH - r(2), w, r(2));
               } else {
-                ctx.fillStyle = meta.color;
+                ctx.fillStyle = hexWithAlpha(meta.color, isLight ? 0.1 : 0.2);
                 ctx.fillRect(x, y, w, stripH);
-                ctx.fillStyle = palette.border;
-                ctx.fillRect(x, y + stripH - r(1.5), w, r(1.5));
               }
 
-              ctx.fillStyle = "#FFFFFF";
-              ctx.font = `900 ${r(13)}px ${MONO}`;
+              // Dashed separator under header strip (matches .gk-dashed-divider-b)
+              ctx.save();
+              ctx.strokeStyle = isHolo
+                ? hexWithAlpha(meta.color, 0.45)
+                : palette.borderSubtle;
+              ctx.lineWidth = Math.max(1, r(1));
+              ctx.setLineDash([r(3.5), r(2.5)]);
+              ctx.beginPath();
+              ctx.moveTo(x + r(8), y + stripH);
+              ctx.lineTo(x + w - r(8), y + stripH);
+              ctx.stroke();
+              ctx.restore();
+
+              // Crisp inline category accent bar to the left of STEP label (keeps corners 100% clean)
+              const accentBarW = r(3);
+              const accentBarH = r(10);
+              ctx.save();
+              ctx.fillStyle = isHolo
+                ? createHoloFoilGrad(x + r(9), y + (stripH - accentBarH) / 2, x + r(9) + accentBarW, y + (stripH + accentBarH) / 2, meta.color)
+                : meta.color;
+              drawCardShape(
+                ctx,
+                x + r(9),
+                y + (stripH - accentBarH) / 2,
+                accentBarW,
+                accentBarH,
+                r(1.5),
+                cornerStyle
+              );
+              ctx.fill();
+              ctx.restore();
+
               ctx.textBaseline = "middle";
-              const stepLabel = isHolo
-                ? `✦ STEP ${String(idx + 1).padStart(2, "0")}`
-                : `STEP ${String(idx + 1).padStart(2, "0")}`;
-              ctx.fillText(stepLabel, x + r(14), y + stripH / 2 + r(1));
+              const stepLabel = `STEP ${String(idx + 1).padStart(2, "0")}`;
+              ctx.font = `900 ${r(10.5)}px ${MONO}`;
+              ctx.fillStyle = meta.color;
+              ctx.fillText(stepLabel, x + r(16), y + stripH / 2 + r(0.5));
               const stepLabelW = ctx.measureText(stepLabel).width;
-              ctx.font = `800 ${r(12)}px ${SANS}`;
-              ctx.globalAlpha = 0.92;
+
+              ctx.font = `800 ${r(9.5)}px ${SANS}`;
+              ctx.fillStyle = palette.textSecondary;
               ctx.textAlign = "right";
               ctx.fillText(
-                fitText(meta.label, w - stepLabelW - r(40)),
-                x + w - r(14),
-                y + stripH / 2 + r(1)
+                fitText(meta.label, Math.max(r(20), w - stepLabelW - r(32))),
+                x + w - r(10),
+                y + stripH / 2 + r(0.5)
               );
               ctx.textAlign = "left";
-              ctx.globalAlpha = 1;
               ctx.textBaseline = "alphabetic";
 
-              // Title (up to 2 lines)
-              const bx = x + r(14);
-              const bMaxW = w - r(28);
+              // Compact Title (1 line 13.5px or 2 tight lines 12px when needed)
+              const bx = x + r(10);
+              const bMaxW = w - r(20);
+              const rawTitle = step.actionText || `工序 #${idx + 1}`;
+              ctx.font = `900 ${r(13.5)}px ${SANS}`;
+              const fitsOneLine = ctx.measureText(rawTitle).width <= bMaxW;
               ctx.fillStyle = palette.textPrimary;
-              ctx.font = `900 ${r(16)}px ${SANS}`;
-              const titleLines = wrapText(
-                step.actionText || `工序 #${idx + 1}`,
-                bMaxW,
-                2
-              );
-              titleLines.forEach((ln, li) => {
-                ctx.fillText(ln, bx, y + stripH + r(28) + li * r(22));
-              });
+              if (fitsOneLine) {
+                ctx.fillText(rawTitle, bx, y + stripH + r(21));
+              } else {
+                ctx.font = `900 ${r(12)}px ${SANS}`;
+                const titleLines = wrapText(rawTitle, bMaxW, 2);
+                titleLines.forEach((ln, li) => {
+                  ctx.fillText(ln, bx, y + stripH + r(17) + li * r(15));
+                });
+              }
 
-              // Linked paint chip
-              const paintRowY = y + stripH + r(66);
+              // Linked paint (or mixed paint multi-dot cluster) / technique row
+              const paintRowY = y + stripH + (fitsOneLine ? r(33) : r(40));
               if (linked) {
-                const dotS = r(16);
+                const dotS = r(10.5);
+                const additivesCount = Array.isArray(linked.formulaAdditives)
+                  ? linked.formulaAdditives.length
+                  : 0;
                 ctx.save();
                 drawCardShape(
                   ctx,
                   bx,
-                  paintRowY + r(4),
+                  paintRowY + r(2),
                   dotS,
                   dotS,
-                  Math.min(r(4), effectiveCornerPx * 0.35),
+                  r(2.5),
                   cornerStyle
                 );
                 ctx.fillStyle = linked.hex;
                 ctx.fill();
-                ctx.strokeStyle = isHolo
-                  ? createHoloFoilGrad(bx, paintRowY, bx + dotS, paintRowY + dotS, linked.hex)
-                  : palette.border;
-                ctx.lineWidth = r(1.4);
+                ctx.strokeStyle = palette.border;
+                ctx.lineWidth = Math.max(1, r(1));
                 ctx.stroke();
+
+                let labelOffsetX = dotS + r(6);
+                if (additivesCount > 0 && linked.formulaAdditives) {
+                  const subDotS = r(7.5);
+                  linked.formulaAdditives.slice(0, 2).forEach((ad, adIdx) => {
+                    const adX = bx + dotS - r(2) + adIdx * r(5.5);
+                    const adY = paintRowY + r(5);
+                    drawCardShape(ctx, adX, adY, subDotS, subDotS, r(2), cornerStyle);
+                    ctx.fillStyle = ad.hex || "#94A3B8";
+                    ctx.fill();
+                    ctx.strokeStyle = palette.cardBg;
+                    ctx.lineWidth = Math.max(1, r(1));
+                    ctx.stroke();
+                  });
+                  labelOffsetX += Math.min(2, additivesCount) * r(5.5) + r(2);
+                }
                 ctx.restore();
 
                 ctx.fillStyle = palette.textSecondary;
-                ctx.font = `800 ${r(12)}px ${MONO}`;
+                ctx.font = `800 ${r(10.5)}px ${MONO}`;
                 ctx.textBaseline = "middle";
+                const linkedText = `${localizedBrand(linked.paintBrand, lang)} ${linked.paintCode}${
+                  additivesCount > 0 ? ` +${additivesCount}混` : ""
+                }`.trim();
                 ctx.fillText(
-                  fitText(
-                    `${localizedBrand(linked.paintBrand, lang)} ${linked.paintCode}`,
-                    bMaxW - dotS - r(8)
-                  ),
-                  bx + dotS + r(8),
-                  paintRowY + r(12.5)
+                  fitText(linkedText, Math.max(r(20), bMaxW - labelOffsetX)),
+                  bx + labelOffsetX,
+                  paintRowY + r(7.5)
                 );
                 ctx.textBaseline = "alphabetic";
               } else if (technique) {
                 ctx.fillStyle = palette.textMuted;
-                ctx.font = `700 ${r(12)}px ${SANS}`;
-                ctx.fillText(fitText(technique, bMaxW), bx, paintRowY + r(16));
+                ctx.font = `700 ${r(10.5)}px ${SANS}`;
+                ctx.fillText(fitText(technique, bMaxW), bx, paintRowY + r(11));
               }
 
-              // Parameter chips (wrap, max 2 rows)
+              // Bottom single-row compact parameter strip (`y + h - r(24)`)
               const chips = [
-                nozzle ? `口径 ${nozzle}` : "",
-                ratio ? `稀释 ${ratio}` : "",
-                pressure ? `气压 ${pressure}` : "",
+                nozzle ? nozzle : "",
+                ratio ? `稀 ${ratio}` : "",
+                pressure ? pressure : "",
               ].filter(Boolean);
-              const chipH = r(24);
-              let chipX = bx;
-              let chipY = y + stripH + r(100);
-              let chipRow = 0;
-              const chipFont = `700 ${r(11)}px ${MONO}`;
+              const chipH = r(18);
+              const chipY = y + h - chipH - r(7);
+              const chipFont = `700 ${r(9.5)}px ${MONO}`;
               ctx.font = chipFont;
-              for (const chip of chips) {
-                const cw = Math.min(
-                  bMaxW,
-                  Math.ceil(ctx.measureText(chip).width + r(14))
+              if (chips.length > 0) {
+                let chipX = bx;
+                const totalNeededW = chips.reduce(
+                  (sum, ch, ci) =>
+                    sum + Math.ceil(ctx.measureText(ch).width + r(12)) + (ci > 0 ? r(4) : 0),
+                  0
                 );
-                if (chipX + cw > bx + bMaxW && chipX > bx) {
-                  chipRow += 1;
-                  if (chipRow > 1) break;
-                  chipX = bx;
-                  chipY += chipH + r(6);
+                if (totalNeededW <= bMaxW) {
+                  for (const chip of chips) {
+                    const used = drawChip(
+                      chipX,
+                      chipY,
+                      chip,
+                      chipH,
+                      palette.chipBg,
+                      palette.chipText,
+                      chipFont,
+                      bMaxW
+                    );
+                    chipX += used + r(4);
+                  }
+                } else {
+                  // Combine neatly into one dense blueprint spec chip so nothing overflows
+                  drawChip(
+                    bx,
+                    chipY,
+                    chips.join(" · "),
+                    chipH,
+                    palette.chipBg,
+                    palette.chipText,
+                    chipFont,
+                    bMaxW
+                  );
                 }
-                const used = drawChip(
-                  chipX,
-                  chipY,
-                  chip,
-                  chipH,
-                  palette.chipBg,
-                  palette.chipText,
-                  chipFont,
-                  bMaxW
-                );
-                chipX += used + r(6);
-              }
-              if (chips.length === 0) {
+              } else {
                 ctx.fillStyle = palette.textMuted;
-                ctx.font = `700 ${r(11.5)}px ${SANS}`;
-                ctx.fillText("常规施工", bx, chipY + r(16));
+                ctx.font = `700 ${r(10)}px ${SANS}`;
+                ctx.textBaseline = "middle";
+                ctx.fillText("常规施工", bx, chipY + chipH / 2);
+                ctx.textBaseline = "alphabetic";
               }
 
-              // Re-stroke card border on top of clipped content
+              ctx.restore();
+
+              // Re-stroke full unclipped card border on top of clipped content
+              ctx.save();
               drawCardShape(ctx, x, y, w, h, effectiveCornerPx, cornerStyle);
               ctx.strokeStyle = isHolo
                 ? createHoloFoilGrad(x, y, x + w, y + h, stepShadowHex)
                 : palette.border;
-              ctx.lineWidth = r(isHolo ? 2.4 : 2);
+              ctx.lineWidth = r(isHolo ? 2.2 : 1.6);
               ctx.stroke();
               ctx.restore();
 
-              // Connectors
+              // Blueprint Connectors between compact step cards
               if (idx < part.steps.length - 1) {
                 if (col < L.stepCols - 1) {
                   const ay = y + Math.round(h / 2);
+                  const ax1 = x + w + r(4);
+                  const ax2 = x + w + L.stepArrowGap - r(3);
+                  // Origin node dot on exit edge
+                  ctx.save();
+                  ctx.fillStyle = palette.accent;
+                  ctx.beginPath();
+                  ctx.arc(ax1, ay, r(2.2), 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.restore();
                   drawArrowHead(
                     ctx,
-                    x + w + r(6),
+                    ax1,
                     ay,
-                    x + w + L.stepArrowGap - r(6),
+                    ax2,
                     ay,
                     palette.accent,
-                    r(2.6),
-                    r(10)
+                    r(1.8),
+                    r(6.5)
                   );
                 } else {
                   const startX = x + Math.round(w / 2);
@@ -1787,11 +2061,11 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                   const targetX = cx + Math.round(L.stepCardW / 2);
                   const nextY = y + h + L.stepRowGap;
                   ctx.save();
-                  ctx.strokeStyle = palette.connector;
-                  ctx.lineWidth = r(2);
-                  ctx.setLineDash([r(6), r(5)]);
+                  ctx.strokeStyle = hexWithAlpha(palette.accent, isLight ? 0.5 : 0.65);
+                  ctx.lineWidth = r(1.6);
+                  ctx.setLineDash([r(4.5), r(3.5)]);
                   ctx.beginPath();
-                  ctx.moveTo(startX, y + h + r(8));
+                  ctx.moveTo(startX, y + h + r(4));
                   ctx.lineTo(startX, midY);
                   ctx.lineTo(targetX, midY);
                   ctx.stroke();
@@ -1801,10 +2075,10 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     targetX,
                     midY,
                     targetX,
-                    nextY - r(6),
+                    nextY - r(3),
                     palette.accent,
-                    r(2.4),
-                    r(9)
+                    r(1.8),
+                    r(6.5)
                   );
                 }
               }
@@ -1821,10 +2095,10 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
             const qrShadowHex = paintInfos[0]?.hex || palette.accent;
             drawCard(x, y, w, h, effectiveCornerPx, qrShadowHex);
 
-            const qrSize = r(156);
-            const captionH = r(26);
-            const qrY = y + Math.round((h - qrSize - captionH - r(6)) / 2);
-            const qrBoxCorner = Math.min(effectiveCornerPx, r(12));
+            const qrSize = r(142);
+            const captionH = r(22);
+            const qrY = y + Math.round((h - qrSize - captionH - r(4)) / 2);
+            const qrBoxCorner = Math.min(effectiveCornerPx, r(10));
             const drawQrBox = (
               qx: number,
               img: HTMLImageElement | null,
@@ -1862,67 +2136,67 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 : accent
                 ? palette.accent
                 : palette.border;
-              ctx.lineWidth = r(isHolo ? 2.5 : 2);
+              ctx.lineWidth = r(isHolo ? 2.2 : 1.6);
               ctx.stroke();
               ctx.restore();
               if (img)
                 ctx.drawImage(
                   img,
-                  qx + r(7),
-                  qrY + r(7),
-                  qrSize - r(14),
-                  qrSize - r(14)
+                  qx + r(6),
+                  qrY + r(6),
+                  qrSize - r(12),
+                  qrSize - r(12)
                 );
               ctx.fillStyle = accent ? palette.accent : palette.textSecondary;
-              ctx.font = `800 ${r(11.5)}px ${SANS}`;
+              ctx.font = `800 ${r(11)}px ${SANS}`;
               ctx.textAlign = "center";
               ctx.fillText(
-                fitText(caption, qrSize + r(20)),
+                fitText(caption, qrSize + r(16)),
                 qx + qrSize / 2,
-                qrY + qrSize + r(22)
+                qrY + qrSize + r(19)
               );
               ctx.textAlign = "left";
             };
-            const restoreX = x + w - qrSize - r(24);
+            const restoreX = x + w - qrSize - r(22);
             drawQrBox(restoreX, projectQrImg, "工程码 · 导入还原", false);
             let leftLimit = restoreX;
             if (showPromoQr) {
-              const promoX = restoreX - qrSize - r(24);
+              const promoX = restoreX - qrSize - r(20);
               drawQrBox(promoX, promoQrImg, "扫码打开 GKMixer", true);
               leftLimit = promoX;
             }
 
             // Left: identity block
-            const lx = x + r(26);
-            const lMaxW = leftLimit - lx - r(24);
-            const logoS = r(56);
+            const lx = x + r(22);
+            const lMaxW = leftLimit - lx - r(20);
+            const logoS = r(50);
             if (logoImg) {
               ctx.save();
               drawCardShape(
                 ctx,
                 lx,
-                y + r(26),
+                y + r(22),
                 logoS,
                 logoS,
-                Math.min(effectiveCornerPx, r(12)),
+                Math.min(effectiveCornerPx, r(10)),
                 cornerStyle
               );
               ctx.clip();
-              ctx.drawImage(logoImg, lx, y + r(26), logoS, logoS);
+              ctx.drawImage(logoImg, lx, y + r(22), logoS, logoS);
               ctx.restore();
             }
-            const nameX = lx + logoS + r(14);
+            const nameX = lx + logoS + r(12);
             ctx.fillStyle = palette.accent;
-            ctx.font = `900 ${r(11.5)}px ${MONO}`;
+            ctx.font = `900 ${r(11)}px ${MONO}`;
             ctx.fillText(
               fitText(
                 isHolo
                   ? "✦ GKMIXER · 全息收藏级工程闪卡 · HOLO EDITION"
                   : "GKMIXER · 涂装工程数字名片",
-                lMaxW - logoS - r(14)
+                lMaxW - logoS - r(12)
               ),
               nameX,
-              y + r(44)
+              y + r(39)
             );
             ctx.fillStyle = palette.textPrimary;
             const titleText = project.title || "涂装方案";
@@ -1930,52 +2204,52 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               titleText,
               "900",
               SANS,
-              r(24),
-              r(16),
-              lMaxW - logoS - r(14)
+              r(22),
+              r(15),
+              lMaxW - logoS - r(12)
             );
             ctx.font = `900 ${titlePx}px ${SANS}`;
             ctx.fillText(
-              fitText(titleText, lMaxW - logoS - r(14)),
+              fitText(titleText, lMaxW - logoS - r(12)),
               nameX,
-              y + r(76)
+              y + r(67)
             );
 
-            const chipY = y + r(100);
+            const chipY = y + r(88);
             const partW = drawChip(
               lx,
               chipY,
               `部位 · ${part.partName || "默认总成"}`,
-              r(26),
+              r(24),
               palette.accentSoft,
               palette.accent,
-              `800 ${r(12)}px ${SANS}`,
+              `800 ${r(11.5)}px ${SANS}`,
               Math.max(r(80), lMaxW * 0.6)
             );
             drawChip(
               lx + partW + r(8),
               chipY,
               `${part.nodes.length} 色 · ${part.steps.length} 工序`,
-              r(26),
+              r(24),
               palette.chipBg,
               palette.chipText,
-              `700 ${r(12)}px ${MONO}`,
+              `700 ${r(11.5)}px ${MONO}`,
               Math.max(r(60), lMaxW - partW - r(8))
             );
 
             ctx.fillStyle = palette.textSecondary;
-            ctx.font = `700 ${r(12.5)}px ${SANS}`;
+            ctx.font = `700 ${r(12)}px ${SANS}`;
             const guide1 =
               "在 GKMixer 网页端 / iOS 端导入本图，即可 1:1 还原色卡与工序";
             const guide2 = showPromoQr
               ? "左侧二维码：手机相机扫码直接打开 GKMixer 在线工作台"
               : "图片已内嵌工程数据，转发后依然可识别";
             wrapText(guide1, lMaxW, 2).forEach((ln, i) =>
-              ctx.fillText(ln, lx, y + r(156) + i * r(20))
+              ctx.fillText(ln, lx, y + r(138) + i * r(18))
             );
             ctx.fillStyle = palette.textMuted;
-            ctx.font = `600 ${r(11.5)}px ${SANS}`;
-            ctx.fillText(fitText(guide2, lMaxW), lx, y + r(204));
+            ctx.font = `600 ${r(11)}px ${SANS}`;
+            ctx.fillText(fitText(guide2, lMaxW), lx, y + r(182));
           }
         }
 
@@ -2042,6 +2316,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
     showQrCard,
     showPromoQr,
     renderRetryCount,
+    webThemeEpoch,
   ]);
 
   if (!isOpen) return null;
@@ -2279,6 +2554,39 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
     );
     const shared = await shareExportedImage(finalUrl, filename);
     if (!shared) handleDownloadPoster();
+  };
+
+  const handleCopyShareWebLink = async () => {
+    const finalUrl = await buildExportablePngDataUrl();
+    if (!finalUrl) return;
+    setIsCreatingShareLink(true);
+    setShareLinkToast(null);
+    try {
+      const swatches = part.nodes
+        .map((n) => n.hex)
+        .filter((h) => /^#[0-9A-Fa-f]{6}$/.test(h))
+        .slice(0, 6);
+      const stepCount = part.steps.length;
+      const paintCount = part.nodes.length;
+      const res = await createAndCopyShareLink({
+        kind: "project_poster",
+        title: `${project.title} · ${part.partName}`,
+        subtitle: `含 ${paintCount} 组模型油漆色卡${stepCount > 0 ? ` · ${stepCount} 步喷涂工序` : ""} · GK-Mixer 涂装方案名片`,
+        imageDataUrl: finalUrl,
+        swatches,
+      });
+      if (res.rewardGranted && res.addedPoints > 0) {
+        setShareLinkToast(`🎉 分享链接已复制！首次分享已赠 +${res.addedPoints} AI 灵感点`);
+      } else {
+        setShareLinkToast("✓ 站内分享链接已复制（微信/X/Telegram 粘贴自带预览卡）");
+      }
+      setTimeout(() => setShareLinkToast(null), 5000);
+    } catch (err: any) {
+      setShareLinkToast(err?.message || "生成分享链接失败");
+      setTimeout(() => setShareLinkToast(null), 4000);
+    } finally {
+      setIsCreatingShareLink(false);
+    }
   };
 
   const handleCopyPayload = () => {
@@ -3201,6 +3509,26 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 </span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={handleCopyShareWebLink}
+              disabled={!posterDataUrl || isGenerating || isCreatingShareLink}
+              className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-coral/50 bg-coral/10 px-3.5 text-xs font-black text-coral hover:bg-coral/15 disabled:opacity-40 transition cursor-pointer"
+              title="生成带 OG 预览图的站内分享链接（首次分享赠 +5 AI 灵感点）"
+            >
+              {isCreatingShareLink ? (
+                <CircleNotchIcon className="h-4 w-4 animate-spin" />
+              ) : (
+                <LinkSimpleIcon className="h-4 w-4" weight="bold" />
+              )}
+              <span>
+                {shareLinkToast
+                  ? shareLinkToast
+                  : isCreatingShareLink
+                  ? "生成分享链接…"
+                  : "复制分享链接 (+5点)"}
+              </span>
+            </button>
             <button
               type="button"
               onClick={handleSharePoster}

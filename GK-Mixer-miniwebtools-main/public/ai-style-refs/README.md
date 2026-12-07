@@ -37,6 +37,14 @@
 | `metallic_pearl` | **珍珠/云母偏光** | `metallic_pearl.jpg` | 裁剪浅白/浅灰弧面装甲特写，展示柔和细闪珍珠云母丝绸偏光 |
 | `metallic_color` | **常规彩色金属漆** | `metallic_color.jpg` | 裁剪实色金属漆（如金属蓝/钛灰）装甲局部特写，展示均匀铝粉金属粒子质感 |
 
+### D. 「GK 增刻改造」2 个细分刻线参考槽位（单选 · 兜底读取 `gk_detail_scribe.jpg` · 仅供改造参考）
+
+| 子工艺 ID | 按钮名称 | 文件路径 | 建议参考图画面特征 |
+| :--- | :--- | :--- | :--- |
+| `gk_detail_scribe`（主类兜底） | **GK 增刻改造** | `gk_detail_scribe.jpg` | 主类兜底参考图（默认与 `gk_scribe_micro.jpg` 保持一致即可） |
+| `gk_scribe_micro` | **极精密刻线 & 金属点缀** | `gk_scribe_micro.jpg` | 胸肩/半身微距高密刻线特写：清晰展示 0.15mm/0.2mm 几何刻线、胶板落差、冷白浅灰分色与局部金属点缀 |
+| `gk_scribe_full` | **暗棚 GK 展品增刻** | `gk_scribe_full.jpg` | 暗棚全身 GK 改造展品照：展示整机高密度增刻、多阶同色分色块与暗棚顶部主光立体层次 |
+
 ---
 
 ## 二、 多选叠加规则 & 「整机 vs 局部装甲特写」选图诀窍

@@ -94,15 +94,15 @@ const DropZone: React.FC<DropZoneProps> = ({ onImageLoaded, label = "DRAG & DROP
       <div 
         ref={borderRef}
         className={`
-          w-full h-64 rounded-xl border-2 border-dashed transition-colors duration-300 flex flex-col items-center justify-center
-          ${isDragging ? 'border-macaron-blue bg-macaron-blue/10 dark:bg-macaron-blue/5' : 'border-macaron-gray dark:border-slate-600 hover:border-macaron-purple'}
+          bp-dashed-box w-full h-60 sm:h-64 rounded-xl border-2 border-dashed transition-colors duration-300 flex flex-col items-center justify-center px-4 text-center
+          ${isDragging ? 'border-accent bg-accent/10 dark:bg-accent/10' : 'border-slate-300 dark:border-slate-600 hover:border-accent'}
         `}
       >
-        <div className="text-macaron-purple mb-4">
-          <ImageSquareIcon className="w-16 h-16" weight="duotone" />
+        <div className="bp-subcard mb-3.5 flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/80 dark:bg-slate-800/70 text-accent transition-transform duration-200 group-hover:scale-105">
+          <ImageSquareIcon className="w-7 h-7" weight="bold" />
         </div>
-        <p className="font-mono text-slate-500 dark:text-slate-400 text-sm">{label}</p>
-        <p className="font-mono text-xs text-slate-400 dark:text-slate-500 mt-2">[JPG, PNG]</p>
+        <p className="font-mono font-bold text-slate-700 dark:text-slate-200 text-sm">{label}</p>
+        <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">[JPG, PNG, WEBP]</p>
       </div>
     </div>
   );

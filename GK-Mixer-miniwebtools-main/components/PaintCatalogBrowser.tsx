@@ -546,9 +546,9 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
   return (
     <div className="flex min-h-[32rem] flex-col gap-3 select-none">
       {/* 1. Sticky Top Brand Rail + Collapsible Notion Filter Bar */}
-      <div className="sticky top-0 z-20 pt-1 pb-2.5 space-y-2.5 bg-[#F8FAFC]/95 dark:bg-slate-900/95 backdrop-blur-md">
+      <div className="bp-catalog-sticky-bar sticky top-0 z-20 pt-1.5 pb-2.5 px-1 -mx-1 space-y-2.5 bg-[#F8FAFC]/95 dark:bg-slate-900/95 backdrop-blur-md">
         {activeSampleColor && onAssignCatalog && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-accent/25 bg-accent/8 dark:bg-accent/15 px-3 py-1.5 mr-11 lg:mr-0 text-xs">
+          <div className="bp-target-banner flex items-center justify-between gap-2 rounded-xl border border-accent/25 bg-accent/8 dark:bg-accent/15 px-3 py-1.5 mr-11 lg:mr-0 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <CrosshairIcon className="h-3.5 w-3.5 text-accent shrink-0" weight="bold" />
               <span className="font-bold text-slate-700 dark:text-slate-200 truncate">
@@ -748,7 +748,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
         )}
 
         {/* Horizontal Scrollable Brand Rail (ALL + Brands in Liquid Glass Capsules) */}
-        <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pt-0.5 pb-1 pr-1.5 no-scrollbar scroll-smooth">
+        <div className="-mx-1.5 flex items-center gap-2 overflow-x-auto px-1.5 py-1.5 no-scrollbar scroll-smooth">
           {IS_SINGLE_BRAND_EDITION ? (
             <button
               type="button"
@@ -1405,13 +1405,13 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
           typeof document !== "undefined" &&
           createPortal(
             <div
-              className="pointer-events-none fixed z-[90] w-44 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 transition-opacity duration-150 animate-in fade-in"
+              className="bp-hover-popover pointer-events-none fixed z-[90] w-44 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 transition-opacity duration-150 animate-in fade-in"
               style={{ left: hoveredBottle.x, top: hoveredBottle.y }}
               role="tooltip"
             >
-              <div className="relative flex h-36 items-center justify-center bg-slate-50/90 dark:bg-slate-800/80 p-2">
+              <div className="bp-hover-popover-stage relative flex h-36 items-center justify-center bg-slate-50/90 dark:bg-slate-800/80 p-2">
                 <div
-                  className="absolute h-16 w-16 rounded-xl border border-black/10 shadow-inner dark:border-white/15"
+                  className="bp-swatch absolute h-16 w-16 rounded-xl border border-black/10 shadow-inner dark:border-white/15"
                   style={{ backgroundColor: hoveredBottle.hex }}
                 />
                 <PaintBottleImg
@@ -1421,9 +1421,9 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                   className="relative z-[1] max-h-28 max-w-28 object-contain drop-shadow-md"
                 />
               </div>
-              <div className="border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
+              <div className="bp-hover-popover-meta border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
                 <div className="truncate font-mono text-xs font-bold text-slate-800 dark:text-slate-100">
-                  {hoveredBottle.brand} {hoveredBottle.code}
+                  {hoveredBottle.brand} {hoveredBottle.code && hoveredBottle.code !== "null" ? hoveredBottle.code : ""}
                 </div>
                 {hoveredBottle.name && (
                   <div className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1431,7 +1431,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                   </div>
                 )}
                 <div
-                  className="mt-1.5 inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums shadow-2xs"
+                  className="bp-hover-popover-hex mt-1.5 inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums shadow-2xs"
                   style={{
                     backgroundColor: hoveredBottle.hex,
                     color:

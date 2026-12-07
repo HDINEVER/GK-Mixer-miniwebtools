@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { CatalogPaint, ColorData, TonalStep } from "../types";
+import { CatalogPaint, ColorData, SwatchFormulaAdditive, TonalStep } from "../types";
 import { getContrastColor } from "./colorUtils";
 import { paintBottleUrls } from "./paintBottle";
 import { localizedBrand } from "./paintCatalog";
@@ -7,8 +7,11 @@ import {
   calculateLeaderLine,
   cleanPaintCardName,
   drawLeaderLineOnCanvas,
+  FORMULA_ROW_H,
+  FORMULA_STRIP_PAD_Y,
   getCanvasScale,
   getCardBaseDimensions,
+  getFormulaStripHeight,
   getMarkerCardDimensions,
   REFERENCE_CANVAS_DIM,
   SwatchSettings,
@@ -42,6 +45,7 @@ export interface ExtractMarker {
   ny: number;
   hex: string;
   paint?: CatalogPaint;
+  formulaAdditives?: SwatchFormulaAdditive[];
   labelNx?: number;
   labelNy?: number;
   labelScale?: number;
@@ -171,6 +175,7 @@ export const colorsToMarkers = (colors: ColorData[]): ExtractMarker[] =>
       ny: color.sampleY,
       hex: color.hex,
       paint: color.assignedPaint,
+      formulaAdditives: color.formulaAdditives,
       labelNx: color.labelNx,
       labelNy: color.labelNy,
       labelScale: color.labelScale,
@@ -287,13 +292,14 @@ export const renderAnnotatedCanvas = async (
 
     const effectiveScale = marker.labelScale ?? globalScale;
     const unitScale = s * effectiveScale;
-    const { baseW: mBaseW, baseH: mBaseH } = getMarkerCardDimensions(
+    const { baseW: mBaseW, baseH: mBaseH, formulaH } = getMarkerCardDimensions(
       paint,
-      mergedSettings.cardBaseWidth
+      mergedSettings.cardBaseWidth,
+      marker.formulaAdditives
     );
     const cardW = mBaseW * unitScale;
     const hasTonal = marker.tonalGradient && marker.tonalGradient.length > 0;
-    const cardH = (mBaseH + (hasTonal ? 12 : 0)) * unitScale;
+    const cardH = (mBaseH + formulaH + (hasTonal ? 12 : 0)) * unitScale;
 
     const maxLeft = Math.max(0, 1 - cardW / refW);
     const maxTop = Math.max(0, 1 - cardH / refH);
@@ -340,9 +346,11 @@ export const renderAnnotatedCanvas = async (
   // so font sizes, paddings, and swatch widths have zero rounding divergence from SwatchCard in ExtractMarkerOverlay.tsx.
   renderedItems.forEach(({ marker, box, paint, hex, effectiveScale, mBaseW, mBaseH }) => {
     const unitScale = s * effectiveScale;
+    const additives = marker.formulaAdditives && marker.formulaAdditives.length > 0 ? marker.formulaAdditives : [];
+    const formulaH = getFormulaStripHeight(additives);
     const hasTonal = Boolean(marker.tonalGradient && marker.tonalGradient.length > 0);
     const tonalBarH = hasTonal ? 12 : 0;
-    const totalH = mBaseH + tonalBarH;
+    const totalH = mBaseH + formulaH + tonalBarH;
     const mainBodyH = mBaseH;
     const swatchW = 46;
     const cornerRadius = mergedSettings.cardGlassEffect ? 10 : 4;
@@ -475,10 +483,111 @@ export const renderAnnotatedCanvas = async (
     ctx.fillText(hex, textX + hexPadX, hexY + hexBadgeH / 2 + 0.5);
     ctx.textBaseline = "alphabetic";
 
+    // Optional Multi-Paint Composite Formula Strip (aligned to 46px left column, restrained editorial style)
+    if (additives.length > 0) {
+      const stripY = mainBodyH;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.035)";
+      ctx.fillRect(0, stripY, mBaseW, formulaH);
+
+      // Top divider between main swatch body and formula strip
+      ctx.strokeStyle = mergedSettings.cardGlassEffect ? "rgba(15,23,42,0.16)" : "rgba(15,23,42,0.75)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, stripY + 0.5);
+      ctx.lineTo(mBaseW, stripY + 0.5);
+      ctx.stroke();
+
+      // Continuous vertical 46px divider aligned directly under main color swatch block
+      ctx.strokeStyle = mergedSettings.cardGlassEffect ? "rgba(15,23,42,0.15)" : "#0F172A";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(swatchW, stripY);
+      ctx.lineTo(swatchW, stripY + formulaH);
+      ctx.stroke();
+
+      additives.forEach((item, idx) => {
+        const rowY = stripY + FORMULA_STRIP_PAD_Y / 2 + idx * FORMULA_ROW_H;
+        const rowCenterY = rowY + FORMULA_ROW_H / 2;
+
+        // Subtle horizontal hairline between multiple additive rows
+        if (idx > 0) {
+          ctx.strokeStyle = mergedSettings.cardGlassEffect ? "rgba(15,23,42,0.10)" : "rgba(15,23,42,0.12)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(0, rowY + 0.5);
+          ctx.lineTo(mBaseW, rowY + 0.5);
+          ctx.stroke();
+        }
+
+        // Left 46px column: clean typographic "+" + crisp 11×11 mini swatch square
+        const dotSize = 11;
+        const groupW = 8 + 5 + dotSize; // "+" (~8) + gap(5) + dot(11)
+        const startX = (swatchW - groupW) / 2;
+
+        ctx.font = `700 10px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillStyle = "#64748B";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("+", startX + 4, rowCenterY + 0.4);
+        ctx.textAlign = "left";
+
+        const dotX = startX + 8 + 5;
+        const dotY = rowCenterY - dotSize / 2;
+        roundRect(ctx, dotX, dotY, dotSize, dotSize, 2);
+        if (item.role === "metallic") {
+          const mg = ctx.createLinearGradient(dotX, dotY, dotX + dotSize, dotY + dotSize);
+          mg.addColorStop(0, item.hex || "#94A3B8");
+          mg.addColorStop(0.48, "#FFFFFF");
+          mg.addColorStop(1, item.hex || "#64748B");
+          ctx.fillStyle = mg;
+        } else if (item.role === "topcoat" || item.role === "clear") {
+          const cg = ctx.createLinearGradient(dotX, dotY, dotX + dotSize, dotY + dotSize);
+          cg.addColorStop(0, "rgba(255,255,255,0.96)");
+          cg.addColorStop(0.6, item.hex || "#E2E8F0");
+          cg.addColorStop(1, "rgba(255,255,255,0.85)");
+          ctx.fillStyle = cg;
+        } else {
+          ctx.fillStyle = item.hex || "#64748B";
+        }
+        ctx.fill();
+        ctx.strokeStyle = "rgba(15,23,42,0.32)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Right column aligned with paint name & HEX pill: label + restrained neutral mono amount tag
+        let rightLimitX = mBaseW - 7;
+        if (item.amount) {
+          ctx.font = `800 8.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+          const amtW = Math.ceil(ctx.measureText(item.amount).width) + 9;
+          const amtH = 13;
+          const amtX = mBaseW - 7 - amtW;
+          const amtY = rowCenterY - amtH / 2;
+          roundRect(ctx, amtX, amtY, amtW, amtH, 2.5);
+          ctx.fillStyle = "rgba(255,255,255,0.72)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(15,23,42,0.24)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.fillStyle = "#1E293B";
+          ctx.textBaseline = "middle";
+          ctx.fillText(item.amount, amtX + 4.5, rowCenterY + 0.4);
+          rightLimitX = amtX - 5;
+        }
+
+        const labelX = swatchW + 7;
+        const maxLabelW = Math.max(16, rightLimitX - labelX);
+        ctx.font = `800 9.5px ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+        ctx.fillStyle = "#0F172A";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fitText(item.shortLabel || item.label, maxLabelW), labelX, rowCenterY + 0.4);
+        ctx.textBaseline = "alphabetic";
+      });
+    }
+
     // Optional Tonal Gradient Bar at bottom of card
     if (marker.tonalGradient && marker.tonalGradient.length > 0) {
       const steps = marker.tonalGradient;
-      const barY = mainBodyH;
+      const barY = mainBodyH + formulaH;
       const segW = mBaseW / steps.length;
       steps.forEach((step, idx) => {
         ctx.fillStyle = step.hex;

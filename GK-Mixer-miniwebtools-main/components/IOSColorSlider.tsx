@@ -55,10 +55,10 @@ export const IOSColorSlider: React.FC<IOSColorSliderProps> = ({
     <div
       className={`bp-slider-row ${
         value > 0 ? 'bp-slider-row-active' : ''
-      } flex items-center gap-1.5 sm:gap-3 py-1.5 w-full min-w-0 max-w-full box-border select-none group min-h-[50px]`}
+      } flex items-center gap-1.5 sm:gap-2 pt-2 pb-3 px-1.5 sm:px-2 w-full min-w-0 max-w-full box-border overflow-hidden select-none group min-h-[54px]`}
     >
-      {/* 1. Left Color Identity (Responsive width: 82px on mobile, 130px on sm+) */}
-      <div className="flex items-center gap-1.5 sm:gap-2 w-[82px] sm:w-[130px] min-w-0 flex-shrink-0">
+      {/* 1. Left Color Identity (Compact responsive width so slider + stepper never overflow row border) */}
+      <div className="flex items-center gap-1.5 sm:gap-2 w-[82px] sm:w-[100px] min-w-0 flex-shrink-0">
         <div
           className="bp-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-full sm:rounded-xl flex-shrink-0 shadow-sm relative overflow-hidden transition-transform duration-150 group-hover:scale-105"
           style={{
@@ -87,8 +87,8 @@ export const IOSColorSlider: React.FC<IOSColorSliderProps> = ({
         </div>
       </div>
 
-      {/* 2. Middle Slider Track (flex-1 with mobile-safe min-w) */}
-      <div className="flex-1 min-w-[44px] sm:min-w-[100px] mx-0.5 sm:mx-3 relative flex items-center h-8">
+      {/* 2. Middle Slider Track (flex-1 with narrow-safe min-w so right stepper never overflows) */}
+      <div className="flex-1 min-w-[36px] mx-0.5 sm:mx-1.5 relative flex items-center h-8">
         {/* Track Container */}
         <div className="bp-slider-track relative w-full h-2.5 rounded-full overflow-hidden bg-slate-200/90 dark:bg-slate-700/80">
           {/* Active colored fill */}
@@ -141,8 +141,8 @@ export const IOSColorSlider: React.FC<IOSColorSliderProps> = ({
           <MinusIcon className="w-3 h-3" weight="bold" />
         </button>
 
-        {/* Number Input & Percentage Subscript */}
-        <div className="flex flex-col items-center justify-center min-w-[32px] sm:min-w-[36px]">
+        {/* Number Input & Percentage Subscript (absolute so [-], [input], [+], [del] stay vertically centered) */}
+        <div className="relative flex items-center justify-center min-w-[32px] sm:min-w-[36px]">
           <input
             type="number"
             min={min}
@@ -165,7 +165,7 @@ export const IOSColorSlider: React.FC<IOSColorSliderProps> = ({
             }`}
           />
           {percentageText && value > 0 && (
-            <span className="text-[9px] font-mono font-bold text-accent/85 leading-none mt-0.5 tabular-nums">
+            <span className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-0.5 text-[9px] font-mono font-bold text-accent/85 leading-none tabular-nums whitespace-nowrap">
               {percentageText}
             </span>
           )}

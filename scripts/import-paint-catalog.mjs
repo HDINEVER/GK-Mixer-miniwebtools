@@ -200,10 +200,14 @@ const normalizeCode = (brand, raw) => {
     if (match) return `MC.${Number(match[1])}`;
     match = compact.match(/^NO\.?(\d+)$/);
     if (match) return `NO.${String(Number(match[1])).padStart(3, "0")}`;
-    match = compact.match(/^JW-?A(\d+)$/);
-    if (match) return `JW-A${String(Number(match[1])).padStart(2, "0")}`;
     match = compact.match(/^JW-?(\d+)$/);
-    if (match) return `JW-${String(Number(match[1])).padStart(3, "0")}`;
+    if (match) {
+      const num = Number(match[1]);
+      if (num >= 1 && num <= 40) {
+        return `NO.${String(num).padStart(3, "0")}`;
+      }
+      return `JW-${String(num).padStart(3, "0")}`;
+    }
     return compact;
   }
   if (brand === "Gaia") {
@@ -235,7 +239,6 @@ const inferSet = (brand, code, finish, type) => {
     if (/^PC/i.test(code)) return "Clear";
     if (code === "JW-041" || code === "JW-042") return "Hyper";
     if (/^JW-11[1-8]$/.test(code)) return "Fluorescent";
-    if (code.startsWith("JW-A")) return "Aqueous";
     if (code.startsWith("JW-")) return "Basic";
     if (code.startsWith("MC")) return "MEKA";
     if (code.startsWith("NO")) return "NEO";
@@ -410,9 +413,11 @@ const loadModkitPaints = async (zhByEnglish) => {
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row) => {
     const brand = normalizeBrand(row.brand);
+    const rawCode = String(row.code || "").trim();
+    if (brand === "Jumpwind" && /^JW-?A\d+$/i.test(rawCode)) return [];
     const hex = extractHex(row.hex || "");
     if (!hex) return [];
-    const code = normalizeCode(brand, row.code);
+    const code = normalizeCode(brand, rawCode);
     const rawName = cleanName(row.name);
     const name =
       brand === "Jumpwind" ? withChineseName(rawName, zhByEnglish) : rawName;

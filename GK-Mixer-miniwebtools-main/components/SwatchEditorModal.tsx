@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { CatalogPaint, ColorData, Language, TonalStep } from "../types";
+import { CatalogPaint, ColorData, Language, SwatchFormulaAdditive, TonalStep } from "../types";
 import { ExtractMarkerOverlay } from "./ExtractMarkerOverlay";
 import { SwatchStudioControls } from "./SwatchStudioControls";
 import {
@@ -13,6 +13,19 @@ import {
   SwatchSettings,
 } from "../utils/swatchLayout";
 import {
+  getPaintSearchAliases,
+  loadPaintCatalog,
+  localizedBrand,
+} from "../utils/paintCatalog";
+import FormulaAmountPopover from "./FormulaAmountPopover";
+import {
+  QUICK_METALLIC_PRESETS,
+  QUICK_TOPCOAT_PRESETS,
+  catalogPaintToAdditive,
+  isMetallicFinish,
+  presetToAdditive,
+} from "../utils/swatchFormulaPresets";
+import {
   XIcon,
   SparkleIcon,
   FolderPlusIcon,
@@ -21,6 +34,7 @@ import {
   ArrowsOutLineHorizontalIcon,
   FloppyDiskIcon,
   CheckIcon,
+  PlusIcon,
 } from "@phosphor-icons/react";
 
 interface SwatchEditorModalProps {
@@ -101,6 +115,20 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
   const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({ w: 600, h: 450 });
   const [stageViewportSize, setStageViewportSize] = useState<{ w: number; h: number }>({ w: 680, h: 480 });
   const [activeTool, setActiveTool] = useState<"none" | "expand">("expand");
+  const [showEditorFormulaSearch, setShowEditorFormulaSearch] = useState(false);
+  const [editorFormulaQuery, setEditorFormulaQuery] = useState("");
+  const [editorCatalog, setEditorCatalog] = useState<CatalogPaint[] | null>(null);
+
+  useEffect(() => {
+    if (!showEditorFormulaSearch || editorCatalog) return;
+    let cancelled = false;
+    loadPaintCatalog().then((loaded) => {
+      if (!cancelled) setEditorCatalog(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showEditorFormulaSearch, editorCatalog]);
 
   // Margin & 8-Handle Out-of-Bounds Expand State
   const [marginRecord, setMarginRecord] = useState<CanvasMarginRecord | null>(() =>
@@ -514,6 +542,35 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
     }
   };
 
+  const editorFormulaSearchResults = useMemo<CatalogPaint[]>(() => {
+    if (!showEditorFormulaSearch || !editorCatalog) return [];
+    const q = editorFormulaQuery.trim().toLowerCase();
+    const priorityBrands = new Set(["Gaia", "Mr.Hobby", "Jumpwind", "Hobby Mio", "Tamiya", "Sunin7", "Night Works"]);
+    const matches = editorCatalog.filter((p) => {
+      if (!q) return priorityBrands.has(p.brand) && (isMetallicFinish(p.finish) || p.finish === "clear");
+      const hay = `${p.brand} ${localizedBrand(p.brand, lang)} ${p.code} ${getPaintSearchAliases(p)} ${p.name}`.toLowerCase();
+      return hay.includes(q);
+    });
+    return matches.slice(0, 16);
+  }, [showEditorFormulaSearch, editorCatalog, editorFormulaQuery, lang]);
+
+  const mutateActiveFormulaAdditives = (
+    updater: (prev: SwatchFormulaAdditive[]) => SwatchFormulaAdditive[]
+  ) => {
+    if (!activeAssigned) return;
+    const targetId = activeAssigned.id;
+    handleLocalUpdateColors((prev) =>
+      prev.map((c) => {
+        if (c.id !== targetId) return c;
+        const nextList = updater(c.formulaAdditives || []).slice(0, 5);
+        return {
+          ...c,
+          formulaAdditives: nextList.length > 0 ? nextList : undefined,
+        };
+      })
+    );
+  };
+
   if (!isOpen) return null;
 
   const toggleActiveTonalGradient = () => {
@@ -855,7 +912,11 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
             {/* Main Interactive Canvas Stage with 8-Handle Outward Expand */}
             <div
               ref={stageViewportRef}
-              className="bp-canvas-stage relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-900/95 p-3 sm:p-5 shadow-inner flex items-center justify-center overflow-hidden min-h-[300px] sm:min-h-[380px]"
+              className={`bp-canvas-stage relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-900/95 px-3 sm:px-5 pb-3 sm:pb-5 shadow-inner flex items-center justify-center overflow-hidden min-h-[300px] sm:min-h-[380px] ${
+                liveDragState || statusToast || activeTool === "expand"
+                  ? "pt-12 sm:pt-14"
+                  : "pt-3 sm:pt-5"
+              }`}
             >
               {/* Live Dimension Ruler HUD or Status Toast */}
               {(liveDragState || statusToast || activeTool === "expand") && (
@@ -985,6 +1046,152 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
                   ))}
               </div>
             </div>
+
+            {/* Active Swatch Composite Formula Editor (`主色 + 金属漆 / 光油 / 辅色`) */}
+            {activeAssigned && activeAssigned.assignedPaint && (
+              <div className="bp-subcard rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 shadow-2xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs min-w-0">
+                    <span
+                      className="h-3.5 w-3.5 rounded border border-black/20 shrink-0"
+                      style={{ backgroundColor: activeAssigned.assignedPaint.hex }}
+                    />
+                    <span className="font-extrabold text-slate-800 dark:text-slate-100 truncate">
+                      当前色卡复合配方：{localizedBrand(activeAssigned.assignedPaint.brand, lang)}{" "}
+                      {activeAssigned.assignedPaint.code}
+                    </span>
+                    <span className="text-[10px] text-slate-400 hidden sm:inline">
+                      点击画布色卡可切换目标，随时叠加光油 / 金属漆 / 辅色
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditorFormulaSearch((v) => !v)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition cursor-pointer ${
+                      showEditorFormulaSearch
+                        ? "bp-pill-active bg-[var(--accent-color)] text-white"
+                        : "bp-pill bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[var(--accent-color)]"
+                    }`}
+                  >
+                    <PlusIcon className="h-3 w-3" weight="bold" />
+                    <span>{showEditorFormulaSearch ? "收起色库检索" : "检索任意漆加入"}</span>
+                  </button>
+                </div>
+
+                {/* Live formula chips */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                    <span
+                      className="h-2.5 w-2.5 rounded-xs border border-black/15"
+                      style={{ backgroundColor: activeAssigned.assignedPaint.hex }}
+                    />
+                    <span>{activeAssigned.assignedPaint.name.split("/")[0].trim()}</span>
+                  </span>
+
+                  {(activeAssigned.formulaAdditives || []).map((item) => {
+                    const isMetal = item.role === "metallic";
+                    const isClear = item.role === "topcoat" || item.role === "clear";
+                    const chipCls = isMetal
+                      ? "border-amber-400/70 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200"
+                      : isClear
+                      ? "border-sky-400/70 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200"
+                      : "border-rose-400/60 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200";
+                    return (
+                      <React.Fragment key={item.id}>
+                        <span className="font-mono text-xs font-black text-slate-400">＋</span>
+                        <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${chipCls}`}>
+                          <span>{item.shortLabel || item.label}</span>
+                          <FormulaAmountPopover
+                            compact
+                            placement="top"
+                            value={item.amount || "少量"}
+                            onChange={(nextVal) =>
+                              mutateActiveFormulaAdditives((prev) =>
+                                prev.map((x) =>
+                                  x.id === item.id ? { ...x, amount: nextVal } : x
+                                )
+                              )
+                            }
+                            title="点击打开手动比例调节面板（支持 5%–200% 滑块 / 快捷比例 / 自定义输入）"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              mutateActiveFormulaAdditives((prev) => prev.filter((x) => x.id !== item.id))
+                            }
+                            className="rounded-full p-0.5 hover:bg-black/10 cursor-pointer"
+                            title="移除此项"
+                          >
+                            <XIcon className="h-2.5 w-2.5" weight="bold" />
+                          </button>
+                        </span>
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+
+                {/* One-click Topcoat & Metallic quick buttons */}
+                <div className="flex flex-wrap items-center gap-1">
+                  {[
+                    QUICK_TOPCOAT_PRESETS[0],
+                    QUICK_TOPCOAT_PRESETS[1],
+                    QUICK_TOPCOAT_PRESETS[2],
+                    QUICK_METALLIC_PRESETS[0],
+                    QUICK_METALLIC_PRESETS[1],
+                    QUICK_METALLIC_PRESETS[3],
+                    QUICK_METALLIC_PRESETS[5],
+                  ].map((preset) => (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      disabled={(activeAssigned.formulaAdditives || []).length >= 5}
+                      onClick={() =>
+                        mutateActiveFormulaAdditives((prev) => [...prev, presetToAdditive(preset)])
+                      }
+                      className="bp-pill inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 hover:border-[var(--accent-color)] hover:text-[var(--accent-color)] disabled:opacity-40 cursor-pointer transition"
+                    >
+                      <span>＋{preset.shortLabel}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {showEditorFormulaSearch && (
+                  <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                    <input
+                      type="text"
+                      value={editorFormulaQuery}
+                      onChange={(e) => setEditorFormulaQuery(e.target.value)}
+                      placeholder="输入色号或名称检索任意品牌漆（如 072 / GX100 / GX210 / 星光银）..."
+                      className="bp-input w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-[var(--accent-color)]"
+                    />
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 max-h-28 overflow-y-auto">
+                      {editorFormulaSearchResults.map((p) => (
+                        <button
+                          key={`ed-add-${p.id}`}
+                          type="button"
+                          disabled={(activeAssigned.formulaAdditives || []).length >= 5}
+                          onClick={() =>
+                            mutateActiveFormulaAdditives((prev) => [
+                              ...prev,
+                              catalogPaintToAdditive(p, lang),
+                            ])
+                          }
+                          className="bp-subcard flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-1.5 py-1 text-left hover:border-[var(--accent-color)] disabled:opacity-40 cursor-pointer min-w-0"
+                        >
+                          <span
+                            className="h-3.5 w-3.5 rounded-xs border border-black/20 shrink-0"
+                            style={{ backgroundColor: p.hex }}
+                          />
+                          <span className="truncate text-[10px] font-bold text-slate-800 dark:text-slate-100">
+                            {localizedBrand(p.brand, lang)} {p.code} {p.name.split("/")[0].trim()}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Tonal Gradient Bar Toggle for All Swatch Cards */}
             {displayColors.length > 0 && (

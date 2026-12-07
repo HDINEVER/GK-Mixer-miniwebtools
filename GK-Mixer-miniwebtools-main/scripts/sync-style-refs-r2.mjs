@@ -20,6 +20,17 @@ const presetsPath = path.join(refsDir, "presets.json");
 const bucketName =
   process.env.R2_STYLE_REFS_BUCKET || process.argv[2] || "gk-mixer-style-refs";
 
+// 0. Ensure tight 256x256 cropped macro texture thumbs exist in public/ai-style-thumbs/
+//    before uploading full reference photos privately to Cloudflare R2.
+const genThumbsScript = path.join(__dirname, "generate-style-thumbs.mjs");
+if (fs.existsSync(genThumbsScript)) {
+  try {
+    execFileSync("node", [genThumbsScript], { cwd: projectRoot, stdio: "inherit" });
+  } catch (err) {
+    console.warn("[r2:sync-refs] Warning: failed to refresh local macro thumbs:", err?.message || err);
+  }
+}
+
 function getExpectedSlots() {
   if (!fs.existsSync(presetsPath)) return [];
   const raw = JSON.parse(fs.readFileSync(presetsPath, "utf8"));
@@ -72,6 +83,17 @@ console.log(
   `[r2:sync-refs] Uploading ${imageFiles.length} image(s) to R2 bucket "${bucketName}"...`
 );
 
+let supportsRemoteFlag = false;
+try {
+  const helpOut = execFileSync("npx", ["wrangler", "r2", "object", "put", "--help"], {
+    cwd: projectRoot,
+    encoding: "utf8",
+  });
+  supportsRemoteFlag = /--remote\b/.test(helpOut);
+} catch {
+  supportsRemoteFlag = false;
+}
+
 let uploaded = 0;
 for (const file of imageFiles) {
   const fullPath = path.join(refsDir, file);
@@ -83,20 +105,19 @@ for (const file of imageFiles) {
     : "image/jpeg";
 
   console.log(`\n-> Uploading ${file} (${contentType})...`);
-  execFileSync(
-    "npx",
-    [
-      "wrangler",
-      "r2",
-      "object",
-      "put",
-      `${bucketName}/${file}`,
-      `--file=${fullPath}`,
-      "--remote",
-      `--content-type=${contentType}`,
-    ],
-    { cwd: projectRoot, stdio: "inherit" }
-  );
+  const args = [
+    "wrangler",
+    "r2",
+    "object",
+    "put",
+    `${bucketName}/${file}`,
+    `--file=${fullPath}`,
+    `--content-type=${contentType}`,
+  ];
+  if (supportsRemoteFlag) {
+    args.push("--remote");
+  }
+  execFileSync("npx", args, { cwd: projectRoot, stdio: "inherit" });
   uploaded += 1;
 }
 

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { FloatingSwatchNode, PartCanvas } from "../../types";
 import {
   AI_PRESET_STYLES,
+  AfdianRuntimeConfig,
   AiChannelMode,
   AiPresetStyle,
   AiPresetSubStyle,
@@ -11,14 +12,21 @@ import {
   ByokConfig,
   ByokProviderId,
   DEFAULT_OFFICIAL_PRICING_MATRIX,
+  DEFAULT_POSTER_TEMPLATES,
   DETAIL_CRAFT_OPTIONS,
   DetailCraftId,
   LIGHTING_POS_OPTIONS,
   LightingPosId,
+  OFFICIAL_MODEL_CATALOG,
   OfficialModelKey,
   OfficialPricingMatrix,
   PRIMER_TONE_OPTIONS,
   PrimerToneId,
+  POSTER_ASPECT_OPTIONS,
+  POSTER_PAPER_OPTIONS,
+  PosterAbstractPaperId,
+  PosterAspectId,
+  PosterStyleTemplate,
   REFINE_FINISH_OPTIONS,
   RefineFinishStyle,
   RefineUnpaintedPolicy,
@@ -27,55 +35,139 @@ import {
   StudioBgId,
   SurfaceFinishId,
   WalletInfo,
+  buildPosterPromptBlocks,
   buildPresetPromptBlocks,
   buildRefinePromptBlocks,
+  fetchPosterTemplates,
   fetchPresetStyles,
   fetchWalletStatus,
   getOrCreateWalletPasskey,
   loadByokConfig,
+  loadCustomPosterTemplates,
   loadPreferredChannel,
   loadPreferredOfficialModel,
   loadPreferredQuality,
+  recoverWalletByOrderNo,
   redeemCreditCode,
   resolveEffectivePresetDefaults,
   runAiPaintRender,
   saveByokConfig,
+  saveCustomPosterTemplates,
   savePreferredChannel,
   savePreferredOfficialModel,
   savePreferredQuality,
   saveWalletPasskey,
   testByokConnection,
+  toStyleThumbUrl,
 } from "../../utils/aiPaintStudio";
+import { AfdianSponsorWall } from "../AfdianSponsorWall";
+import { replaceRefBackgroundWithWhite } from "../../utils/refBackgroundRemoval";
 import { localizedBrand } from "../../utils/paintCatalog";
+import {
+  createAndCopyShareLink,
+  WALLET_UPDATED_EVENT,
+} from "../../utils/shareLink";
+import { downloadPasskeyBackupCard } from "../../utils/passkeyBackupCard";
+import {
+  createStoreZipBlob,
+  dataUrlToBytes,
+  sanitizeZipFilename,
+  triggerBlobDownload,
+} from "../../utils/zipDownload";
 import {
   ArrowCounterClockwiseIcon,
   ArrowSquareOutIcon,
   ArrowsLeftRightIcon,
+  CaretLeft as CaretLeftIcon,
+  CaretRight as CaretRightIcon,
   CheckCircleIcon,
   CheckIcon,
+  FileZip as FileZipIcon,
+  FrameCornersIcon,
+  X as XIcon,
   CircleNotchIcon,
   CopyIcon,
   DownloadSimpleIcon,
   ImageSquareIcon,
   KeyIcon,
   LightningIcon,
+  LinkSimpleIcon,
   MagicWandIcon,
   PaletteIcon,
+  PencilSimpleIcon,
   PlusIcon,
+  ShareNetworkIcon,
+  ShieldCheckIcon,
   SparkleIcon,
+  TrashIcon,
   UploadSimpleIcon,
   WalletIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
+
+export interface AiStyleRefDockState {
+  mode: AiStudioMode;
+  useStyleRef: boolean;
+  onToggleStyleRef: (checked: boolean) => void;
+  autoWhiteBgOnUpload: boolean;
+  onToggleAutoWhiteBg: (checked: boolean) => void;
+  removingRefBg: boolean;
+  removeRefBgStatus: string;
+  customStyleRefRawSrc: string | null;
+  customStyleRefSrc: string | null;
+  customStyleRefHasWhiteBg: boolean;
+  customStyleRefUseWhiteBg: boolean;
+  onToggleCustomWhiteBg: () => void;
+  onRunWhiteBgRemoval: () => void;
+  onRequestUploadStyleRef: () => void;
+  onClearCustomStyleRef: () => void;
+  presetRefItems: { url: string; label: string; hasPreview: boolean }[];
+  siblingSubStyles: {
+    id: string;
+    name: string;
+    sampleImageUrl: string;
+    active: boolean;
+    hasThumb: boolean;
+  }[];
+  isSubStyleMulti: boolean;
+  onSelectSubStyle: (subId: string) => void;
+  processSummary: string;
+}
+
+export interface AiRenderHistoryItem {
+  id: string;
+  imageDataUrl: string;
+  label: string;
+  quality: AiRenderQuality;
+  createdAt: number;
+  saved?: boolean;
+}
 
 export interface AiLiveStageState {
   beforeSrc: string;
   dualRawRefSrc: string | null;
   generatedImageUrl: string | null;
   generatedLabel: string;
+  hasSavedResult: boolean;
+  unsavedCount: number;
+  renderHistory: AiRenderHistoryItem[];
+  activeHistoryId: string | null;
+  onSelectHistory: (id: string) => void;
+  onStepHistory: (delta: -1 | 1) => void;
+  onRemoveHistory: (id: string) => void;
+  onDownloadAllZip: () => void;
   rendering: boolean;
   elapsedSec: number;
+  activeEngineLabel: string;
+  renderQuality: AiRenderQuality;
   onRequestUpload: () => void;
+  onApplyReplace: () => void;
+  onApplyNewPart: () => void;
+  onDownloadResult: () => void;
+  onShareResult: () => void;
+  sharingResult: boolean;
+  onClearResult: () => void;
+  refDock: AiStyleRefDockState;
 }
 
 /** 渲染在左侧主预览台 (partStageCard) 内的无遮挡底图与前后分割对比画布 */
@@ -84,12 +176,24 @@ export const AiLiveComparisonStage: React.FC<{
 }> = ({ stage }) => {
   const [splitPercent, setSplitPercent] = useState<number>(50);
   const [holdingOriginal, setHoldingOriginal] = useState<boolean>(false);
+  const [beforeAspect, setBeforeAspect] = useState<number | null>(null);
+  const [afterAspect, setAfterAspect] = useState<number | null>(null);
 
   useEffect(() => {
     if (stage.generatedImageUrl) {
       setSplitPercent(50);
+      setAfterAspect(null);
     }
   }, [stage.generatedImageUrl]);
+
+  useEffect(() => {
+    setBeforeAspect(null);
+  }, [stage.beforeSrc]);
+
+  const hasAspectMismatch =
+    beforeAspect != null &&
+    afterAspect != null &&
+    Math.abs(Math.log(beforeAspect / afterAspect)) > 0.14;
 
   if (!stage.beforeSrc) {
     return (
@@ -111,86 +215,336 @@ export const AiLiveComparisonStage: React.FC<{
   }
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center select-none min-h-[260px] sm:min-h-[340px]">
-      {stage.generatedImageUrl ? (
-        <div className="relative w-full h-full flex items-center justify-center">
-          <img
-            src={holdingOriginal ? stage.beforeSrc : stage.generatedImageUrl}
-            alt="AI 涂装效果图"
-            className="max-h-[480px] w-auto max-w-full object-contain rounded-lg block"
-            draggable={false}
-          />
+    <div className="relative w-full h-full flex flex-col items-center justify-center select-none min-h-[260px] sm:min-h-[340px] gap-2">
+      {stage.rendering && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bp-ai-progress bp-subcard w-full rounded-xl border border-accent/40 bg-white/95 dark:bg-slate-900/95 p-2.5 sm:p-3 space-y-2 shadow-sm shrink-0"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="bp-badge bp-badge-accent inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent text-white">
+                <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" weight="bold" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-black text-slate-900 dark:text-white truncate">
+                    正在绘制漆面与刻线细节
+                  </span>
+                  <span className="bp-badge rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate max-w-[180px]">
+                    {stage.activeEngineLabel}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                  可自由切换对比已有生成图或浏览其他标签，异常时自动原路退回点数
+                </p>
+              </div>
+            </div>
 
-          {!holdingOriginal && (
-            <div
-              className="absolute inset-0 flex items-center justify-center pointer-events-none"
-              style={{
-                clipPath: `inset(0 ${100 - splitPercent}% 0 0)`,
+            <span className="bp-badge shrink-0 rounded-lg border border-accent/35 bg-accent/10 px-2 py-1 font-mono text-xs font-black text-accent tabular-nums">
+              {stage.elapsedSec}s
+            </span>
+          </div>
+
+          <div className="bp-ai-progress-track relative h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+            <div className="gk-ai-indeterminate-bar h-full w-2/5 rounded-full bg-accent" />
+          </div>
+        </div>
+      )}
+
+      {stage.generatedImageUrl ? (
+        <>
+          <div
+            className="bp-stage-img relative w-full flex-1 flex items-center justify-center rounded-lg overflow-hidden"
+            style={
+              stage.generatedImageUrl.startsWith("data:image/png")
+                ? {
+                    backgroundImage:
+                      "repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%)",
+                    backgroundSize: "14px 14px",
+                  }
+                : undefined
+            }
+          >
+            <img
+              src={holdingOriginal ? stage.beforeSrc : stage.generatedImageUrl}
+              alt="AI 涂装效果图"
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  const ratio = img.naturalWidth / img.naturalHeight;
+                  if (holdingOriginal) {
+                    setBeforeAspect(ratio);
+                  } else {
+                    setAfterAspect(ratio);
+                  }
+                }
               }}
-            >
+              className="bp-stage-img max-h-[430px] w-auto max-w-full object-contain rounded-lg block"
+              draggable={false}
+            />
+
+            {/* Hidden probe to measure beforeSrc aspect ratio when split-overlay is hidden */}
+            {!holdingOriginal && hasAspectMismatch && (
               <img
                 src={stage.beforeSrc}
-                alt="原始底图"
-                className="max-h-[480px] w-auto max-w-full object-contain rounded-lg block"
-                draggable={false}
+                alt=""
+                aria-hidden="true"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    setBeforeAspect(img.naturalWidth / img.naturalHeight);
+                  }
+                }}
+                className="hidden"
               />
-            </div>
-          )}
+            )}
 
-          {!holdingOriginal && (
-            <div
-              className="absolute inset-y-0 pointer-events-none"
-              style={{ left: `${splitPercent}%` }}
+            {!holdingOriginal && !hasAspectMismatch && (
+              <div
+                className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                style={{
+                  clipPath: `inset(0 ${100 - splitPercent}% 0 0)`,
+                }}
+              >
+                <img
+                  src={stage.beforeSrc}
+                  alt="原始底图"
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                      setBeforeAspect(img.naturalWidth / img.naturalHeight);
+                    }
+                  }}
+                  className="bp-stage-img max-h-[430px] w-auto max-w-full object-contain rounded-lg block"
+                  draggable={false}
+                />
+              </div>
+            )}
+
+            {!hasAspectMismatch && (
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={splitPercent}
+                onChange={(e) => setSplitPercent(Number(e.target.value))}
+                aria-label="原图与AI效果图对比滑杆"
+                className="peer absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20"
+              />
+            )}
+
+            {!holdingOriginal && !hasAspectMismatch && (
+              <div
+                className="bp-compare-divider absolute inset-y-0 z-10 pointer-events-none"
+                style={{ left: `${splitPercent}%` }}
+              >
+                <div className="bp-compare-line relative -translate-x-1/2 h-full w-[2px] bg-white/95 shadow-[0_0_0_1px_rgba(15,23,42,0.55),0_0_10px_rgba(15,23,42,0.45)]">
+                  <span className="absolute top-1.5 left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-[1px] bg-accent border border-slate-900" />
+                  <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-[1px] bg-accent border border-slate-900" />
+                </div>
+                <div className="bp-compare-handle absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex h-8 w-8 items-center justify-center rounded-md border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-[2px_2px_0px_#0F172A] transition-transform duration-150 peer-hover:scale-105 peer-active:scale-95 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
+                  <ArrowsLeftRightIcon className="h-3.5 w-3.5 text-slate-900 dark:text-slate-100" weight="bold" />
+                </div>
+                <span className="bp-compare-readout absolute top-[calc(50%+22px)] -translate-x-1/2 rounded border border-slate-900 bg-slate-900/90 px-1.5 py-0.5 font-mono text-[9px] font-black tracking-tight text-white tabular-nums shadow-[1.5px_1.5px_0px_#0F172A] opacity-0 transition-opacity duration-150 peer-hover:opacity-100 peer-active:opacity-100">
+                  {Math.round(splitPercent)}%
+                </span>
+              </div>
+            )}
+
+            {(!hasAspectMismatch || holdingOriginal) && (
+              <span className="bp-compare-badge absolute top-2 left-2 z-10 rounded-md bg-slate-900/90 border border-white/25 px-2 py-0.5 font-mono text-[10px] font-extrabold text-slate-100 pointer-events-none">
+                原图 (图1)
+              </span>
+            )}
+            <span className="bp-compare-badge bp-compare-badge-accent absolute top-2 right-2 z-10 rounded-md bg-accent/95 border border-slate-900 px-2 py-0.5 text-[10px] font-extrabold text-white pointer-events-none">
+              ✓ {stage.generatedLabel || "AI 效果图"} · {stage.renderQuality === "1K" ? "1080p" : "2K"}
+            </span>
+            <button
+              type="button"
+              onMouseDown={() => setHoldingOriginal(true)}
+              onMouseUp={() => setHoldingOriginal(false)}
+              onMouseLeave={() => setHoldingOriginal(false)}
+              onTouchStart={() => setHoldingOriginal(true)}
+              onTouchEnd={() => setHoldingOriginal(false)}
+              className="bp-btn absolute bottom-2 right-2 z-30 rounded-lg bg-slate-900/90 hover:bg-slate-900 border border-white/25 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
             >
-              <div className="h-full w-0.5 bg-white shadow-[0_0_10px_rgba(0,0,0,0.85)]" />
-              <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg border border-slate-300">
-                <ArrowsLeftRightIcon className="h-4 w-4" weight="bold" />
+              按住看原图
+            </button>
+          </div>
+
+          {/* Action Bar directly under the Large Comparison Preview */}
+          <div className="w-full flex flex-wrap items-center gap-1.5 pt-1 z-30">
+            <button
+              type="button"
+              onClick={stage.onApplyReplace}
+              className="gk-btn-primary flex-1 inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-coral hover:opacity-95 px-2.5 text-[11px] font-black text-white cursor-pointer whitespace-nowrap"
+            >
+              <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" weight="fill" />
+              <span>设为底图</span>
+            </button>
+            <button
+              type="button"
+              onClick={stage.onApplyNewPart}
+              className="bp-pill flex-1 inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-800 px-2.5 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 cursor-pointer whitespace-nowrap"
+              title="将当前 AI 效果图添加为涂装库新零件，可直接取色排色卡与导出方案名片"
+            >
+              <PlusIcon className="h-3.5 w-3.5 text-coral shrink-0" weight="bold" />
+              <span>存为新零件</span>
+            </button>
+            <button
+              type="button"
+              onClick={stage.onDownloadResult}
+              className="bp-pill inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-800 px-2.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+            >
+              <DownloadSimpleIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
+              <span>下载</span>
+            </button>
+            <button
+              type="button"
+              disabled={stage.sharingResult}
+              onClick={stage.onShareResult}
+              className="bp-pill inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-coral/50 bg-coral/10 px-2.5 text-[11px] font-extrabold text-coral hover:bg-coral/15 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              title="生成带预览图的站内分享链接（首次分享赠 +5 点）"
+            >
+              {stage.sharingResult ? (
+                <CircleNotchIcon className="h-3.5 w-3.5 animate-spin shrink-0" />
+              ) : (
+                <LinkSimpleIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
+              )}
+              <span>{stage.sharingResult ? "生成中..." : "分享链接"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={stage.onClearResult}
+              className="bp-pill inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-800 px-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer whitespace-nowrap"
+              title="清除当前对比预览，返回原始底图"
+            >
+              <ArrowCounterClockwiseIcon className="h-3.5 w-3.5 shrink-0" />
+            </button>
+          </div>
+          <div
+            className={`bp-status-banner w-full rounded-lg px-2.5 py-1 text-[10px] font-bold flex items-center justify-between gap-2 ${
+              stage.unsavedCount === 0
+                ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                : "bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/35"
+            }`}
+          >
+            <span className="min-w-0 flex-1">
+              {stage.unsavedCount === 0
+                ? `✓ 本次 ${stage.renderHistory.length} 张效果图已保存（不刷新前可随时切换对比或写入工程）`
+                : `⚠️ 本次有 ${stage.unsavedCount} 张效果图仅暂存在当前页面，刷新将丢失 — 请下载或打包保存`}
+            </span>
+          </div>
+
+          {/* Session Render History Filmstrip (Horizontal scroll + Prev/Next + 1-click ZIP Batch Download) */}
+          {stage.renderHistory.length > 0 && (
+            <div className="bp-subcard w-full rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/75 p-2 space-y-1.5 z-30">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[10px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                    生成记录 ({stage.renderHistory.findIndex((h) => h.id === stage.activeHistoryId) + 1}/{stage.renderHistory.length})
+                  </span>
+                  {stage.renderHistory.length > 1 && (
+                    <div className="inline-flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => stage.onStepHistory(-1)}
+                        className="bp-pill inline-flex h-5 w-5 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-coral hover:text-coral cursor-pointer"
+                        title="查看上一张生成效果图"
+                      >
+                        <CaretLeftIcon className="h-3 w-3" weight="bold" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stage.onStepHistory(1)}
+                        className="bp-pill inline-flex h-5 w-5 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-coral hover:text-coral cursor-pointer"
+                        title="查看下一张生成效果图"
+                      >
+                        <CaretRightIcon className="h-3 w-3" weight="bold" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={stage.onDownloadAllZip}
+                  className="bp-pill inline-flex items-center gap-1 rounded-md border border-coral/50 bg-coral/10 px-2 py-0.5 text-[10px] font-extrabold text-coral hover:bg-coral/15 transition cursor-pointer whitespace-nowrap shrink-0"
+                  title="将本次生成的全部效果图打包成一个 ZIP 压缩包下载"
+                >
+                  <FileZipIcon className="h-3 w-3 shrink-0" weight="bold" />
+                  <span>打包下载 ({stage.renderHistory.length}张 ZIP)</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
+                {stage.renderHistory.map((item, idx) => {
+                  const isCurrent = item.id === stage.activeHistoryId;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`bp-media-thumb group relative shrink-0 rounded-lg border-2 overflow-hidden transition cursor-pointer ${
+                        isCurrent
+                          ? "bp-media-thumb-active border-coral ring-1 ring-coral/40 shadow-xs"
+                          : "border-slate-200 dark:border-slate-700 opacity-80 hover:opacity-100 hover:border-slate-400"
+                      }`}
+                      style={{ width: 64, height: 48 }}
+                      onClick={() => stage.onSelectHistory(item.id)}
+                      title={`#${idx + 1} ${item.label} (${item.quality === "1K" ? "1080p" : "2K"})${item.saved ? " · 已保存" : ""}`}
+                    >
+                      <img
+                        src={item.imageDataUrl}
+                        alt={item.label}
+                        className="h-full w-full object-cover"
+                        draggable={false}
+                      />
+                      <span className="bp-swatch-overlay-badge absolute left-0.5 bottom-0.5 rounded bg-slate-950/75 px-1 py-0.25 font-mono text-[8.5px] font-black text-white leading-none">
+                        #{idx + 1}
+                      </span>
+                      {item.saved && (
+                        <span
+                          className="absolute right-0.5 bottom-0.5 h-2 w-2 rounded-full bg-emerald-400 border border-slate-950/70"
+                          title="已保存"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          stage.onRemoveHistory(item.id);
+                        }}
+                        className="absolute right-0.5 top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-slate-950/80 text-white opacity-0 group-hover:opacity-100 hover:bg-rose-500 transition cursor-pointer"
+                        title="从此记录条移除"
+                      >
+                        <XIcon className="h-2.5 w-2.5" weight="bold" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
-
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={splitPercent}
-            onChange={(e) => setSplitPercent(Number(e.target.value))}
-            aria-label="原图与AI效果图对比滑杆"
-            className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20"
-          />
-
-          <span className="absolute top-2.5 left-2.5 z-10 rounded-full bg-slate-900/85 border border-white/15 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-200 pointer-events-none">
-            原图 (Before)
-          </span>
-          <span className="absolute top-2.5 right-2.5 z-10 rounded-full bg-coral/95 px-2.5 py-0.5 text-[10px] font-extrabold text-white pointer-events-none">
-            {stage.generatedLabel || "AI 涂装后 (After)"}
-          </span>
-          <button
-            type="button"
-            onMouseDown={() => setHoldingOriginal(true)}
-            onMouseUp={() => setHoldingOriginal(false)}
-            onMouseLeave={() => setHoldingOriginal(false)}
-            onTouchStart={() => setHoldingOriginal(true)}
-            onTouchEnd={() => setHoldingOriginal(false)}
-            className="bp-btn absolute bottom-2.5 right-2.5 z-30 rounded-xl bg-slate-900/85 hover:bg-slate-900 border border-white/20 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
-          >
-            按住看原图
-          </button>
-        </div>
+        </>
       ) : (
+        <>
         <div className="relative w-full flex items-center justify-center">
           <img
             src={stage.beforeSrc}
             alt="待处理模型底图"
-            className="max-h-[480px] w-auto max-w-full object-contain rounded-lg block"
+            className="bp-stage-img max-h-[430px] w-auto max-w-full object-contain rounded-lg block"
             draggable={false}
           />
+          <span className="bp-swatch-overlay-badge absolute top-2 left-2 z-10 rounded-full bg-slate-900/80 border border-white/15 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-200 pointer-events-none">
+            图1 · 涂装本体
+          </span>
           {stage.dualRawRefSrc && (
-            <div className="absolute bottom-2.5 left-2.5 flex items-center gap-2 rounded-xl bg-slate-900/90 border border-white/15 p-1.5 pr-3 text-[11px] text-white backdrop-blur-md">
+            <div className="bp-subcard absolute bottom-2.5 left-2.5 flex items-center gap-2 rounded-xl bg-slate-900/90 border border-white/15 p-1.5 pr-3 text-[11px] text-white backdrop-blur-md">
               <img
                 src={stage.dualRawRefSrc}
                 alt="素组原图参考"
-                className="h-9 w-9 rounded-lg object-cover border border-white/20"
+                className="bp-media-thumb h-9 w-9 rounded-lg object-cover border border-white/20"
               />
               <div>
                 <div className="font-extrabold text-emerald-400 leading-tight">
@@ -203,18 +557,218 @@ export const AiLiveComparisonStage: React.FC<{
             </div>
           )}
         </div>
-      )}
 
-      {stage.rendering && (
-        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-950/80 backdrop-blur-sm p-6 text-center">
-          <CircleNotchIcon className="h-10 w-10 text-coral animate-spin" weight="bold" />
-          <div className="space-y-1">
-            <p className="text-sm font-black text-white">
-              正在调用官方 Seedream 绘制漆面与刻线细节... ({stage.elapsedSec}s)
-            </p>
-            <p className="text-xs text-slate-300">
-              通常耗时 8 ~ 20 秒，若上游接口异常将自动原路退回点数
-            </p>
+        {/* Even when viewing original base image, keep session history filmstrip accessible */}
+        {stage.renderHistory.length > 0 && (
+          <div className="bp-subcard w-full rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 p-2 space-y-1.5 z-30">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black text-slate-700 dark:text-slate-200">
+                本次已生成 {stage.renderHistory.length} 张效果图（点击缩略图随时对比）
+              </span>
+              <button
+                type="button"
+                onClick={stage.onDownloadAllZip}
+                className="bp-pill inline-flex items-center gap-1 rounded-md border border-coral/50 bg-coral/10 px-2 py-0.5 text-[10px] font-extrabold text-coral hover:bg-coral/15 transition cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <FileZipIcon className="h-3 w-3 shrink-0" weight="bold" />
+                <span>打包下载 ZIP</span>
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
+              {stage.renderHistory.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => stage.onSelectHistory(item.id)}
+                  className="bp-media-thumb relative shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden hover:border-coral transition cursor-pointer"
+                  style={{ width: 60, height: 44 }}
+                  title={`点击查看对比 #${idx + 1} ${item.label}`}
+                >
+                  <img src={item.imageDataUrl} alt={item.label} className="h-full w-full object-cover" />
+                  <span className="bp-swatch-overlay-badge absolute left-0.5 bottom-0.5 rounded bg-slate-950/75 px-1 py-0.25 font-mono text-[8.5px] font-black text-white leading-none">
+                    #{idx + 1}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        </>
+      )}
+    </div>
+  );
+};
+
+/** 停靠在左侧主舞台下方的「图2 · 当前风格缩略图」极简展示条（仅显示当前选中的风格缩略图 + 点击放大 + 上传自定义参考） */
+export const AiStyleRefDock: React.FC<{
+  dock: AiStyleRefDockState;
+}> = ({ dock }) => {
+  const [zoomedImg, setZoomedImg] = useState<{ src: string; label: string } | null>(null);
+  if (dock.mode === "poster") {
+    return (
+      <div className="bp-subcard rounded-xl border border-slate-200/85 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 p-2.5 text-slate-800 dark:text-slate-100">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="bp-badge rounded bg-coral/12 border border-coral/30 px-2 py-0.5 text-[10px] font-black text-coral">
+            完整单幅海报模式
+          </span>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400">
+            单图直出完整单幅特色海报，不拼接、不拉伸主体比例，支持自定义新增提示词模板
+          </span>
+        </div>
+        <div className="mt-1 text-[10px] text-slate-600 dark:text-slate-300 truncate">
+          <span className="font-extrabold">当前海报模板：</span>
+          <span>{dock.processSummary}</span>
+        </div>
+      </div>
+    );
+  }
+  const primaryRef = dock.customStyleRefSrc
+    ? {
+        src: dock.customStyleRefSrc,
+        label:
+          dock.customStyleRefUseWhiteBg && dock.customStyleRefHasWhiteBg
+            ? "自定义参考 · 纯白底"
+            : "自定义参考 · 原图",
+      }
+    : dock.mode === "preset" && dock.presetRefItems.length > 0 && dock.presetRefItems[0].hasPreview
+    ? {
+        src: toStyleThumbUrl(dock.presetRefItems[0].url),
+        label: `局部漆面 · ${dock.presetRefItems[0].label}`,
+      }
+    : null;
+
+  return (
+    <div className="bp-subcard rounded-xl border border-slate-200/85 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 p-2.5 text-slate-800 dark:text-slate-100">
+      <div className="flex items-center gap-2.5">
+        {/* Click-to-zoom Style Reference Thumbnail */}
+        {primaryRef ? (
+          <button
+            type="button"
+            onClick={() => setZoomedImg(primaryRef)}
+            className="bp-media-frame relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-white cursor-zoom-in group"
+            title="点击放大查看图2涂装细节"
+          >
+            <img
+              src={primaryRef.src}
+              alt={primaryRef.label}
+              className={`h-full w-full object-cover transition group-hover:scale-105 ${
+                dock.useStyleRef ? "opacity-100" : "opacity-35 grayscale"
+              }`}
+            />
+            {dock.removingRefBg && (
+              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/65">
+                <CircleNotchIcon className="h-4 w-4 text-coral animate-spin" />
+              </div>
+            )}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={dock.onRequestUploadStyleRef}
+            className="bp-dashed-box flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-slate-900/50 hover:border-coral text-[9px] font-bold text-slate-500 dark:text-slate-400 hover:text-coral transition cursor-pointer"
+            title="上传自定义涂装参考样板"
+          >
+            <ImageSquareIcon className="h-4 w-4 mb-0.5" />
+            <span>{dock.presetRefItems.length > 0 ? "云端图" : "传图2"}</span>
+          </button>
+        )}
+
+        {/* Controls & Status (Single Clean Row, No Duplicate Sub-Style Buttons) */}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="bp-badge rounded bg-coral/12 border border-coral/30 px-1.5 py-0.5 text-[10px] font-black text-coral shrink-0">
+                {primaryRef
+                  ? primaryRef.label
+                  : dock.presetRefItems.length > 0
+                  ? `云端参考 · ${dock.presetRefItems.map((i) => i.label).join("+")}`
+                  : "图2 · 风格样板"}
+              </span>
+              <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={dock.useStyleRef}
+                  onChange={(e) => dock.onToggleStyleRef(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-coral rounded cursor-pointer"
+                />
+                <span>参考质感</span>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {dock.customStyleRefRawSrc && (
+                <>
+                  {dock.customStyleRefHasWhiteBg ? (
+                    <button
+                      type="button"
+                      disabled={dock.removingRefBg}
+                      onClick={dock.onToggleCustomWhiteBg}
+                      className="bp-pill rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer"
+                    >
+                      {dock.customStyleRefUseWhiteBg ? "切原图" : "纯白底"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={dock.removingRefBg}
+                      onClick={dock.onRunWhiteBgRemoval}
+                      className="bp-pill rounded-md border border-coral/40 bg-coral/10 px-2 py-0.5 text-[10px] font-bold text-coral cursor-pointer"
+                    >
+                      {dock.removingRefBg ? "处理中..." : "换白底"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={dock.onClearCustomStyleRef}
+                    className="bp-pill rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-rose-500 cursor-pointer"
+                  >
+                    清除
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                disabled={dock.removingRefBg}
+                onClick={dock.onRequestUploadStyleRef}
+                className="bp-pill inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 dark:text-slate-100 hover:border-coral transition cursor-pointer"
+              >
+                <UploadSimpleIcon className="h-3 w-3 text-coral" weight="bold" />
+                <span>{dock.customStyleRefRawSrc ? "换图2" : "传参考图"}</span>
+              </button>
+            </div>
+          </div>
+
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug truncate" title={dock.processSummary}>
+            当前工序：{dock.processSummary}
+          </p>
+        </div>
+      </div>
+
+      {/* Fullscreen Lightbox when clicking thumbnail */}
+      {zoomedImg && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-6 cursor-zoom-out"
+          onClick={() => setZoomedImg(null)}
+        >
+          <div
+            className="relative max-w-2xl max-h-[85vh] rounded-2xl border border-white/20 bg-slate-950 p-3 shadow-2xl space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 px-1">
+              <span className="text-xs font-black text-white">{zoomedImg.label}</span>
+              <button
+                type="button"
+                onClick={() => setZoomedImg(null)}
+                className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+              >
+                关闭
+              </button>
+            </div>
+            <img
+              src={zoomedImg.src}
+              alt={zoomedImg.label}
+              className="max-h-[75vh] w-auto max-w-full rounded-xl object-contain bg-white mx-auto"
+            />
           </div>
         </div>
       )}
@@ -226,25 +780,29 @@ interface AiPaintStudioPanelProps {
   projectTitle: string;
   activePart?: PartCanvas;
   activePartImageSrc?: string;
+  hasExternalStage?: boolean;
   onStageStateChange?: (stage: AiLiveStageState) => void;
+  onPersistUploadedBaseImage?: (imageDataUrl: string, fileName?: string) => void | Promise<void>;
   onReplaceCoverAndPartImage: (imageDataUrl: string, appliedLabel: string) => void;
   onAppendAsNewPart: (imageDataUrl: string, partName: string, appliedLabel: string) => void;
   onRestoreOriginalBeforeAi?: () => void;
 }
 
 const RECHARGE_TIERS = [
-  { id: "starter", name: "入门特惠包", coins: "10 币", priceNote: "≈¥7.2", points: 60, renders1k: 12, renders2k: 6, badge: "入门" },
-  { id: "lite", name: "轻量尝鲜包", coins: "15 币", priceNote: "≈¥10.8", points: 70, renders1k: 14, renders2k: 7, badge: "" },
-  { id: "main", name: "主力涂装包", coins: "39 币", priceNote: "≈¥28.1", points: 200, renders1k: 40, renders2k: 20, badge: "推荐" },
-  { id: "studio", name: "工作室包", coins: "99 币", priceNote: "≈¥71.3", points: 550, renders1k: 110, renders2k: 55, badge: "" },
-  { id: "monthly", name: "月度赞助", coins: "12 币/月", priceNote: "含50点/月", points: 50, renders1k: 10, renders2k: 5, badge: "赞助" },
+  { id: "lite", name: "轻量尝鲜包", price: "¥9.9", points: 60, summary: "主力 8~12 张 · 快出 15~20 张", badge: "尝鲜" },
+  { id: "monthly", name: "月度发电会员", price: "¥15/月", points: 100, summary: "主力 14~20 张 · 快出 25~33 张", badge: "月卡" },
+  { id: "main", name: "主力涂装包", price: "¥29.9", points: 220, summary: "主力 31~44 张 · 旗舰 14~27 张", badge: "推荐" },
+  { id: "studio", name: "工作室进阶包", price: "¥69.9", points: 550, summary: "主力 78~110 张 · 旗舰 36~68 张", badge: "" },
+  { id: "bulk", name: "重度囤点包", price: "¥139", points: 1200, summary: "主力 171~240 张 · 旗舰 80~150 张", badge: "超值" },
 ];
 
 export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   projectTitle,
   activePart,
   activePartImageSrc,
+  hasExternalStage = false,
   onStageStateChange,
+  onPersistUploadedBaseImage,
   onReplaceCoverAndPartImage,
   onAppendAsNewPart,
   onRestoreOriginalBeforeAi,
@@ -262,7 +820,11 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     loadPreferredOfficialModel()
   );
   const [renderQuality, setRenderQuality] = useState<AiRenderQuality>(() => loadPreferredQuality());
-  const [drawerTab, setDrawerTab] = useState<"none" | "wallet" | "byok">("none");
+  const [drawerTab, setDrawerTab] = useState<"none" | "models" | "wallet" | "byok">("none");
+  const [modelDrawerFilter, setModelDrawerFilter] = useState<
+    "all" | "quickrouter" | "transparent" | "ark"
+  >("all");
+  const topToolbarRef = useRef<HTMLDivElement>(null);
 
   // Source image states
   const [customUploadedSrc, setCustomUploadedSrc] = useState<string | null>(null);
@@ -282,8 +844,21 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   const [lightingId, setLightingId] = useState<LightingPosId>(AI_PRESET_STYLES[0].defaultLighting);
   const [primerToneId, setPrimerToneId] = useState<PrimerToneId>("mid_grey");
 
-  // Style Reference Sample image (backend R2/static preset slot + user custom upload)
-  const [customStyleRefSrc, setCustomStyleRefSrc] = useState<string | null>(null);
+  // Style Reference Sample image (backend R2/static preset slot + user custom upload with local AI white-bg)
+  const [customStyleRefRawSrc, setCustomStyleRefRawSrc] = useState<string | null>(null);
+  const [customStyleRefWhiteBgSrc, setCustomStyleRefWhiteBgSrc] = useState<string | null>(null);
+  const [customStyleRefUseWhiteBg, setCustomStyleRefUseWhiteBg] = useState<boolean>(true);
+  const [autoWhiteBgOnUpload, setAutoWhiteBgOnUpload] = useState<boolean>(true);
+  const [removingRefBg, setRemovingRefBg] = useState<boolean>(false);
+  const [removeRefBgStatus, setRemoveRefBgStatus] = useState<string>("");
+  const refBgJobIdRef = useRef<number>(0);
+  const customStyleRefSrc = useMemo(() => {
+    if (!customStyleRefRawSrc) return null;
+    if (customStyleRefUseWhiteBg && customStyleRefWhiteBgSrc) {
+      return customStyleRefWhiteBgSrc;
+    }
+    return customStyleRefRawSrc;
+  }, [customStyleRefRawSrc, customStyleRefWhiteBgSrc, customStyleRefUseWhiteBg]);
   const [useStyleRef, setUseStyleRef] = useState<boolean>(true);
   const [loadedRefMap, setLoadedRefMap] = useState<Record<string, boolean>>({});
   const [serverStyleRefMap, setServerStyleRefMap] = useState<Record<string, boolean>>({});
@@ -300,19 +875,62 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   const [refineFinish, setRefineFinish] = useState<RefineFinishStyle>("matte_studio");
   const [unpaintedPolicy, setUnpaintedPolicy] = useState<RefineUnpaintedPolicy>("keep_clean");
 
+  // Mode 3: Full-Frame Featured Model Poster (Extensible Templates + Custom User Prompts)
+  const [builtinPosterTemplates, setBuiltinPosterTemplates] = useState<PosterStyleTemplate[]>(
+    DEFAULT_POSTER_TEMPLATES
+  );
+  const [customPosterTemplates, setCustomPosterTemplates] = useState<PosterStyleTemplate[]>(() =>
+    loadCustomPosterTemplates()
+  );
+  const allPosterTemplates = useMemo(
+    () => [...builtinPosterTemplates, ...customPosterTemplates],
+    [builtinPosterTemplates, customPosterTemplates]
+  );
+  const [selectedPosterTemplateId, setSelectedPosterTemplateId] = useState<string>(
+    DEFAULT_POSTER_TEMPLATES[0].id
+  );
+  const activePosterTemplate = useMemo(
+    () =>
+      allPosterTemplates.find((t) => t.id === selectedPosterTemplateId) ||
+      allPosterTemplates[0] ||
+      DEFAULT_POSTER_TEMPLATES[0],
+    [allPosterTemplates, selectedPosterTemplateId]
+  );
+  const [posterAspect, setPosterAspect] = useState<PosterAspectId>("auto");
+  const [posterPaper, setPosterPaper] = useState<PosterAbstractPaperId>("vintage_cream");
+  const [posterIncludeGuides, setPosterIncludeGuides] = useState<boolean>(true);
+  const [posterIncludeSwatches, setPosterIncludeSwatches] = useState<boolean>(true);
+  const [showPosterTemplateForm, setShowPosterTemplateForm] = useState<boolean>(false);
+  const [editingPosterTemplateId, setEditingPosterTemplateId] = useState<string | null>(null);
+  const [posterTplNameInput, setPosterTplNameInput] = useState<string>("");
+  const [posterTplBadgeInput, setPosterTplBadgeInput] = useState<string>("");
+  const [posterTplPromptInput, setPosterTplPromptInput] = useState<string>("");
+  const [posterTplSupportsPaper, setPosterTplSupportsPaper] = useState<boolean>(false);
+
   // Wallet & Credits
   const [passkey, setPasskey] = useState<string>(() => getOrCreateWalletPasskey());
   const [restorePasskeyInput, setRestorePasskeyInput] = useState<string>("");
   const [showRestorePasskey, setShowRestorePasskey] = useState<boolean>(false);
   const [wallet, setWallet] = useState<WalletInfo | null>(null);
   const [officialReady, setOfficialReady] = useState<boolean>(true);
+  const [officialProviders, setOfficialProviders] = useState<{
+    quickrouter: boolean;
+    ark: boolean;
+  }>({ quickrouter: true, ark: true });
   const [pricingMatrix, setPricingMatrix] = useState<OfficialPricingMatrix>(
     DEFAULT_OFFICIAL_PRICING_MATRIX
   );
   const [redeemInput, setRedeemInput] = useState<string>("");
   const [redeeming, setRedeeming] = useState<boolean>(false);
+  const [restoringPasskey, setRestoringPasskey] = useState<boolean>(false);
+  const [postRedeemBackupPoints, setPostRedeemBackupPoints] = useState<number | null>(null);
+  const [sharingLink, setSharingLink] = useState<boolean>(false);
+  const [afdianConfig, setAfdianConfig] = useState<AfdianRuntimeConfig | null>(null);
 
-  const activeModelPricing = pricingMatrix[officialModel] || DEFAULT_OFFICIAL_PRICING_MATRIX["seedream-5.5"];
+  const activeModelMeta =
+    OFFICIAL_MODEL_CATALOG.find((m) => m.key === officialModel) || OFFICIAL_MODEL_CATALOG[0];
+  const activeModelPricing =
+    pricingMatrix[officialModel] || DEFAULT_OFFICIAL_PRICING_MATRIX["gemini-3.1-flash-image"];
   const activeCost1k = activeModelPricing.cost1k;
   const activeCost2k = activeModelPricing.cost2k;
   const activeRenderCost = renderQuality === "1K" ? activeCost1k : activeCost2k;
@@ -322,19 +940,58 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   const [testingByok, setTestingByok] = useState<boolean>(false);
   const [byokStatusMsg, setByokStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // Render execution state
+  // Render execution state + Session render history filmstrip (up to 16 drafts in memory until refresh)
   const [rendering, setRendering] = useState<boolean>(false);
   const [elapsedSec, setElapsedSec] = useState<number>(0);
-  const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
-  const [generatedLabel, setGeneratedLabel] = useState<string>("");
+  const [renderHistory, setRenderHistory] = useState<AiRenderHistoryItem[]>([]);
+  const [activeHistoryId, setActiveHistoryId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
+  const activeHistoryItem = useMemo(
+    () => renderHistory.find((item) => item.id === activeHistoryId) || null,
+    [renderHistory, activeHistoryId]
+  );
+  const generatedImageUrl = activeHistoryItem?.imageDataUrl || null;
+  const generatedLabel = activeHistoryItem?.label || "";
+  const hasSavedGeneratedImage = Boolean(activeHistoryItem?.saved);
+  const unsavedHistoryCount = useMemo(
+    () => renderHistory.filter((item) => !item.saved).length,
+    [renderHistory]
+  );
+
+  // Warn user before refreshing or closing browser tab if any unsaved AI renders are still in memory
+  useEffect(() => {
+    if (unsavedHistoryCount === 0) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = `当前有 ${unsavedHistoryCount} 张尚未保存的 AI 涂装效果图，刷新或离开页面将丢失。`;
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [unsavedHistoryCount]);
+
   const rechargeUrlUnifans =
-    (import.meta as any).env?.VITE_RECHARGE_URL_UNIFANS ||
+    afdianConfig?.homeUrl ||
     (import.meta as any).env?.VITE_RECHARGE_URL_CN ||
-    "https://app.unifans.io/c/gk_mixer0428";
+    (import.meta as any).env?.VITE_RECHARGE_URL ||
+    (import.meta as any).env?.VITE_RECHARGE_URL_UNIFANS ||
+    "https://ifdian.net/a/hdinever";
   const rechargeUrlGlobal = (import.meta as any).env?.VITE_RECHARGE_URL_GLOBAL || "";
+
+  const getTierCheckoutUrl = (tierId: string): string => {
+    const directUrl = afdianConfig?.planUrls?.[tierId];
+    if (directUrl && /^https?:\/\//i.test(directUrl)) {
+      return directUrl;
+    }
+    const planId = afdianConfig?.planIds?.[tierId];
+    if (planId) {
+      return `https://ifdian.net/order/create?plan_id=${encodeURIComponent(planId)}`;
+    }
+    return rechargeUrlUnifans;
+  };
 
   // Reset part-specific overrides when user switches part tab
   useEffect(() => {
@@ -342,20 +999,128 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     setUseDualRefInRefine(hasStudioRawRef);
     setInjectPalette(Boolean(activePart?.nodes && activePart.nodes.length > 0));
     setCustomUploadedSrc(null);
-    setGeneratedImageUrl(null);
+    setActiveHistoryId(null);
     setErrorMsg(null);
   }, [activePart?.id, hasStudioRawRef]);
 
-  // Load dynamic preset manifest (/ai-style-refs/presets.json)
+  // Load dynamic preset manifest (/ai-style-refs/presets.json) & poster templates (/ai-style-refs/posters.json)
   useEffect(() => {
     let cancelled = false;
     fetchPresetStyles().then((loaded) => {
       if (cancelled || !loaded || loaded.length === 0) return;
       setPresetStyles(loaded);
     });
+    fetchPosterTemplates().then((loaded) => {
+      if (cancelled || !loaded || loaded.length === 0) return;
+      setBuiltinPosterTemplates(loaded);
+    });
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  const handleSelectPosterTemplate = (tpl: PosterStyleTemplate) => {
+    setSelectedPosterTemplateId(tpl.id);
+    if (tpl.defaultPaper) {
+      setPosterPaper(tpl.defaultPaper);
+    }
+    if (tpl.defaultAspect) {
+      setPosterAspect(tpl.defaultAspect);
+    }
+  };
+
+  const handleOpenNewPosterTemplate = () => {
+    setEditingPosterTemplateId(null);
+    setPosterTplNameInput("");
+    setPosterTplBadgeInput("自定义");
+    setPosterTplPromptInput("");
+    setPosterTplSupportsPaper(false);
+    setShowPosterTemplateForm(true);
+  };
+
+  const handleEditCustomPosterTemplate = (tpl: PosterStyleTemplate) => {
+    setEditingPosterTemplateId(tpl.id);
+    setPosterTplNameInput(tpl.name);
+    setPosterTplBadgeInput(tpl.badge || "自定义");
+    setPosterTplPromptInput(tpl.prompt);
+    setPosterTplSupportsPaper(Boolean(tpl.supportsPaper));
+    setShowPosterTemplateForm(true);
+  };
+
+  const handleSaveCustomPosterTemplate = () => {
+    const cleanName = posterTplNameInput.trim();
+    const cleanPrompt = posterTplPromptInput.trim();
+    if (!cleanName || !cleanPrompt) {
+      setErrorMsg("请填写海报模板名称和提示词内容");
+      return;
+    }
+    const cleanBadge = posterTplBadgeInput.trim() || "自定义";
+    const nextItem: PosterStyleTemplate = {
+      id: editingPosterTemplateId || `custom_poster_${Date.now().toString(36)}`,
+      name: cleanName,
+      badge: cleanBadge,
+      desc: cleanPrompt.slice(0, 42) + (cleanPrompt.length > 42 ? "…" : ""),
+      prompt: cleanPrompt,
+      defaultAspect: posterAspect,
+      defaultPaper: posterPaper,
+      supportsPaper: posterTplSupportsPaper,
+      isCustom: true,
+      enabled: true,
+    };
+    const nextList = editingPosterTemplateId
+      ? customPosterTemplates.map((item) => (item.id === editingPosterTemplateId ? nextItem : item))
+      : [...customPosterTemplates, nextItem];
+    setCustomPosterTemplates(nextList);
+    saveCustomPosterTemplates(nextList);
+    setSelectedPosterTemplateId(nextItem.id);
+    setShowPosterTemplateForm(false);
+    setEditingPosterTemplateId(null);
+    setErrorMsg(null);
+    flashNotice(`✨ 已保存特色海报模板「${cleanName}」`);
+  };
+
+  const handleDeleteCustomPosterTemplate = (id: string) => {
+    const nextList = customPosterTemplates.filter((item) => item.id !== id);
+    setCustomPosterTemplates(nextList);
+    saveCustomPosterTemplates(nextList);
+    if (selectedPosterTemplateId === id) {
+      setSelectedPosterTemplateId(builtinPosterTemplates[0]?.id || DEFAULT_POSTER_TEMPLATES[0].id);
+    }
+    flashNotice("已删除自定义海报模板");
+  };
+
+  // Sync wallet balance live when user earns +5 share credits from Project Poster or Swatch Export modals
+  useEffect(() => {
+    const onWalletUpdated = (e: Event) => {
+      const nextWallet = (e as CustomEvent<WalletInfo>).detail;
+      if (nextWallet && typeof nextWallet.credits === "number") {
+        setWallet(nextWallet);
+      }
+    };
+    window.addEventListener(WALLET_UPDATED_EVENT, onWalletUpdated);
+    return () => window.removeEventListener(WALLET_UPDATED_EVENT, onWalletUpdated);
+  }, []);
+
+  // Surface Afdian OAuth2 callback notice if user just returned from Afdian login
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("gk_afdian_oauth_notice");
+      if (!raw) return;
+      sessionStorage.removeItem("gk_afdian_oauth_notice");
+      const parsed = JSON.parse(raw);
+      if (parsed?.error) {
+        setErrorMsg(parsed.error);
+      } else if (parsed?.passkey) {
+        setPasskey(parsed.passkey);
+        flashNotice(
+          parsed.bound === "new"
+            ? "✓ 已绑定爱发电账号！以后换设备可直接一键登录同步点数"
+            : "✓ 已通过爱发电账号同步通行证与剩余点数！"
+        );
+      }
+    } catch {
+      // ignore parse errors
+    }
   }, []);
 
   // Fetch wallet credits & model pricing matrix
@@ -366,8 +1131,29 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         if (cancelled) return;
         setWallet(res.wallet);
         setOfficialReady(res.officialReady);
+        if (res.afdianConfig) {
+          setAfdianConfig(res.afdianConfig);
+        }
+        if (res.officialProviders) {
+          setOfficialProviders(res.officialProviders);
+          setOfficialModel((prev) => {
+            const meta = OFFICIAL_MODEL_CATALOG.find((m) => m.key === prev);
+            const prevProvider = meta?.provider || "quickrouter";
+            const prevReady =
+              prevProvider === "quickrouter"
+                ? res.officialProviders!.quickrouter
+                : res.officialProviders!.ark;
+            if (!prevReady && res.defaultOfficialModel) {
+              return res.defaultOfficialModel;
+            }
+            return prev;
+          });
+        }
         if (res.pricingMatrix) {
-          setPricingMatrix(res.pricingMatrix);
+          setPricingMatrix({
+            ...DEFAULT_OFFICIAL_PRICING_MATRIX,
+            ...res.pricingMatrix,
+          });
         }
         if (Array.isArray(res.availableStyleRefs)) {
           const nextMap: Record<string, boolean> = {};
@@ -432,27 +1218,6 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     return null;
   }, [mode, customUploadedSrc, useDualRefInRefine, activePart?.studioSession?.rawSourceImageDataUrl]);
 
-  // Sync live visual stage state to parent left column (partStageCard)
-  useEffect(() => {
-    onStageStateChange?.({
-      beforeSrc: primaryBeforeSrc,
-      dualRawRefSrc: effectiveDualRawRef,
-      generatedImageUrl,
-      generatedLabel,
-      rendering,
-      elapsedSec,
-      onRequestUpload: () => fileInputRef.current?.click(),
-    });
-  }, [
-    onStageStateChange,
-    primaryBeforeSrc,
-    effectiveDualRawRef,
-    generatedImageUrl,
-    generatedLabel,
-    rendering,
-    elapsedSec,
-  ]);
-
   const activePresetObj = useMemo(
     () => presetStyles.find((s) => s.id === selectedPresetId) || presetStyles[0] || AI_PRESET_STYLES[0],
     [presetStyles, selectedPresetId]
@@ -479,7 +1244,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
 
   const probeUrls = useMemo(() => {
     const urls: string[] = [];
-    for (const sub of activeSubStyles) {
+    for (const sub of activePresetObj.subStyles || []) {
       if (sub.sampleImageUrl && !urls.includes(sub.sampleImageUrl)) {
         urls.push(sub.sampleImageUrl);
       }
@@ -488,7 +1253,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
       urls.push(activePresetObj.sampleImageUrl);
     }
     return urls;
-  }, [activeSubStyles, activePresetObj.sampleImageUrl]);
+  }, [activePresetObj.subStyles, activePresetObj.sampleImageUrl]);
 
   const loadedPresetRefItems = useMemo(() => {
     const isRefReady = (url: string) =>
@@ -594,16 +1359,65 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     );
   };
 
+  const runWhiteBgRemovalForCustomRef = async (rawSrc: string) => {
+    const jobId = ++refBgJobIdRef.current;
+    setRemovingRefBg(true);
+    setRemoveRefBgStatus("正在准备本地 AI 换白底...");
+    setErrorMsg(null);
+    try {
+      const whiteBgDataUrl = await replaceRefBackgroundWithWhite(rawSrc, {
+        maxEdge: 1536,
+        backgroundHex: "#FFFFFF",
+        onProgress: (p) => {
+          if (refBgJobIdRef.current !== jobId) return;
+          setRemoveRefBgStatus(p.message);
+        },
+      });
+      if (refBgJobIdRef.current !== jobId) return;
+      setCustomStyleRefWhiteBgSrc(whiteBgDataUrl);
+      setCustomStyleRefUseWhiteBg(true);
+      flashNotice("✓ 已用本地 AI 将参考图背景替换为纯白底（0 点数消耗），可随时切回原图");
+    } catch (err: any) {
+      if (refBgJobIdRef.current !== jobId) return;
+      setCustomStyleRefUseWhiteBg(false);
+      flashNotice(
+        `⚠ 参考图本地换白底失败（${err?.message || "请检查网络加载模型"}），已保留原参考图`
+      );
+    } finally {
+      if (refBgJobIdRef.current === jobId) {
+        setRemovingRefBg(false);
+        setRemoveRefBgStatus("");
+      }
+    }
+  };
+
+  const handleClearCustomStyleRef = () => {
+    refBgJobIdRef.current += 1;
+    setCustomStyleRefRawSrc(null);
+    setCustomStyleRefWhiteBgSrc(null);
+    setCustomStyleRefUseWhiteBg(true);
+    setRemovingRefBg(false);
+    setRemoveRefBgStatus("");
+  };
+
   const handleUploadStyleRef = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        setCustomStyleRefSrc(reader.result);
+        const uploadedDataUrl = reader.result;
+        refBgJobIdRef.current += 1;
+        setCustomStyleRefRawSrc(uploadedDataUrl);
+        setCustomStyleRefWhiteBgSrc(null);
+        setCustomStyleRefUseWhiteBg(autoWhiteBgOnUpload);
         setUseStyleRef(true);
         setPreviewTab("ref");
-        flashNotice("✓ 已加载自定义参考样板图，生成时将自动学习其喷涂笔触并叠加工序积木");
+        if (autoWhiteBgOnUpload) {
+          void runWhiteBgRemovalForCustomRef(uploadedDataUrl);
+        } else {
+          flashNotice("✓ 已加载自定义参考样板图，生成时将自动学习其喷涂笔触并叠加工序积木");
+        }
       }
     };
     reader.readAsDataURL(file);
@@ -627,6 +1441,18 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         hasStyleRefImage,
         styleRefLabels: activeStyleRefLabels,
         isCustomStyleRef,
+        nodes,
+        injectPalette,
+        extraUserPrompt: extraPrompt,
+      });
+    }
+    if (mode === "poster") {
+      return buildPosterPromptBlocks({
+        template: activePosterTemplate,
+        aspectRatio: posterAspect,
+        paperId: posterPaper,
+        includeTechGuides: posterIncludeGuides,
+        includeMiniSwatches: posterIncludeSwatches,
         nodes,
         injectPalette,
         extraUserPrompt: extraPrompt,
@@ -665,6 +1491,11 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     effectiveDualRawRef,
     refineFinish,
     unpaintedPolicy,
+    activePosterTemplate,
+    posterAspect,
+    posterPaper,
+    posterIncludeGuides,
+    posterIncludeSwatches,
   ]);
   const finalPrompt = promptAssembly.prompt;
 
@@ -676,18 +1507,41 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         ? `AI ${activePresetObj.name} · ${subStyleSummaryText}`
         : `AI ${activePresetObj.name}`;
     }
+    if (mode === "poster") {
+      const ratioLabel = posterAspect === "auto" ? "原比例" : posterAspect;
+      return `AI 特色海报 · ${activePosterTemplate.name} (${ratioLabel})`;
+    }
     const r = REFINE_FINISH_OPTIONS.find((f) => f.id === refineFinish);
     return r ? `AI 精修 · ${r.name.replace(/（.*）/, "")}` : "AI 模拟上色精修";
-  }, [mode, activePresetObj.name, subStyleSummaryText, refineFinish]);
+  }, [mode, activePresetObj.name, subStyleSummaryText, refineFinish, activePosterTemplate.name, posterAspect]);
 
   const handleChannelSwitch = (next: AiChannelMode) => {
+    if (next === "official" && channel === "official") {
+      setDrawerTab((t) => (t === "models" ? "none" : "models"));
+      return;
+    }
     setChannel(next);
     savePreferredChannel(next);
     setErrorMsg(null);
     if (next === "byok" && !byok.apiKey.trim()) {
       setDrawerTab("byok");
+    } else if (next === "byok" && drawerTab === "models") {
+      setDrawerTab("none");
     } else if (drawerTab === "byok" && next === "official") {
       setDrawerTab("none");
+    }
+  };
+
+  const handleSelectOfficialModel = (key: OfficialModelKey) => {
+    setOfficialModel(key);
+    savePreferredOfficialModel(key);
+    setErrorMsg(null);
+    const meta = OFFICIAL_MODEL_CATALOG.find((m) => m.key === key);
+    const price = pricingMatrix[key] || DEFAULT_OFFICIAL_PRICING_MATRIX[key];
+    if (meta) {
+      flashNotice(
+        `已切换官方模型：${meta.label}（1080p ${price.cost1k}点 / 2K ${price.cost2k}点）`
+      );
     }
   };
 
@@ -695,11 +1549,18 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === "string") {
-        setCustomUploadedSrc(reader.result);
-        setGeneratedImageUrl(null);
+        setActiveHistoryId(null);
         setErrorMsg(null);
+        // If this project has no persisted part image yet, auto-persist directly into project.parts
+        // so the uploaded photo survives leaving & re-entering the project AND unlocks poster export immediately.
+        if ((!activePart || !activePartImageSrc) && onPersistUploadedBaseImage) {
+          setCustomUploadedSrc(null);
+          await onPersistUploadedBaseImage(reader.result, file.name);
+        } else {
+          setCustomUploadedSrc(reader.result);
+        }
       }
     };
     reader.readAsDataURL(file);
@@ -745,28 +1606,92 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   };
 
   const handleRedeem = async () => {
-    if (!redeemInput.trim()) return;
+    const raw = redeemInput.trim().replace(/\s+/g, "");
+    if (!raw) return;
     setRedeeming(true);
     setErrorMsg(null);
     try {
-      const res = await redeemCreditCode(passkey, redeemInput);
-      setWallet(res.wallet);
+      // Smart detect: if user pastes a Passkey (GKM-XXXX-XXXX-XXXX) directly into the redeem box, switch/sync to it!
+      const upper = raw.toUpperCase();
+      if (/^GKM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(upper)) {
+        saveWalletPasskey(upper);
+        setPasskey(upper);
+        setRedeemInput("");
+        const status = await fetchWalletStatus(upper);
+        setWallet(status.wallet);
+        if (status.afdianConfig) setAfdianConfig(status.afdianConfig);
+        if (status.wallet.unlimited) {
+          flashNotice(`✓ 已激活管理员测试通行证 (${upper}) · ∞ 无限免扣点`);
+        } else {
+          flashNotice(`✓ 已切换至通行证 ${upper}（当前剩余 ${status.wallet.credits} 点）`);
+        }
+        return;
+      }
+
+      const res = await redeemCreditCode(passkey, raw);
       setRedeemInput("");
-      flashNotice(`🎉 充值成功 +${res.addedPoints} 点！当前共 ${res.wallet.credits} 点`);
+      if (res.recoveredFromOrder && res.boundPasskey) {
+        saveWalletPasskey(res.boundPasskey);
+        setPasskey(res.boundPasskey);
+        setWallet(res.wallet);
+        flashNotice(
+          `✓ 该订单已绑定通行证 ${res.boundPasskey}，已为你自动找回并同步剩余 ${res.wallet.credits} 点！`
+        );
+      } else if (res.alreadyOnCurrentPasskey) {
+        setWallet(res.wallet);
+        flashNotice(`✓ 该订单已充入当前通行证，当前剩余 ${res.wallet.credits} 点`);
+      } else {
+        setWallet(res.wallet);
+        setPostRedeemBackupPoints(res.addedPoints || 0);
+        flashNotice(`🎉 充值成功 +${res.addedPoints} 点！请立即保存下方通行证备份卡防丢失`);
+      }
     } catch (err: any) {
-      setErrorMsg(err?.message || "兑换码核销失败");
+      setErrorMsg(err?.message || "订单号或兑换码核销失败");
     } finally {
       setRedeeming(false);
     }
   };
 
-  const handleRestorePasskey = () => {
-    const candidate = restorePasskeyInput.trim().toUpperCase();
-    if (!saveWalletPasskey(candidate)) {
-      setErrorMsg("通行证密钥格式应为 GKM-XXXX-XXXX-XXXX");
+  const handleRestorePasskey = async () => {
+    const candidate = restorePasskeyInput.trim().replace(/\s+/g, "");
+    if (!candidate) return;
+    setErrorMsg(null);
+
+    // Support recovering remaining balance via Afdian order number (16-36 digits) directly!
+    if (/^\d{16,36}$/.test(candidate)) {
+      setRestoringPasskey(true);
+      try {
+        const res = await recoverWalletByOrderNo(passkey, candidate);
+        const targetKey = res.boundPasskey || res.wallet.passkey;
+        if (targetKey) {
+          saveWalletPasskey(targetKey);
+          setPasskey(targetKey);
+        }
+        setWallet(res.wallet);
+        setShowRestorePasskey(false);
+        setRestorePasskeyInput("");
+        if ((res.addedPoints || 0) > 0) {
+          setPostRedeemBackupPoints(res.addedPoints || 0);
+          flashNotice(`🎉 订单核销成功 +${res.addedPoints} 点！当前剩余 ${res.wallet.credits} 点`);
+        } else {
+          flashNotice(
+            `✓ 已凭爱发电订单号找回通行证 (${targetKey})，当前剩余 ${res.wallet.credits} 点`
+          );
+        }
+      } catch (err: any) {
+        setErrorMsg(err?.message || "未查到该爱发电订单记录，请确认订单号完整");
+      } finally {
+        setRestoringPasskey(false);
+      }
       return;
     }
-    setPasskey(candidate);
+
+    const upper = candidate.toUpperCase();
+    if (!saveWalletPasskey(upper)) {
+      setErrorMsg("请输入通行证密钥（GKM-XXXX-XXXX-XXXX）或 20+ 位爱发电订单号");
+      return;
+    }
+    setPasskey(upper);
     setShowRestorePasskey(false);
     setRestorePasskeyInput("");
     flashNotice("已切换并同步通行证密钥");
@@ -790,15 +1715,16 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
       const inputSources = effectiveDualRawRef
         ? [effectiveDualRawRef, primaryBeforeSrc]
         : [primaryBeforeSrc];
-      const styleRefMode: "none" | "preset" | "custom" = !useStyleRef
-        ? "none"
-        : customStyleRefSrc
-        ? "custom"
-        : mode === "preset" && loadedPresetRefItems.length > 0
-        ? "preset"
-        : "none";
+      const styleRefMode: "none" | "preset" | "custom" =
+        mode === "poster" || !useStyleRef
+          ? "none"
+          : customStyleRefSrc
+          ? "custom"
+          : mode === "preset" && loadedPresetRefItems.length > 0
+          ? "preset"
+          : "none";
 
-      const isTransparentBg = bgId === "transparent";
+      const isTransparentBg = mode !== "poster" && bgId === "transparent";
       const res = await runAiPaintRender({
         channel,
         passkey,
@@ -816,17 +1742,28 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           styleRefMode === "preset" ? activePresetObj.sampleImageUrl : null,
         customStyleRefSrc: styleRefMode === "custom" ? customStyleRefSrc : null,
         size: renderQuality,
+        aspectRatioOverride:
+          mode === "poster" && posterAspect !== "auto" ? posterAspect : undefined,
+        preserveComposition: mode !== "poster" || posterAspect === "auto",
         background: isTransparentBg ? "transparent" : "auto",
         outputFormat: isTransparentBg ? "png" : undefined,
       });
 
-      setGeneratedImageUrl(res.imageDataUrl);
-      setGeneratedLabel(currentModeSummaryLabel);
+      const newItem: AiRenderHistoryItem = {
+        id: `ai-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        imageDataUrl: res.imageDataUrl,
+        label: currentModeSummaryLabel || "AI 涂装效果图",
+        quality: renderQuality,
+        createdAt: Date.now(),
+        saved: false,
+      };
+      setRenderHistory((prev) => [...prev, newItem].slice(-16));
+      setActiveHistoryId(newItem.id);
       setPreviewTab("result");
       if (res.wallet) {
         setWallet(res.wallet);
       }
-      flashNotice("✨ AI 涂装效果图已生成！可在右侧预览窗口直接对比与导出");
+      flashNotice("✨ AI 涂装效果图已生成！连续生成会自动归入底部缩略图条，可滑动对比或一键打包 ZIP");
     } catch (err: any) {
       if (err?.wallet) {
         setWallet(err.wallet);
@@ -840,19 +1777,330 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     }
   };
 
+  const markHistorySaved = (id: string) => {
+    setRenderHistory((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, saved: true } : item))
+    );
+  };
+
   const handleDownloadResult = () => {
-    if (!generatedImageUrl) return;
+    if (!generatedImageUrl || !activeHistoryItem) return;
     const ext = generatedImageUrl.startsWith("data:image/png") ? "png" : "jpg";
     const a = document.createElement("a");
     a.href = generatedImageUrl;
-    a.download = `${projectTitle || "GK-Mixer"}-${generatedLabel || "AI涂装"}.${ext}`;
+    a.download = `${sanitizeZipFilename(projectTitle || "GK-Mixer")}-${sanitizeZipFilename(
+      generatedLabel || "AI涂装"
+    )}.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    markHistorySaved(activeHistoryItem.id);
+  };
+
+  const handleDownloadAllHistoryZip = () => {
+    if (renderHistory.length === 0) return;
+    try {
+      const entries = renderHistory.map((item, idx) => {
+        const { bytes, ext } = dataUrlToBytes(item.imageDataUrl);
+        const seq = String(idx + 1).padStart(2, "0");
+        const qTag = item.quality === "1K" ? "1080p" : "2K";
+        const safeLabel = sanitizeZipFilename(item.label || "AI涂装");
+        return {
+          filename: `${seq}-${safeLabel}-${qTag}.${ext}`,
+          bytes,
+        };
+      });
+      const blob = createStoreZipBlob(entries);
+      const zipName = `${sanitizeZipFilename(projectTitle || "GK-Mixer")}-AI涂装效果图(${renderHistory.length}张).zip`;
+      triggerBlobDownload(blob, zipName);
+      setRenderHistory((prev) => prev.map((item) => ({ ...item, saved: true })));
+      flashNotice(`📦 已打包下载全部 ${renderHistory.length} 张效果图 (${zipName})`);
+    } catch (err: any) {
+      setErrorMsg(err?.message || "打包下载失败，请尝试单张下载");
+    }
+  };
+
+  const handleStepHistory = (delta: -1 | 1) => {
+    if (renderHistory.length === 0) return;
+    const idx = renderHistory.findIndex((h) => h.id === activeHistoryId);
+    const nextIdx =
+      idx === -1
+        ? renderHistory.length - 1
+        : (idx + delta + renderHistory.length) % renderHistory.length;
+    setActiveHistoryId(renderHistory[nextIdx].id);
+  };
+
+  const handleRemoveHistoryItem = (id: string) => {
+    setRenderHistory((prev) => {
+      const idx = prev.findIndex((item) => item.id === id);
+      const next = prev.filter((item) => item.id !== id);
+      if (activeHistoryId === id) {
+        if (next.length === 0) {
+          setActiveHistoryId(null);
+        } else {
+          const fallbackIdx = Math.min(idx, next.length - 1);
+          setActiveHistoryId(next[fallbackIdx].id);
+        }
+      }
+      return next;
+    });
+  };
+
+  const processSummaryText = useMemo(() => {
+    if (mode === "poster") {
+      const ratioLabel = posterAspect === "auto" ? "跟随原图比例" : posterAspect;
+      const paperName = activePosterTemplate.supportsPaper
+        ? ` · ${
+            POSTER_PAPER_OPTIONS.find((p) => p.id === posterPaper)?.name.replace(/（.*）/, "") ||
+            "复古米白纸基"
+          }`
+        : "";
+      return `${activePosterTemplate.name} · ${ratioLabel}${paperName}${
+        posterIncludeGuides ? " · 制图辅线" : ""
+      }${posterIncludeSwatches ? " · 微缩色卡" : ""}`;
+    }
+    const coreText =
+      mode === "preset"
+        ? isPrimerPreset
+          ? `${activePresetObj.name}(${
+              PRIMER_TONE_OPTIONS.find((t) => t.id === primerToneId)?.name || "标准中灰"
+            })`
+          : `${activePresetObj.name}${
+              subStyleSummaryText ? `(${subStyleSummaryText})` : ""
+            } · ${SURFACE_FINISH_OPTIONS.find((f) => f.id === finishId)?.name || ""}`
+        : REFINE_FINISH_OPTIONS.find((f) => f.id === refineFinish)?.name.replace("（推荐）", "") ||
+          "";
+    const bgName = STUDIO_BG_OPTIONS.find((b) => b.id === bgId)?.name || "";
+    const lightName = LIGHTING_POS_OPTIONS.find((l) => l.id === lightingId)?.name || "";
+    const refCountText =
+      activeStyleRefLabels.length > 0 ? ` · 已挂${activeStyleRefLabels.length}张参考图` : "";
+    return `${coreText} · ${bgName} · ${lightName}${refCountText}`;
+  }, [
+    mode,
+    activePosterTemplate,
+    posterAspect,
+    posterPaper,
+    posterIncludeGuides,
+    posterIncludeSwatches,
+    isPrimerPreset,
+    activePresetObj.name,
+    primerToneId,
+    subStyleSummaryText,
+    finishId,
+    refineFinish,
+    bgId,
+    lightingId,
+    activeStyleRefLabels.length,
+  ]);
+
+  const siblingSubStylesDock = useMemo(() => {
+    if (mode !== "preset" || !activePresetObj.subStyles || activePresetObj.subStyles.length <= 1) {
+      return [];
+    }
+    return activePresetObj.subStyles.map((sub) => ({
+      id: sub.id,
+      name: sub.name,
+      sampleImageUrl: sub.sampleImageUrl,
+      active: activeSubStyles.some((s) => s.id === sub.id),
+      hasThumb: loadedRefMap[sub.sampleImageUrl] === true,
+    }));
+  }, [mode, activePresetObj.subStyles, activeSubStyles, loadedRefMap]);
+
+  const handleDownloadPasskeyBackup = () => {
+    const ok = downloadPasskeyBackupCard({
+      passkey,
+      credits: wallet ? wallet.credits : 0,
+      unlimited: wallet?.unlimited,
+    });
+    if (ok) {
+      flashNotice("✓ 已导出通行证备份卡 PNG，请保存至相册或备忘录防丢失");
+    }
+  };
+
+  const handleShareWorkLink = async (imageOverride?: string) => {
+    const targetImg = imageOverride || generatedImageUrl || primaryBeforeSrc;
+    if (!targetImg) {
+      setErrorMsg("请先上传模型照片或生成效果图后再生成分享链接");
+      return;
+    }
+    setSharingLink(true);
+    setErrorMsg(null);
+    try {
+      const swatches = (activePart?.nodes || [])
+        .map((n) => n.hex)
+        .filter((h) => /^#[0-9A-Fa-f]{6}$/.test(h))
+        .slice(0, 6);
+      const res = await createAndCopyShareLink({
+        kind: generatedImageUrl ? "ai_render" : "project_poster",
+        title: `${projectTitle}${activePart?.partName ? ` · ${activePart.partName}` : ""}`,
+        subtitle: generatedImageUrl
+          ? `${generatedLabel || currentModeSummaryLabel} · ${processSummaryText}`
+          : processSummaryText,
+        imageDataUrl: targetImg,
+        swatches,
+      });
+      if (res.wallet) setWallet(res.wallet);
+      if (res.rewardGranted && res.addedPoints > 0) {
+        flashNotice(
+          `🎉 站内分享链接已复制！首次分享已赠 +${res.addedPoints} 灵感点，粘贴到微信/X/Telegram 将自动展示作品预览卡`
+        );
+      } else if (res.copied) {
+        flashNotice("✓ 分享链接已复制！粘贴到微信/X/Telegram 将自动展示作品预览卡");
+      } else {
+        flashNotice(`✓ 分享链接已生成：${res.shareUrl}`);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "生成分享链接失败，请稍后重试");
+    } finally {
+      setSharingLink(false);
+    }
+  };
+
+  const stageCallbacksRef = useRef({
+    onRequestUpload: () => {},
+    onApplyReplace: () => {},
+    onApplyNewPart: () => {},
+    onDownloadResult: () => {},
+    onShareResult: () => {},
+    onClearResult: () => {},
+    onSelectHistory: (_id: string) => {},
+    onStepHistory: (_delta: -1 | 1) => {},
+    onRemoveHistory: (_id: string) => {},
+    onDownloadAllZip: () => {},
+    onToggleStyleRef: (_v: boolean) => {},
+    onToggleAutoWhiteBg: (_v: boolean) => {},
+    onToggleCustomWhiteBg: () => {},
+    onRunWhiteBgRemoval: () => {},
+    onRequestUploadStyleRef: () => {},
+    onClearCustomStyleRef: () => {},
+    onSelectSubStyle: (_id: string) => {},
+  });
+  stageCallbacksRef.current = {
+    onRequestUpload: () => fileInputRef.current?.click(),
+    onApplyReplace: () => {
+      if (!generatedImageUrl || !activeHistoryItem) return;
+      onReplaceCoverAndPartImage(generatedImageUrl, generatedLabel);
+      markHistorySaved(activeHistoryItem.id);
+      setActiveHistoryId(null);
+    },
+    onApplyNewPart: () => {
+      if (!generatedImageUrl || !activeHistoryItem) return;
+      onAppendAsNewPart(
+        generatedImageUrl,
+        generatedLabel || "AI 涂装效果图",
+        generatedLabel
+      );
+      markHistorySaved(activeHistoryItem.id);
+      setActiveHistoryId(null);
+    },
+    onDownloadResult: handleDownloadResult,
+    onShareResult: () => {
+      void handleShareWorkLink(generatedImageUrl || undefined);
+    },
+    onClearResult: () => setActiveHistoryId(null),
+    onSelectHistory: (id: string) => setActiveHistoryId(id),
+    onStepHistory: (delta: -1 | 1) => handleStepHistory(delta),
+    onRemoveHistory: (id: string) => handleRemoveHistoryItem(id),
+    onDownloadAllZip: handleDownloadAllHistoryZip,
+    onToggleStyleRef: (v: boolean) => setUseStyleRef(v),
+    onToggleAutoWhiteBg: (v: boolean) => setAutoWhiteBgOnUpload(v),
+    onToggleCustomWhiteBg: () => setCustomStyleRefUseWhiteBg((prev) => !prev),
+    onRunWhiteBgRemoval: () => {
+      if (customStyleRefRawSrc) void runWhiteBgRemovalForCustomRef(customStyleRefRawSrc);
+    },
+    onRequestUploadStyleRef: () => styleRefInputRef.current?.click(),
+    onClearCustomStyleRef: handleClearCustomStyleRef,
+    onSelectSubStyle: (subId: string) => handleSelectSubStyle(subId),
   };
 
   const activeProviderMeta =
     BYOK_PROVIDER_PRESETS.find((p) => p.id === byok.provider) || BYOK_PROVIDER_PRESETS[0];
+
+  // Sync live visual stage + docked style reference state to parent left column (partStageCard)
+  useEffect(() => {
+    const activeEngineLabel =
+      channel === "official"
+        ? activeModelMeta.label
+        : byok.model.trim() || activeProviderMeta.name;
+    onStageStateChange?.({
+      beforeSrc: primaryBeforeSrc,
+      dualRawRefSrc: effectiveDualRawRef,
+      generatedImageUrl,
+      generatedLabel,
+      hasSavedResult: hasSavedGeneratedImage,
+      unsavedCount: unsavedHistoryCount,
+      renderHistory,
+      activeHistoryId,
+      onSelectHistory: (id) => stageCallbacksRef.current.onSelectHistory(id),
+      onStepHistory: (delta) => stageCallbacksRef.current.onStepHistory(delta),
+      onRemoveHistory: (id) => stageCallbacksRef.current.onRemoveHistory(id),
+      onDownloadAllZip: () => stageCallbacksRef.current.onDownloadAllZip(),
+      rendering,
+      elapsedSec,
+      activeEngineLabel,
+      renderQuality,
+      onRequestUpload: () => stageCallbacksRef.current.onRequestUpload(),
+      onApplyReplace: () => stageCallbacksRef.current.onApplyReplace(),
+      onApplyNewPart: () => stageCallbacksRef.current.onApplyNewPart(),
+      onDownloadResult: () => stageCallbacksRef.current.onDownloadResult(),
+      onShareResult: () => stageCallbacksRef.current.onShareResult(),
+      sharingResult: sharingLink,
+      onClearResult: () => stageCallbacksRef.current.onClearResult(),
+      refDock: {
+        mode,
+        useStyleRef,
+        onToggleStyleRef: (v) => stageCallbacksRef.current.onToggleStyleRef(v),
+        autoWhiteBgOnUpload,
+        onToggleAutoWhiteBg: (v) => stageCallbacksRef.current.onToggleAutoWhiteBg(v),
+        removingRefBg,
+        removeRefBgStatus,
+        customStyleRefRawSrc,
+        customStyleRefSrc,
+        customStyleRefHasWhiteBg: Boolean(customStyleRefWhiteBgSrc),
+        customStyleRefUseWhiteBg,
+        onToggleCustomWhiteBg: () => stageCallbacksRef.current.onToggleCustomWhiteBg(),
+        onRunWhiteBgRemoval: () => stageCallbacksRef.current.onRunWhiteBgRemoval(),
+        onRequestUploadStyleRef: () => stageCallbacksRef.current.onRequestUploadStyleRef(),
+        onClearCustomStyleRef: () => stageCallbacksRef.current.onClearCustomStyleRef(),
+        presetRefItems: loadedPresetRefItems,
+        siblingSubStyles: siblingSubStylesDock,
+        isSubStyleMulti,
+        onSelectSubStyle: (id) => stageCallbacksRef.current.onSelectSubStyle(id),
+        processSummary: processSummaryText,
+      },
+    });
+  }, [
+    onStageStateChange,
+    primaryBeforeSrc,
+    effectiveDualRawRef,
+    generatedImageUrl,
+    generatedLabel,
+    hasSavedGeneratedImage,
+    unsavedHistoryCount,
+    renderHistory,
+    activeHistoryId,
+    rendering,
+    sharingLink,
+    elapsedSec,
+    channel,
+    activeModelMeta.label,
+    activeProviderMeta.name,
+    byok.model,
+    renderQuality,
+    mode,
+    useStyleRef,
+    autoWhiteBgOnUpload,
+    removingRefBg,
+    removeRefBgStatus,
+    customStyleRefRawSrc,
+    customStyleRefSrc,
+    customStyleRefWhiteBgSrc,
+    customStyleRefUseWhiteBg,
+    loadedPresetRefItems,
+    siblingSubStylesDock,
+    isSubStyleMulti,
+    processSummaryText,
+  ]);
 
   return (
     <div className="space-y-3.5">
@@ -865,7 +2113,10 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
       )}
 
       {/* 1. Compact Channel & Source Toolbar Card */}
-      <div className="bp-subcard rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-3 space-y-3">
+      <div
+        ref={topToolbarRef}
+        className="bp-subcard rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-3 space-y-3"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Channel Switcher */}
           <div className="bp-segmented inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5">
@@ -877,11 +2128,23 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   ? "bp-segmented-item-active bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-xs"
                   : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
+              title={channel === "official" ? "点击展开/收起官方模型切换面板" : "切换到官方多模型通道"}
             >
-              <LightningIcon className="h-3.5 w-3.5 text-amber-400" weight="fill" />
-              <span>官方 {officialModel === "seedream-5.5" ? "5.5" : "5.0 Pro"}</span>
-              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-300 tabular-nums">
-                {wallet ? `${wallet.credits}点` : "..."}
+              <LightningIcon
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  channel === "official" ? "text-current opacity-95" : "text-amber-500 dark:text-amber-400"
+                }`}
+                weight="fill"
+              />
+              <span>官方 · {activeModelMeta.shortLabel}</span>
+              <span
+                className={`bp-badge rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                  channel === "official"
+                    ? "gk-active-inline-badge"
+                    : "bg-slate-200/80 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200"
+                }`}
+              >
+                {wallet ? (wallet.unlimited ? "∞ 管理员" : `${wallet.credits}点`) : "..."}
               </span>
             </button>
             <button
@@ -893,15 +2156,27 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              <KeyIcon className="h-3.5 w-3.5 text-emerald-500" weight="bold" />
+              <KeyIcon
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  channel === "byok" ? "text-current opacity-95" : "text-emerald-600 dark:text-emerald-400"
+                }`}
+                weight="bold"
+              />
               <span>自带 API 免费用</span>
               {byok.apiKey.trim() && (
-                <span className="h-2 w-2 rounded-full bg-emerald-500" title="已配置本地 API Key" />
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    channel === "byok"
+                      ? "bg-emerald-300 ring-[1.5px] ring-current/80"
+                      : "bg-emerald-500"
+                  }`}
+                  title="已配置本地 API Key"
+                />
               )}
             </button>
           </div>
 
-          {/* Right Quick Actions: Upload / Restore / Wallet or BYOK Config */}
+          {/* Right Quick Actions: Upload / Restore / Model Picker / Wallet or BYOK Config */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
@@ -913,17 +2188,35 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
             </button>
 
             {customUploadedSrc && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomUploadedSrc(null);
-                  setGeneratedImageUrl(null);
-                }}
-                className="bp-pill inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
-              >
-                <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" />
-                <span>用当前零件图</span>
-              </button>
+              <>
+                {onPersistUploadedBaseImage && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const src = customUploadedSrc;
+                      setCustomUploadedSrc(null);
+                      setActiveHistoryId(null);
+                      await onPersistUploadedBaseImage(src);
+                    }}
+                    className="bp-pill inline-flex h-8 items-center gap-1 rounded-xl border border-coral/45 bg-coral/10 px-2.5 text-xs font-extrabold text-coral hover:bg-coral/15 transition cursor-pointer"
+                    title="将当前临时上传的照片持久化保存为本工程的新零件"
+                  >
+                    <PlusIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
+                    <span>存为工程零件</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomUploadedSrc(null);
+                    setActiveHistoryId(null);
+                  }}
+                  className="bp-pill inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+                >
+                  <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" />
+                  <span>用当前零件图</span>
+                </button>
+              </>
             )}
 
             {activePart?.originalBeforeAiImageDataUrl && onRestoreOriginalBeforeAi && (
@@ -931,7 +2224,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                 type="button"
                 onClick={() => {
                   onRestoreOriginalBeforeAi();
-                  setGeneratedImageUrl(null);
+                  setActiveHistoryId(null);
                 }}
                 className="bp-pill inline-flex h-8 items-center gap-1 rounded-xl border border-amber-500/45 bg-amber-500/10 px-2.5 text-xs font-extrabold text-amber-700 dark:text-amber-300 cursor-pointer"
                 title="还原 AI 替换前的原始底图"
@@ -942,18 +2235,32 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
             )}
 
             {channel === "official" ? (
-              <button
-                type="button"
-                onClick={() => setDrawerTab((t) => (t === "wallet" ? "none" : "wallet"))}
-                className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition cursor-pointer ${
-                  drawerTab === "wallet"
-                    ? "bp-subcard-active border-coral bg-coral/10 text-coral"
-                    : "bp-pill border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral"
-                }`}
-              >
-                <WalletIcon className="h-3.5 w-3.5 text-coral" weight="bold" />
-                <span>充值 / 通行证</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab((t) => (t === "models" ? "none" : "models"))}
+                  className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition cursor-pointer ${
+                    drawerTab === "models"
+                      ? "bp-subcard-active border-coral bg-coral/10 text-coral"
+                      : "bp-pill border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral"
+                  }`}
+                >
+                  <SparkleIcon className="h-3.5 w-3.5 text-coral" weight="fill" />
+                  <span>切换模型 ({OFFICIAL_MODEL_CATALOG.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab((t) => (t === "wallet" ? "none" : "wallet"))}
+                  className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition cursor-pointer ${
+                    drawerTab === "wallet"
+                      ? "bp-subcard-active border-coral bg-coral/10 text-coral"
+                      : "bp-pill border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral"
+                  }`}
+                >
+                  <WalletIcon className="h-3.5 w-3.5 text-coral" weight="bold" />
+                  <span>充值 / 通行证</span>
+                </button>
+              </>
             ) : (
               <button
                 type="button"
@@ -979,21 +2286,255 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           </div>
         </div>
 
-        {/* Inline Expandable Wallet / Redeem Accordion */}
-        {drawerTab === "wallet" && (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/70 p-3 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-black text-slate-900 dark:text-white">
-                灵感点账户：{wallet ? wallet.credits : 0} 点（5.5 每次 {pricingMatrix["seedream-5.5"].cost1k}/{pricingMatrix["seedream-5.5"].cost2k} 点 · 5.0 Pro 每次 {pricingMatrix["seedream-5.0-pro"].cost1k}/{pricingMatrix["seedream-5.0-pro"].cost2k} 点 · 新设备赠 20 点）
-              </span>
+        {/* Dedicated Official Multi-Model Switcher Drawer */}
+        {channel === "official" && drawerTab === "models" && (
+          <div className="bp-module-card rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/70 p-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-black text-slate-900 dark:text-white">
+                  官方生图引擎切换
+                </span>
+                <span
+                  className={`bp-badge rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                    officialProviders.quickrouter
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      : "bg-slate-200/80 dark:bg-slate-800 text-slate-500"
+                  }`}
+                >
+                  QuickRouter {officialProviders.quickrouter ? "已接入" : "待配 Key"}
+                </span>
+                <span
+                  className={`bp-badge rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                    officialProviders.ark
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "bg-slate-200/80 dark:bg-slate-800 text-slate-500"
+                  }`}
+                >
+                  豆包暂留 {officialProviders.ark ? "可用" : "未配置"}
+                </span>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowRestorePasskey((v) => !v)}
-                className="text-[11px] font-bold text-coral hover:underline cursor-pointer"
+                onClick={() => setDrawerTab("none")}
+                className="text-[11px] font-bold text-slate-500 hover:text-coral cursor-pointer"
               >
-                {showRestorePasskey ? "取消恢复" : "跨设备恢复通行证"}
+                收起
               </button>
             </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: `全部模型 (${OFFICIAL_MODEL_CATALOG.length})` },
+                  {
+                    id: "quickrouter",
+                    label: `QuickRouter 主力 (${OFFICIAL_MODEL_CATALOG.filter((m) => m.provider === "quickrouter").length})`,
+                  },
+                  {
+                    id: "transparent",
+                    label: `支持透明 PNG (${OFFICIAL_MODEL_CATALOG.filter((m) => m.supportsTransparent).length})`,
+                  },
+                  {
+                    id: "ark",
+                    label: `豆包暂留 (${OFFICIAL_MODEL_CATALOG.filter((m) => m.provider === "ark").length})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setModelDrawerFilter(tab.id)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer ${
+                    modelDrawerFilter === tab.id
+                      ? "bp-pill-active border-coral bg-coral/12 text-coral"
+                      : "bp-pill border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-coral/60"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Model Cards Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {OFFICIAL_MODEL_CATALOG.filter((item) => {
+                if (modelDrawerFilter === "quickrouter") return item.provider === "quickrouter";
+                if (modelDrawerFilter === "ark") return item.provider === "ark";
+                if (modelDrawerFilter === "transparent") return item.supportsTransparent;
+                return true;
+              }).map((item) => {
+                const isSelected = officialModel === item.key;
+                const price = pricingMatrix[item.key] || DEFAULT_OFFICIAL_PRICING_MATRIX[item.key];
+                const isProviderReady =
+                  item.provider === "quickrouter"
+                    ? officialProviders.quickrouter
+                    : officialProviders.ark;
+
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => handleSelectOfficialModel(item.key)}
+                    className={`rounded-xl border p-2.5 text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                      isSelected
+                        ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
+                        : "bp-subcard border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-900/70 hover:border-coral/60"
+                    } ${!isProviderReady ? "opacity-65" : ""}`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className="text-xs font-black text-slate-900 dark:text-white leading-tight">
+                          {item.label}
+                        </span>
+                        {isSelected ? (
+                          <CheckCircleIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
+                        ) : item.badge ? (
+                          <span
+                            className={`bp-badge shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black ${
+                              item.provider === "ark"
+                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                : "bg-coral/12 text-coral"
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                        {item.desc}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
+                      <span className="font-mono text-[9px] text-slate-400 truncate">
+                        {item.key}
+                      </span>
+                      <span
+                        className={`bp-badge shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums ${
+                          item.provider === "ark"
+                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                            : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        }`}
+                      >
+                        {price.cost1k}/{price.cost2k} 点
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Expandable Wallet / Redeem Accordion */}
+        {drawerTab === "wallet" && (
+          <div className="bp-module-card rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/70 p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-black text-slate-900 dark:text-white">
+                  灵感点账户：{wallet?.unlimited ? "∞ 无限测试额度" : `${wallet ? wallet.credits : 0} 点`}（当前 {activeModelMeta.shortLabel} 每次 {activeCost1k}/{activeCost2k} 点）
+                </span>
+                {wallet?.unlimited && (
+                  <span className="bp-badge rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                    管理员测试通行证 · 免扣点
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                {afdianConfig?.oauthEnabled && (
+                  <a
+                    href={`/api/afdian-oauth?action=start&passkey=${encodeURIComponent(passkey)}`}
+                    className="bp-pill inline-flex items-center gap-1 rounded-md border border-coral/50 bg-coral/10 px-2 py-0.5 text-[11px] font-extrabold text-coral hover:bg-coral/15 transition"
+                    title="使用爱发电账号一键登录，跨设备自动同步通行证与剩余点数"
+                  >
+                    <LightningIcon className="h-3 w-3" weight="fill" />
+                    <span>爱发电一键同步</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowRestorePasskey((v) => !v)}
+                  className="text-[11px] font-bold text-coral hover:underline cursor-pointer"
+                >
+                  {showRestorePasskey ? "取消恢复" : "恢复通行证 / 查订单余额"}
+                </button>
+              </div>
+            </div>
+
+            {/* Post-Recharge Mandatory Passkey Backup Reminder */}
+            {postRedeemBackupPoints !== null && (
+              <div className="bp-subcard-active rounded-xl border border-amber-500/60 bg-amber-500/10 p-2.5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+                    <ShieldCheckIcon className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" weight="fill" />
+                    <div>
+                      <div className="font-black">
+                        充值成功 +{postRedeemBackupPoints} 点！请立即保存通行证防丢失
+                      </div>
+                      <div className="text-[10px] opacity-90">
+                        全部点数严格绑定在通行证 <code className="font-mono font-black">{passkey}</code> 上，清除浏览器缓存或换设备后凭此密钥即可 100% 找回余额。
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPostRedeemBackupPoints(null)}
+                    className="text-[10px] font-bold text-amber-700 dark:text-amber-300 hover:underline shrink-0 cursor-pointer"
+                  >
+                    已保存
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPasskeyBackup}
+                    className="bp-pill-active gk-btn-primary inline-flex items-center gap-1 rounded-lg bg-coral px-2.5 py-1 text-[11px] font-extrabold text-white cursor-pointer"
+                  >
+                    <DownloadSimpleIcon className="h-3.5 w-3.5" weight="bold" />
+                    <span>一键导出通行证备份卡 (PNG)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(passkey);
+                      flashNotice("已复制通行证密钥，请粘贴到备忘录保存");
+                    }}
+                    className="bp-pill inline-flex items-center gap-1 rounded-lg border border-amber-500/50 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+                  >
+                    <CopyIcon className="h-3 w-3" />
+                    <span>复制通行证密钥</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* One-Time Free +5 Share Reward Onboarding Strip */}
+            {!wallet?.unlimited && !wallet?.shareRewardClaimed && (
+              <div className="bp-subcard flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/[0.08] px-2.5 py-2 text-[11px]">
+                <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-100 min-w-0">
+                  <ShareNetworkIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" weight="bold" />
+                  <span className="font-bold">
+                    免费体验：生成任意作品（渲染图 / 工序名片 / 色卡图）的站内分享链接，即赠一次性 <strong className="text-coral">+5 灵感点</strong>
+                  </span>
+                </div>
+                {primaryBeforeSrc && (
+                  <button
+                    type="button"
+                    disabled={sharingLink}
+                    onClick={() => void handleShareWorkLink()}
+                    className="bp-pill inline-flex items-center gap-1 rounded-md border border-emerald-600/45 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 hover:border-coral hover:text-coral disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    {sharingLink ? (
+                      <CircleNotchIcon className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <LinkSimpleIcon className="h-3 w-3" weight="bold" />
+                    )}
+                    <span>{sharingLink ? "生成中..." : "立即分享领 +5 点"}</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {showRestorePasskey ? (
               <div className="flex items-center gap-1.5">
@@ -1001,33 +2542,52 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   type="text"
                   value={restorePasskeyInput}
                   onChange={(e) => setRestorePasskeyInput(e.target.value)}
-                  placeholder="粘贴如 GKM-ABCD-1234-EFGH"
+                  onKeyDown={(e) => e.key === "Enter" && void handleRestorePasskey()}
+                  placeholder="粘贴 GKM-xxxx 通行证 或 爱发电订单号找回剩余点数"
                   className="bp-input flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
                 />
                 <button
                   type="button"
-                  onClick={handleRestorePasskey}
-                  className="bp-btn rounded-lg bg-slate-900 dark:bg-white px-3 py-1.5 text-xs font-extrabold text-white dark:text-slate-950 cursor-pointer"
+                  disabled={restoringPasskey || !restorePasskeyInput.trim()}
+                  onClick={() => void handleRestorePasskey()}
+                  className="bp-pill-active gk-btn-primary inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-white px-3 py-1.5 text-xs font-extrabold text-white dark:text-slate-950 disabled:opacity-50 cursor-pointer shrink-0"
                 >
-                  绑定
+                  {restoringPasskey && <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />}
+                  <span>恢复 / 绑定</span>
                 </button>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
-                <span className="text-[11px] text-slate-500">
-                  专属通行证：<code className="font-mono font-black text-slate-900 dark:text-white">{passkey}</code>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(passkey);
-                    flashNotice("已复制通行证密钥，可粘贴到其他设备同步点数");
-                  }}
-                  className="bp-pill inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
-                >
-                  <CopyIcon className="h-3 w-3" />
-                  <span>复制</span>
-                </button>
+              <div className="bp-subcard flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    专属通行证：<code className="font-mono font-black text-slate-900 dark:text-white">{passkey}</code>
+                  </span>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                    点数绑定在此通行证，清缓存/换设备前建议导出备份卡保存
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPasskeyBackup}
+                    className="bp-pill inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-coral cursor-pointer"
+                    title="导出通行证备份卡图片到相册/电脑，防止清缓存丢失点数"
+                  >
+                    <DownloadSimpleIcon className="h-3 w-3" weight="bold" />
+                    <span>导出备份卡</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(passkey);
+                      flashNotice("已复制通行证密钥，可粘贴到其他设备同步点数");
+                    }}
+                    className="bp-pill inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-coral cursor-pointer"
+                  >
+                    <CopyIcon className="h-3 w-3" />
+                    <span>复制</span>
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1037,56 +2597,65 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                 value={redeemInput}
                 onChange={(e) => setRedeemInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleRedeem()}
-                placeholder="输入充值兑换码（如 GKM-100-...）"
+                placeholder="输入爱发电订单号（纯数字）或 GKM-xxx 兑换码"
                 className="bp-input flex-1 min-w-[190px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
               />
               <button
                 type="button"
                 disabled={redeeming || !redeemInput.trim()}
                 onClick={handleRedeem}
-                className="gk-btn-primary inline-flex items-center gap-1 rounded-xl bg-coral hover:opacity-95 disabled:opacity-50 px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+                className="bp-pill-active gk-btn-primary inline-flex items-center gap-1 rounded-xl bg-coral hover:opacity-95 disabled:opacity-50 px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer"
               >
                 {redeeming ? (
                   <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <CheckIcon className="h-3.5 w-3.5" weight="bold" />
                 )}
-                <span>核销充值</span>
+                <span>核销到账</span>
               </button>
             </div>
 
-              <div className="space-y-2 pt-1">
+              <div className="space-y-2.5 pt-1">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
-                  {RECHARGE_TIERS.map((t) => (
-                    <div
-                      key={t.id}
-                      className={`rounded-xl border px-2 py-1.5 text-[11px] ${
-                        t.badge === "推荐"
-                          ? "border-coral/60 bg-coral/10 dark:bg-coral/15"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1 font-black text-slate-900 dark:text-white">
-                        <span className="truncate">{t.name}</span>
-                        {t.badge && (
-                          <span className="rounded bg-coral px-1 py-0.2 text-[9px] font-black text-white shrink-0">
-                            {t.badge}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 font-extrabold text-coral tabular-nums">
-                        {t.coins} · {t.points}点
-                      </div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        1080p {t.renders1k}张 / 2K {t.renders2k}张
-                      </div>
-                    </div>
-                  ))}
+                  {RECHARGE_TIERS.map((t) => {
+                    const tierHref = getTierCheckoutUrl(t.id);
+                    return (
+                      <a
+                        key={t.id}
+                        href={tierHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`group block rounded-xl border px-2.5 py-2 text-[11px] transition hover:border-coral ${
+                          t.badge === "推荐"
+                            ? "bp-subcard-active border-coral/60 bg-coral/10 dark:bg-coral/15"
+                            : "bp-subcard border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                        }`}
+                        title={`前往爱发电选择「${t.name}」(${t.price} · ${t.points}点)`}
+                      >
+                        <div className="flex items-center justify-between gap-1 font-black text-slate-900 dark:text-white">
+                          <span className="truncate">{t.name}</span>
+                          {t.badge ? (
+                            <span className="bp-badge rounded bg-coral px-1 py-0.5 text-[9px] font-black text-white shrink-0">
+                              {t.badge}
+                            </span>
+                          ) : (
+                            <ArrowSquareOutIcon className="h-3 w-3 text-slate-400 group-hover:text-coral shrink-0" />
+                          )}
+                        </div>
+                        <div className="mt-1 font-extrabold text-coral tabular-nums">
+                          {t.price} · {t.points}点
+                        </div>
+                        <div className="mt-0.5 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                          {t.summary}
+                        </div>
+                      </a>
+                    );
+                  })}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="text-slate-500 dark:text-slate-400">
-                    支持支付宝/微信/PayPal/海外卡，下单后在引力圈私信领 GKM-xxx 兑换码（永久不清零）
+                    点击任意套餐直达爱发电下单；付款后复制「订单号」粘贴上方框 1 秒到账，换设备也可直接贴原订单号找回剩余点数
                   </span>
                   <div className="flex items-center gap-2 shrink-0">
                     {rechargeUrlUnifans && (
@@ -1094,9 +2663,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         href={rechargeUrlUnifans}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg bg-coral hover:opacity-95 px-2.5 py-1 text-xs font-extrabold text-white"
+                        className="bp-pill-active gk-btn-primary inline-flex items-center gap-1 rounded-lg bg-coral hover:opacity-95 px-2.5 py-1 text-xs font-extrabold text-white"
                       >
-                        <span>前往引力圈购买兑换码</span>
+                        <span>前往爱发电充值</span>
                         <ArrowSquareOutIcon className="h-3.5 w-3.5" />
                       </a>
                     )}
@@ -1105,7 +2674,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         href={rechargeUrlGlobal}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1 text-xs font-extrabold text-white"
+                        className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-extrabold text-slate-800 dark:text-slate-100"
                       >
                         <span>海外通道</span>
                         <ArrowSquareOutIcon className="h-3.5 w-3.5" />
@@ -1113,6 +2682,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     )}
                   </div>
                 </div>
+
+                {/* Live Afdian Sponsor Wall (auto-hides if empty in compact mode) */}
+                <AfdianSponsorWall compact fallbackHomeUrl={rechargeUrlUnifans} />
               </div>
           </div>
         )}
@@ -1256,28 +2828,31 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           onChange={handleUploadStyleRef}
         />
 
-        {/* Hidden probe images to check which /ai-style-refs/<id>.jpg files exist */}
+        {/* Hidden probe images to check which /ai-style-thumbs/<id>.jpg cropped swatches exist */}
         {mode === "preset" && !customStyleRefSrc && (
           <>
-            {probeUrls.map((url) => (
-              <img
-                key={url}
-                src={url}
-                alt=""
-                className="hidden"
-                onLoad={() =>
-                  setLoadedRefMap((prev) => (prev[url] === true ? prev : { ...prev, [url]: true }))
-                }
-                onError={() =>
-                  setLoadedRefMap((prev) => (prev[url] === false ? prev : { ...prev, [url]: false }))
-                }
-              />
-            ))}
+            {probeUrls.map((url) => {
+              const thumbUrl = toStyleThumbUrl(url);
+              return (
+                <img
+                  key={url}
+                  src={thumbUrl}
+                  alt=""
+                  className="hidden"
+                  onLoad={() =>
+                    setLoadedRefMap((prev) => (prev[url] === true ? prev : { ...prev, [url]: true }))
+                  }
+                  onError={() =>
+                    setLoadedRefMap((prev) => (prev[url] === false ? prev : { ...prev, [url]: false }))
+                  }
+                />
+              );
+            })}
           </>
         )}
 
-        {/* Two Core Modes - Compact Pills */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {/* Three Core Modes - Compact Pills */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setMode("preset")}
@@ -1313,10 +2888,32 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
               <CheckCircleIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setMode("poster")}
+            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+              mode === "poster"
+                ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/35 shadow-xs"
+                : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 hover:border-slate-300"
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white">
+              <FrameCornersIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
+              <span>模式 3：特色模型海报</span>
+            </span>
+            {mode === "poster" ? (
+              <CheckCircleIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
+            ) : (
+              <span className="bp-badge rounded bg-coral/12 px-1.5 py-0.5 font-mono text-[9px] font-black text-coral shrink-0">
+                单幅海报
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Smart StudioSession Source Switcher */}
-        {!customUploadedSrc && hasStudioRawRef && (
+        {!customUploadedSrc && hasStudioRawRef && mode !== "poster" && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
             {mode === "preset" ? (
               <>
@@ -1350,10 +2947,10 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           </div>
         )}
 
-        {/* Split Workbench: Left (5-Step Process Buttons) | Right (Sample Reference & Output Preview) */}
+        {/* Split Workbench: Full-width Process Configurator when Left Sticky Stage handles Preview/Ref; Split on Mobile or Collapsed Wide Mode */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* LEFT: 5-Step Process Configurator */}
-          <div className="lg:col-span-7 space-y-3">
+          <div className={`${hasExternalStage ? "lg:col-span-12" : "lg:col-span-7"} space-y-3`}>
             {mode === "preset" ? (
               <>
                 {/* Step 01: Paint Technique */}
@@ -1378,7 +2975,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <div className={`grid grid-cols-2 ${hasExternalStage ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-1.5`}>
                     {presetStyles.map((preset) => {
                       const active = selectedPresetId === preset.id;
                       return (
@@ -1396,9 +2993,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                             {preset.name}
                           </span>
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
+                            className={`bp-badge rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
                               active
-                                ? "bg-coral text-white"
+                                ? "bp-badge-accent bg-coral text-white"
                                 : "bg-slate-100 dark:bg-slate-800 text-slate-500"
                             }`}
                           >
@@ -1410,14 +3007,15 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Step 01-B: Sub-Style Craft Variants (Weathering Multi-Select / Metallic Single-Select) */}
+                {/* Step 01-B: Unified Sub-Style Reference Cards (Single-Select / Multi-Select) */}
                 {activePresetObj.subStyles && activePresetObj.subStyles.length > 0 && (
-                  <div className="bp-subcard rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-2.5 space-y-1.5">
+                  <div className="bp-subcard rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-2.5 space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200">
-                        {isSubStyleMulti
-                          ? "01-B 细分旧化工艺（可多选叠加 · 最多附 2 张特写图）"
-                          : "01-B 细分特效工艺（单选 · 独立材质特写槽位）"}
+                        {activePresetObj.subStyleTitle ||
+                          (isSubStyleMulti
+                            ? "01-B 细分旧化工艺（可多选叠加 · 最多附 2 张参考图）"
+                            : "01-B 细分参考风格（单选 · 切换同类不同参考样板）")}
                       </span>
                       <span className="text-[10px] font-bold text-coral">
                         {isSubStyleMulti
@@ -1428,36 +3026,92 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       {activePresetObj.subStyles.map((sub) => {
                         const subActive = activeSubStyles.some((s) => s.id === sub.id);
+                        const hasLocalThumb = loadedRefMap[sub.sampleImageUrl] === true;
+                        const hasCloudRef = serverStyleRefMap[sub.sampleImageUrl] === true;
                         return (
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={() => handleSelectSubStyle(sub.id)}
-                            className={`rounded-xl border px-2.5 py-1.5 text-left transition cursor-pointer flex items-center justify-between gap-1.5 ${
+                            onClick={() => {
+                              handleSelectSubStyle(sub.id);
+                              setPreviewTab("ref");
+                            }}
+                            className={`group rounded-xl border p-1.5 text-left transition cursor-pointer flex items-center gap-2 ${
                               subActive
                                 ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-1 ring-coral/35"
                                 : "bp-subcard border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 hover:border-slate-300"
                             }`}
                           >
-                            <span className="text-[11px] font-black text-slate-900 dark:text-white leading-tight inline-flex items-center gap-1">
-                              {isSubStyleMulti && subActive && (
-                                <CheckIcon className="h-3 w-3 text-coral shrink-0" weight="bold" />
-                              )}
-                              <span>{sub.name}</span>
-                            </span>
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
-                                subActive
-                                  ? "bg-coral text-white"
-                                  : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                              }`}
-                            >
-                              {subActive ? "✓" : sub.badge}
-                            </span>
+                            {hasLocalThumb ? (
+                              <div className="bp-media-thumb relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white">
+                                <img
+                                  src={toStyleThumbUrl(sub.sampleImageUrl)}
+                                  alt={`${sub.name} 局部漆面切片`}
+                                  className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className={`bp-media-thumb flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-[10px] font-black ${
+                                  hasCloudRef
+                                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                    : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-400"
+                                }`}
+                                title={hasCloudRef ? "云端私有样板已挂载" : "暂未放图，自动回退主样板"}
+                              >
+                                {hasCloudRef ? "图" : "默"}
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="truncate text-[11px] font-black text-slate-900 dark:text-white leading-tight inline-flex items-center gap-1">
+                                  {isSubStyleMulti && subActive && (
+                                    <CheckIcon className="h-3 w-3 text-coral shrink-0" weight="bold" />
+                                  )}
+                                  <span className="truncate">{sub.name}</span>
+                                </span>
+                                <span
+                                  className={`bp-badge rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
+                                    subActive
+                                      ? "bp-badge-accent bg-coral text-white"
+                                      : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                  }`}
+                                >
+                                  {subActive ? "✓" : sub.badge}
+                                </span>
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1 text-[9px] text-slate-500 dark:text-slate-400">
+                                <span
+                                  className={`inline-block h-1.5 w-1.5 rounded-full ${
+                                    hasLocalThumb || hasCloudRef
+                                      ? "bg-emerald-500"
+                                      : "bg-slate-300 dark:bg-slate-600"
+                                  }`}
+                                />
+                                <span className="truncate">
+                                  {hasLocalThumb && hasCloudRef
+                                    ? "局部漆面已就绪 · R2整图推理"
+                                    : hasLocalThumb
+                                    ? "局部漆面切片已就绪"
+                                    : hasCloudRef
+                                    ? "云端私有样板已就绪"
+                                    : "自动回退主类样板"}
+                                </span>
+                              </div>
+                            </div>
                           </button>
                         );
                       })}
                     </div>
+                    {activePresetObj.id === "gk_detail_scribe" && (
+                      <div className="rounded-lg border border-amber-500/35 bg-amber-50/90 dark:bg-amber-950/35 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-800 dark:text-amber-200 flex items-start gap-1.5">
+                        <span className="shrink-0 font-black">⚠️ 仅供参考：</span>
+                        <span>
+                          本模式会在锁定原机轮廓与视角的前提下，尝试在平滑外甲表面自动补充刻线、胶板落差与多阶分色块；AI 生成的走线与结构细节
+                          <strong>仅供手工推刀刻线与分色改造灵感参考</strong>，实际施工请结合零件厚度与对称基准调整。
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1469,7 +3123,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         02 补土色系与灰度（灰阶 / 红蜡）
                       </span>
                       {isPrimerToneOverridden && (
-                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
+                        <span className="bp-badge rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
                           已手动切换
                         </span>
                       )}
@@ -1504,9 +3158,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                               </span>
                             </span>
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
+                              className={`bp-badge rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
                                 active
-                                  ? "bg-coral text-white"
+                                  ? "bp-badge-accent bg-coral text-white"
                                   : "bg-slate-100 dark:bg-slate-800 text-slate-500"
                               }`}
                             >
@@ -1524,7 +3178,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         02 漆面质感
                       </span>
                       {isFinishOverridden && (
-                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
+                        <span className="bp-badge rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
                           已手动覆盖
                         </span>
                       )}
@@ -1550,6 +3204,255 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     </div>
                   </div>
                 )}
+              </>
+            ) : mode === "poster" ? (
+              <>
+                {/* Mode 3 Step 01: Extensible Single-Frame Poster Templates */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5">
+                      <FrameCornersIcon className="h-3.5 w-3.5 text-coral shrink-0" weight="fill" />
+                      <span>01 特色海报模板（完整单幅 · 不拼接不拉扯比例）</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        showPosterTemplateForm
+                          ? setShowPosterTemplateForm(false)
+                          : handleOpenNewPosterTemplate()
+                      }
+                      className="bp-pill inline-flex items-center gap-1 rounded-lg border border-coral/40 bg-coral/10 px-2 py-0.5 text-[10px] font-extrabold text-coral hover:bg-coral/15 transition cursor-pointer"
+                    >
+                      <PlusIcon className="h-3 w-3 shrink-0" weight="bold" />
+                      <span>{showPosterTemplateForm ? "收起新建" : "新增提示词模板"}</span>
+                    </button>
+                  </div>
+
+                  {showPosterTemplateForm && (
+                    <div className="bp-subcard rounded-xl border border-coral/40 bg-white/95 dark:bg-slate-900/95 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-black text-slate-900 dark:text-white">
+                          {editingPosterTemplateId ? "编辑自定义特色海报模板" : "新增自定义特色海报模板"}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          自动保存至本机，随时复用
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          value={posterTplNameInput}
+                          onChange={(e) => setPosterTplNameInput(e.target.value)}
+                          placeholder="模板名称（如：赛博霓虹杂志）"
+                          className="bp-input sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-coral"
+                        />
+                        <input
+                          type="text"
+                          value={posterTplBadgeInput}
+                          onChange={(e) => setPosterTplBadgeInput(e.target.value)}
+                          placeholder="角标（如：赛博风）"
+                          className="bp-input rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-coral"
+                        />
+                      </div>
+                      <textarea
+                        rows={3}
+                        value={posterTplPromptInput}
+                        onChange={(e) => setPosterTplPromptInput(e.target.value)}
+                        placeholder="输入这张特色海报的专属风格提示词（系统会自动附加「完整单幅不拼接 + 锁定原机比例不拉扯」保护指令）..."
+                        className="bp-input w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-coral resize-y"
+                      />
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={posterTplSupportsPaper}
+                            onChange={(e) => setPosterTplSupportsPaper(e.target.checked)}
+                            className="h-3.5 w-3.5 accent-coral rounded cursor-pointer"
+                          />
+                          <span>启用纸基色调选项（米白/蓝图/暗黑）</span>
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowPosterTemplateForm(false);
+                              setEditingPosterTemplateId(null);
+                            }}
+                            className="bp-pill rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+                          >
+                            取消
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSaveCustomPosterTemplate}
+                            className="bp-btn gk-btn-primary rounded-lg bg-coral px-3 py-1 text-[11px] font-black text-white cursor-pointer"
+                          >
+                            保存模板
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {allPosterTemplates.map((tpl) => {
+                      const active = activePosterTemplate.id === tpl.id;
+                      return (
+                        <div
+                          key={tpl.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleSelectPosterTemplate(tpl)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleSelectPosterTemplate(tpl);
+                            }
+                          }}
+                          className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer flex flex-col gap-1 ${
+                            active
+                              ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
+                              : "bp-subcard border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 hover:border-slate-300"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white leading-tight truncate">
+                              {tpl.name}
+                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {tpl.isCustom && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleEditCustomPosterTemplate(tpl);
+                                    }}
+                                    className="rounded p-0.5 text-slate-400 hover:text-coral cursor-pointer"
+                                    title="编辑模板提示词"
+                                  >
+                                    <PencilSimpleIcon className="h-3 w-3" weight="bold" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteCustomPosterTemplate(tpl.id);
+                                    }}
+                                    className="rounded p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                    title="删除自定义模板"
+                                  >
+                                    <TrashIcon className="h-3 w-3" weight="bold" />
+                                  </button>
+                                </>
+                              )}
+                              <span
+                                className={`bp-badge rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
+                                  active
+                                    ? "bp-badge-accent bg-coral text-white"
+                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                }`}
+                              >
+                                {active ? "✓" : tpl.badge}
+                              </span>
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 leading-snug">
+                            {tpl.desc}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Mode 3 Step 02: Poster Aspect Ratio (Defaults to Auto = Original Photo Aspect) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200">
+                      02 海报画幅比例
+                    </span>
+                    <span className="text-[10px] font-bold text-coral">
+                      {posterAspect === "auto"
+                        ? "自动锁定原图比例（零拉伸）"
+                        : `输出 ${posterAspect}（仅延展背景，主体不拉伸）`}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {POSTER_ASPECT_OPTIONS.map((opt) => {
+                      const active = posterAspect === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPosterAspect(opt.id)}
+                          className={`rounded-xl border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                            active
+                              ? "bp-subcard-active border-coral bg-coral/10 text-coral ring-1 ring-coral/40"
+                              : "bp-subcard border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:border-slate-300"
+                          }`}
+                        >
+                          <div className="text-[11px] font-black">{opt.label}</div>
+                          <div className="text-[9px] opacity-75 truncate">{opt.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Mode 3 Step 03: Optional Art Paper Tone & Layout Accents */}
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200">
+                    {activePosterTemplate.supportsPaper
+                      ? "03 海报纸基与版面点缀"
+                      : "03 版面点缀元素（选配）"}
+                  </span>
+                  {activePosterTemplate.supportsPaper && (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {POSTER_PAPER_OPTIONS.map((opt) => {
+                        const active = posterPaper === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setPosterPaper(opt.id)}
+                            className={`rounded-xl border px-2.5 py-1.5 text-[11px] transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                              active
+                                ? "bp-subcard-active border-coral bg-coral/10 text-coral font-black ring-1 ring-coral/40"
+                                : "bp-subcard border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 font-bold text-slate-700 dark:text-slate-300 hover:border-slate-300"
+                            }`}
+                          >
+                            <span
+                              className="h-2.5 w-2.5 rounded-full border border-black/25 shrink-0"
+                              style={{ backgroundColor: opt.swatchHex }}
+                            />
+                            <span className="truncate">{opt.name.replace(/（.*）/, "")}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={posterIncludeGuides}
+                        onChange={(e) => setPosterIncludeGuides(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-coral rounded cursor-pointer"
+                      />
+                      <span>含标徽编号与制图引导线</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={posterIncludeSwatches}
+                        onChange={(e) => setPosterIncludeSwatches(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-coral rounded cursor-pointer"
+                      />
+                      <span>含角落微缩配色色卡</span>
+                    </label>
+                  </div>
+                </div>
               </>
             ) : (
               <>
@@ -1612,8 +3515,8 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
               </>
             )}
 
-            {/* Step 03: Detail Crafts (Multi-Select, hidden in Primer Mode) */}
-            {!isPrimerPreset && (
+            {/* Step 03: Detail Crafts (Multi-Select, hidden in Primer & Poster Mode) */}
+            {mode !== "poster" && !isPrimerPreset && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200">
@@ -1621,7 +3524,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   </span>
                   <div className="flex items-center gap-1.5">
                     {isCraftsOverridden && (
-                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
+                      <span className="bp-badge rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
                         已手动覆盖
                       </span>
                     )}
@@ -1654,13 +3557,14 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
             )}
 
             {/* Studio Background */}
+            {mode !== "poster" && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200">
                   {isPrimerPreset ? "03 摄影背景" : "04 摄影背景"}
                 </span>
                 {isBgOverridden && (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
+                  <span className="bp-badge rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
                     已手动覆盖
                   </span>
                 )}
@@ -1698,15 +3602,17 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                 })}
               </div>
             </div>
+            )}
 
             {/* Studio Lighting Position */}
+            {mode !== "poster" && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200">
                   {isPrimerPreset ? "04 打光位置" : "05 打光位置"}
                 </span>
                 {isLightingOverridden && (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
+                  <span className="bp-badge rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
                     已手动覆盖
                   </span>
                 )}
@@ -1731,10 +3637,15 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                 })}
               </div>
             </div>
+            )}
           </div>
 
-          {/* RIGHT: Clean Sample Style Reference & Generated Effect Preview Window */}
-          <div className="bp-subcard lg:col-span-5 space-y-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/60 p-3">
+          {/* RIGHT: Inline Sample Reference & Generated Effect Preview (shown on mobile or when left stage is collapsed) */}
+          <div
+            className={`${
+              hasExternalStage ? "lg:hidden" : "lg:col-span-5"
+            } bp-subcard space-y-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/60 p-3`}
+          >
             {/* Preview Window Switcher Tabs */}
             <div className="flex items-center justify-between gap-1.5">
               <div className="bp-segmented inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 text-[11px]">
@@ -1762,7 +3673,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                 </button>
               </div>
 
-              <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+              <span className="bp-badge rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
                 无悬浮色卡
               </span>
             </div>
@@ -1771,7 +3682,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
             {previewTab === "result" && generatedImageUrl ? (
               <div className="space-y-2.5">
                 <div
-                  className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                  className="bp-media-frame relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
                   style={
                     generatedImageUrl.startsWith("data:image/png")
                       ? {
@@ -1787,7 +3698,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     alt={generatedLabel || "AI 涂装效果图"}
                     className="h-full w-full object-contain"
                   />
-                  <span className="absolute top-2 left-2 rounded-lg bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[10px] font-extrabold text-white">
+                  <span className="bp-swatch-overlay-badge absolute top-2 left-2 rounded-lg bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[10px] font-extrabold text-white">
                     ✓ {generatedLabel} · {renderQuality === "1K" ? "1080p" : "2K"}
                   </span>
                 </div>
@@ -1795,8 +3706,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      if (activeHistoryItem) markHistorySaved(activeHistoryItem.id);
                       onReplaceCoverAndPartImage(generatedImageUrl, generatedLabel);
-                      setGeneratedImageUrl(null);
+                      setActiveHistoryId(null);
                     }}
                     className="gk-btn-primary inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-coral hover:opacity-95 px-2 text-[11px] font-black text-white cursor-pointer"
                   >
@@ -1806,17 +3718,19 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      if (activeHistoryItem) markHistorySaved(activeHistoryItem.id);
                       onAppendAsNewPart(
                         generatedImageUrl,
                         generatedLabel || "AI 涂装效果图",
                         generatedLabel
                       );
-                      setGeneratedImageUrl(null);
+                      setActiveHistoryId(null);
                     }}
                     className="bp-pill inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 text-[11px] font-extrabold text-slate-800 dark:text-slate-100 cursor-pointer"
+                    title="将当前 AI 效果图添加为涂装库新零件，可直接取色排色卡与导出方案名片"
                   >
                     <PlusIcon className="h-3.5 w-3.5 text-coral shrink-0" weight="bold" />
-                    <span>存新零件</span>
+                    <span>存为新零件</span>
                   </button>
                   <button
                     type="button"
@@ -1827,9 +3741,79 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     <span>下载</span>
                   </button>
                 </div>
+                {renderHistory.length > 0 && (
+                  <div className="space-y-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] font-black text-slate-600 dark:text-slate-300">
+                          历史 ({renderHistory.findIndex((h) => h.id === activeHistoryId) + 1}/{renderHistory.length})
+                        </span>
+                        {renderHistory.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleStepHistory(-1)}
+                              className="bp-pill inline-flex h-5 w-5 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer"
+                              title="上一张"
+                            >
+                              <CaretLeftIcon className="h-3 w-3" weight="bold" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleStepHistory(1)}
+                              className="bp-pill inline-flex h-5 w-5 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer"
+                              title="下一张"
+                            >
+                              <CaretRightIcon className="h-3 w-3" weight="bold" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleDownloadAllHistoryZip}
+                        className="bp-pill inline-flex items-center gap-1 rounded-md border border-coral/50 bg-coral/10 px-2 py-0.5 text-[10px] font-extrabold text-coral cursor-pointer"
+                      >
+                        <FileZipIcon className="h-3 w-3" weight="bold" />
+                        <span>打包 ZIP ({renderHistory.length})</span>
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
+                      {renderHistory.map((item, idx) => (
+                        <button
+                          key={`emb-${item.id}`}
+                          type="button"
+                          onClick={() => setActiveHistoryId(item.id)}
+                          className={`bp-media-thumb relative shrink-0 rounded-md border-2 overflow-hidden cursor-pointer ${
+                            item.id === activeHistoryId
+                              ? "bp-media-thumb-active border-coral"
+                              : "border-slate-200 dark:border-slate-700 opacity-75 hover:opacity-100"
+                          }`}
+                          style={{ width: 52, height: 38 }}
+                        >
+                          <img src={item.imageDataUrl} alt={item.label} className="h-full w-full object-cover" />
+                          <span className="bp-swatch-overlay-badge absolute left-0.5 bottom-0.5 rounded bg-black/75 px-1 font-mono text-[8px] font-black text-white">
+                            #{idx + 1}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div
+                  className={`bp-status-banner rounded-lg px-2.5 py-1 text-[10px] font-bold ${
+                    unsavedHistoryCount === 0
+                      ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                      : "bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/35"
+                  }`}
+                >
+                  {unsavedHistoryCount === 0
+                    ? `✓ 本次 ${renderHistory.length} 张效果图已保存`
+                    : `⚠️ 本次有 ${unsavedHistoryCount} 张效果图尚未保存，刷新将丢失，请及时下载或打包 ZIP`}
+                </div>
               </div>
             ) : previewTab === "result" && !generatedImageUrl ? (
-              <div className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 p-4 text-center">
+              <div className="bp-dashed-box flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 p-4 text-center">
                 <SparkleIcon className="h-7 w-7 text-coral/70 mb-1.5" weight="duotone" />
                 <p className="text-xs font-black text-slate-700 dark:text-slate-200">
                   {rendering
@@ -1840,11 +3824,24 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   生成后可在此预览并一键设为取件表底图
                 </p>
               </div>
+            ) : mode === "poster" ? (
+              /* Mode 3 Poster Info Preview (single complete full-frame poster, no split) */
+              <div className="bp-dashed-box flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 p-4 text-center">
+                <span className="bp-badge rounded bg-coral/15 px-2 py-0.5 font-mono text-[10px] font-black text-coral">
+                  {activePosterTemplate.badge} · {posterAspect === "auto" ? "跟随原图比例" : posterAspect}
+                </span>
+                <p className="text-xs font-black text-slate-900 dark:text-white">
+                  {activePosterTemplate.name}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-[260px] leading-relaxed">
+                  完整单幅海报直出（不拼接、不拉伸主体比例），点击下方「立即生成特色模型海报」即可出图
+                </p>
+              </div>
             ) : (
               /* Reference Image Slot (Preset/Sub-Style Close-Up Samples OR User Custom Upload) */
               <div className="space-y-2">
                 {customStyleRefSrc ? (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                  <div className="bp-media-frame relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white">
                     <img
                       src={customStyleRefSrc}
                       alt="自定义样板参考图"
@@ -1852,9 +3849,28 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         useStyleRef ? "opacity-100" : "opacity-40 grayscale"
                       }`}
                     />
-                    <span className="absolute top-2 left-2 rounded-lg bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[10px] font-extrabold text-white">
-                      自定义参考样板
+                    <span
+                      className={`bp-swatch-overlay-badge absolute top-2 left-2 rounded-lg backdrop-blur-sm px-2 py-0.5 text-[10px] font-extrabold text-white ${
+                        customStyleRefUseWhiteBg && customStyleRefWhiteBgSrc
+                          ? "bg-emerald-600/90"
+                          : "bg-black/65"
+                      }`}
+                    >
+                      {customStyleRefUseWhiteBg && customStyleRefWhiteBgSrc
+                        ? "自定义参考样板 · 纯白底"
+                        : "自定义参考样板 · 原图"}
                     </span>
+                    {removingRefBg && (
+                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-950/70 backdrop-blur-xs p-3 text-center">
+                        <CircleNotchIcon className="h-6 w-6 text-coral animate-spin" weight="bold" />
+                        <p className="text-[11px] font-extrabold text-white">
+                          {removeRefBgStatus || "正在本地 AI 替换为纯白背景..."}
+                        </p>
+                        <p className="text-[10px] text-slate-300">
+                          纯浏览器本地运行 · 不消耗任何点数
+                        </p>
+                      </div>
+                    )}
                   </div>
                 ) : mode === "preset" && loadedPresetRefItems.length > 0 ? (
                   loadedPresetRefItems.every((i) => i.hasPreview) ? (
@@ -1863,38 +3879,41 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         {loadedPresetRefItems.slice(0, 2).map((item, idx) => (
                           <div
                             key={item.url}
-                            className="relative h-full w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                            className="bp-media-frame relative h-full w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
                           >
                             <img
-                              src={item.url}
-                              alt={item.label}
+                              src={toStyleThumbUrl(item.url)}
+                              alt={`${item.label} 局部漆面切片`}
                               className={`h-full w-full object-cover transition ${
                                 useStyleRef ? "opacity-100" : "opacity-40 grayscale"
                               }`}
                             />
-                            <span className="absolute top-1.5 left-1.5 rounded-md bg-black/70 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-extrabold text-white">
-                              图{idx + 2} · {item.label}
+                            <span className="bp-swatch-overlay-badge absolute top-1.5 left-1.5 rounded-md bg-black/70 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                              局部#{idx + 2} · {item.label}
                             </span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                      <div className="bp-media-frame relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                         <img
-                          src={loadedPresetRefItems[0].url}
-                          alt={loadedPresetRefItems[0].label}
+                          src={toStyleThumbUrl(loadedPresetRefItems[0].url)}
+                          alt={`${loadedPresetRefItems[0].label} 局部漆面切片`}
                           className={`h-full w-full object-contain transition ${
                             useStyleRef ? "opacity-100" : "opacity-40 grayscale"
                           }`}
                         />
-                        <span className="absolute top-2 left-2 rounded-lg bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[10px] font-extrabold text-white">
-                          图2 · {loadedPresetRefItems[0].label}
+                        <span className="bp-swatch-overlay-badge absolute top-2 left-2 rounded-lg bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[10px] font-extrabold text-white">
+                          局部质感 · {loadedPresetRefItems[0].label}
+                        </span>
+                        <span className="bp-swatch-overlay-badge absolute bottom-2 right-2 rounded-md bg-emerald-600/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                          云端私有 R2 整图推理
                         </span>
                       </div>
                     )
                   ) : (
                     <div
-                      className={`flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/[0.06] dark:bg-emerald-950/30 p-3 text-center gap-2 transition ${
+                      className={`bp-dashed-box flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/[0.06] dark:bg-emerald-950/30 p-3 text-center gap-2 transition ${
                         useStyleRef ? "opacity-100" : "opacity-50"
                       }`}
                     >
@@ -1906,7 +3925,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         {loadedPresetRefItems.slice(0, 2).map((item, idx) => (
                           <span
                             key={item.url}
-                            className="rounded-md bg-white/90 dark:bg-slate-900/90 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 dark:text-slate-100"
+                            className="bp-badge rounded-md bg-white/90 dark:bg-slate-900/90 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 dark:text-slate-100"
                           >
                             图{idx + 2} · {item.label}
                           </span>
@@ -1921,7 +3940,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => styleRefInputRef.current?.click()}
-                    className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 p-4 text-center hover:border-coral transition cursor-pointer"
+                    className="bp-dashed-box flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 p-4 text-center hover:border-coral transition cursor-pointer"
                   >
                     <ImageSquareIcon className="h-7 w-7 text-slate-400 mb-1.5" weight="duotone" />
                     <span className="text-xs font-black text-slate-700 dark:text-slate-200">
@@ -1939,34 +3958,126 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   </button>
                 )}
 
+                {/* Quick Sub-Style Reference Filmstrip under Preview (when using preset subclasses) */}
+                {!customStyleRefSrc &&
+                  mode === "preset" &&
+                  activePresetObj.subStyles &&
+                  activePresetObj.subStyles.length > 1 && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                        <span className="font-bold">
+                          同类参考样板快切（{activePresetObj.subStyles.length} 款）
+                        </span>
+                        <span className="font-semibold">
+                          {isSubStyleMulti ? "可多选叠加" : "点击即刻切换图2"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        {activePresetObj.subStyles.map((sub) => {
+                          const subActive = activeSubStyles.some((s) => s.id === sub.id);
+                          const hasThumb = loadedRefMap[sub.sampleImageUrl] === true;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => handleSelectSubStyle(sub.id)}
+                              className={`group shrink-0 flex items-center gap-1.5 rounded-lg border px-1.5 py-1 transition cursor-pointer ${
+                                subActive
+                                  ? "bp-subcard-active border-coral bg-coral/10 text-coral ring-1 ring-coral/30"
+                                  : "bp-subcard border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-400"
+                              }`}
+                            >
+                              {hasThumb && (
+                                <img
+                                  src={toStyleThumbUrl(sub.sampleImageUrl)}
+                                  alt={`${sub.name} 局部漆面切片`}
+                                  className="bp-media-thumb h-6 w-6 rounded object-cover border border-slate-200/70 bg-white shrink-0"
+                                />
+                              )}
+                              <span className="text-[10px] font-extrabold whitespace-nowrap">
+                                {isSubStyleMulti && subActive ? `✓ ${sub.name}` : sub.name}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useStyleRef}
-                      onChange={(e) => setUseStyleRef(e.target.checked)}
-                      className="h-3.5 w-3.5 accent-coral rounded cursor-pointer"
-                    />
-                    <span>多图参考学习笔触</span>
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    {customStyleRefSrc && (
-                      <button
-                        type="button"
-                        onClick={() => setCustomStyleRefSrc(null)}
-                        className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:border-rose-400 cursor-pointer"
-                      >
-                        <ArrowCounterClockwiseIcon className="h-3 w-3" weight="bold" />
-                        <span>清自定义</span>
-                      </button>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={useStyleRef}
+                        onChange={(e) => setUseStyleRef(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-coral rounded cursor-pointer"
+                      />
+                      <span>多图参考学习笔触</span>
+                    </label>
+                    <label
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-400 cursor-pointer"
+                      title="上传自定义参考图时自动用本地 AI 将杂乱背景替换为纯净白底 (#FFFFFF)，零点数消耗"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={autoWhiteBgOnUpload}
+                        onChange={(e) => setAutoWhiteBgOnUpload(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-coral rounded cursor-pointer"
+                      />
+                      <span>上传自动换白底</span>
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {customStyleRefRawSrc && (
+                      <>
+                        {customStyleRefWhiteBgSrc ? (
+                          <button
+                            type="button"
+                            disabled={removingRefBg}
+                            onClick={() => setCustomStyleRefUseWhiteBg((prev) => !prev)}
+                            className={`bp-pill inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-extrabold transition cursor-pointer ${
+                              customStyleRefUseWhiteBg
+                                ? "border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
+                                : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-coral"
+                            }`}
+                          >
+                            <MagicWandIcon className="h-3 w-3" weight="bold" />
+                            <span>{customStyleRefUseWhiteBg ? "切回原图" : "用纯白底"}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={removingRefBg}
+                            onClick={() => void runWhiteBgRemovalForCustomRef(customStyleRefRawSrc)}
+                            className="bp-pill inline-flex items-center gap-1 rounded-lg border border-coral/50 bg-coral/10 px-2 py-1 text-[10px] font-extrabold text-coral hover:bg-coral/15 disabled:opacity-50 cursor-pointer"
+                          >
+                            {removingRefBg ? (
+                              <CircleNotchIcon className="h-3 w-3 animate-spin" weight="bold" />
+                            ) : (
+                              <MagicWandIcon className="h-3 w-3" weight="bold" />
+                            )}
+                            <span>{removingRefBg ? "换白底中..." : "AI 换纯白底"}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleClearCustomStyleRef}
+                          className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:border-rose-400 cursor-pointer"
+                        >
+                          <ArrowCounterClockwiseIcon className="h-3 w-3" weight="bold" />
+                          <span>清自定义</span>
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
+                      disabled={removingRefBg}
                       onClick={() => styleRefInputRef.current?.click()}
-                      className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[10px] font-extrabold text-slate-800 dark:text-slate-200 hover:border-coral cursor-pointer"
+                      className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[10px] font-extrabold text-slate-800 dark:text-slate-200 hover:border-coral disabled:opacity-50 cursor-pointer"
                     >
                       <UploadSimpleIcon className="h-3 w-3 text-coral" weight="bold" />
-                      <span>{customStyleRefSrc ? "换参考图" : "传参考图"}</span>
+                      <span>{customStyleRefRawSrc ? "换参考图" : "传参考图"}</span>
                     </button>
                   </div>
                 </div>
@@ -1974,10 +4085,14 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
             )}
 
             {/* Active Process Pill Summary */}
-            <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-2.5 py-2 text-[10px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              <span className="font-black text-slate-800 dark:text-slate-200">当前工序：</span>
+            <div className="bp-subcard rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-2.5 py-2 text-[10px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              <span className="font-black text-slate-800 dark:text-slate-200">
+                {mode === "poster" ? "当前海报设置：" : "当前工序："}
+              </span>
               <span>
-                {mode === "preset"
+                {mode === "poster"
+                  ? processSummaryText
+                  : mode === "preset"
                   ? isPrimerPreset
                     ? `${activePresetObj.name}(${
                         PRIMER_TONE_OPTIONS.find((t) => t.id === primerToneId)?.name || "标准中灰"
@@ -1989,12 +4104,14 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                       "（推荐）",
                       ""
                     )}
-                {" · "}
-                {STUDIO_BG_OPTIONS.find((b) => b.id === bgId)?.name}
-                {" · "}
-                {LIGHTING_POS_OPTIONS.find((l) => l.id === lightingId)?.name}
-                {activeStyleRefLabels.length > 0
-                  ? ` · 已挂${activeStyleRefLabels.length}张参考图`
+                {mode !== "poster"
+                  ? ` · ${STUDIO_BG_OPTIONS.find((b) => b.id === bgId)?.name} · ${
+                      LIGHTING_POS_OPTIONS.find((l) => l.id === lightingId)?.name
+                    }${
+                      activeStyleRefLabels.length > 0
+                        ? ` · 已挂${activeStyleRefLabels.length}张参考图`
+                        : ""
+                    }`
                   : ""}
               </span>
             </div>
@@ -2003,7 +4120,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
 
         {/* Project Paint Swatch Palette Auto-Injection (hidden in Primer Mode) */}
         {!isPrimerPreset && activePart && activePart.nodes.length > 0 && (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 p-2.5 space-y-2">
+          <div className="bp-subcard rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 p-2.5 space-y-2">
             <label className="flex items-center justify-between gap-2 cursor-pointer">
               <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                 自动融合当前项目油漆色卡 ({activePart.nodes.length} 色 · 仅作配色指令，图内不画悬浮色卡)
@@ -2020,10 +4137,10 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                 {activePart.nodes.slice(0, 6).map((n) => (
                   <span
                     key={n.id}
-                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200"
+                    className="bp-badge inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200"
                   >
                     <span
-                      className="h-2.5 w-2.5 rounded-full border border-black/15"
+                      className="bp-dot h-2.5 w-2.5 rounded-full border border-black/15"
                       style={{ backgroundColor: n.hex }}
                     />
                     <span>
@@ -2060,41 +4177,63 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
             className="bp-input w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
           />
           {showFullPromptPreview && (
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 space-y-1.5 max-h-52 overflow-y-auto">
-              {promptAssembly.blocks.map((block) => (
-                <div
-                  key={block.id}
-                  className={`rounded-lg border px-2 py-1.5 text-[11px] leading-relaxed ${
-                    block.isOverride
-                      ? "border-amber-500/40 bg-amber-500/10 text-slate-800 dark:text-slate-200"
-                      : "border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400"
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="rounded bg-slate-900/10 dark:bg-white/10 px-1.5 py-0.5 text-[9px] font-black text-slate-800 dark:text-slate-100">
-                      {block.label}
-                    </span>
-                    {block.isOverride && (
-                      <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
-                        手动覆盖优先
+            <div className="bp-subcard rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 space-y-1.5 max-h-60 overflow-y-auto">
+              <div className="flex items-center justify-between px-0.5 pb-1 text-[10px] text-slate-500 dark:text-slate-400">
+                <span>三段式结构（正向短词流 + 参考图指令 + 反向避坑）</span>
+                <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                  最终提示词长度：{finalPrompt.length} 字
+                </span>
+              </div>
+              {promptAssembly.blocks.map((block) => {
+                const isNegative = block.section === "negative";
+                return (
+                  <div
+                    key={block.id}
+                    className={`bp-subcard rounded-lg border px-2 py-1.5 text-[11px] leading-relaxed ${
+                      isNegative
+                        ? "border-rose-500/35 bg-rose-500/[0.06] text-slate-700 dark:text-slate-300"
+                        : block.isOverride
+                        ? "border-amber-500/40 bg-amber-500/10 text-slate-800 dark:text-slate-200"
+                        : "border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                      <span
+                        className={`bp-badge rounded px-1.5 py-0.5 text-[9px] font-black ${
+                          isNegative
+                            ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                            : "bg-slate-900/10 dark:bg-white/10 text-slate-800 dark:text-slate-100"
+                        }`}
+                      >
+                        {block.label}
                       </span>
-                    )}
-                    {block.requiresStyleRef && (
-                      <span className="rounded bg-emerald-500/15 px-1 py-0.5 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-300">
-                        随参考图自动联动
-                      </span>
-                    )}
+                      {isNegative && (
+                        <span className="bp-badge rounded bg-rose-500/15 px-1 py-0.5 text-[9px] font-extrabold text-rose-700 dark:text-rose-300">
+                          反向避坑
+                        </span>
+                      )}
+                      {block.isOverride && (
+                        <span className="bp-badge rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
+                          手动覆盖优先
+                        </span>
+                      )}
+                      {block.requiresStyleRef && (
+                        <span className="bp-badge rounded bg-emerald-500/15 px-1 py-0.5 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                          随参考图自动联动
+                        </span>
+                      )}
+                    </div>
+                    <div>{block.text}</div>
                   </div>
-                  <div>{block.text}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
         {/* Error Alert */}
         {errorMsg && (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-bold text-rose-600 dark:text-rose-300">
+          <div className="bp-status-banner flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-bold text-rose-600 dark:text-rose-300">
             <WarningIcon className="h-4 w-4 shrink-0 mt-0.5" weight="fill" />
             <div className="flex-1 space-y-1">
               <div>{errorMsg}</div>
@@ -2111,155 +4250,137 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           </div>
         )}
 
-        {/* Official Engine Model Selector (5.5 vs 5.0 Pro) */}
-        {channel === "official" && (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black tracking-wide text-slate-800 dark:text-slate-200">
-                生图引擎版本
-              </span>
-              <span className="text-[10px] text-slate-400">
-                5.5 极速省点含透明 PNG · 5.0 Pro 重涂经典大模型
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
+        {/* Compact Active Engine Bar + Sticky Output Resolution & Generate Action Footer */}
+        <div className="bp-subcard-lg gk-ai-sticky-dock sticky bottom-3 z-20 lg:mr-[78px] rounded-2xl border border-slate-300/90 dark:border-slate-600/85 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-2.5 space-y-2 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.10),0_12px_30px_-8px_rgba(15,23,42,0.18)]">
+          {channel === "official" && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <LightningIcon className="h-3.5 w-3.5 text-amber-500 shrink-0" weight="fill" />
+                <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 truncate">
+                  {activeModelMeta.label}
+                </span>
+                <span className="bp-badge rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+                  {activeCost1k}/{activeCost2k} 点
+                </span>
+                {!activeModelPricing.supportsTransparent &&
+                  mode !== "poster" &&
+                  bgId === "transparent" && (
+                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                    （透明 PNG 请切换 GPT Image 2.6 或 Seedream 5.5）
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => {
-                  setOfficialModel("seedream-5.5");
-                  savePreferredOfficialModel("seedream-5.5");
+                  setDrawerTab("models");
+                  topToolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 }}
-                className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
-                  officialModel === "seedream-5.5"
-                    ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
-                    : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-slate-300"
-                }`}
+                className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-extrabold text-coral hover:border-coral transition cursor-pointer shrink-0"
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-black text-slate-900 dark:text-white">
-                    Seedream 5.5
-                  </span>
-                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-black text-emerald-600 dark:text-emerald-400">
-                    {pricingMatrix["seedream-5.5"].cost1k}/{pricingMatrix["seedream-5.5"].cost2k} 点
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                  极速省点首选 · 支持透明免抠 PNG
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setOfficialModel("seedream-5.0-pro");
-                  savePreferredOfficialModel("seedream-5.0-pro");
-                }}
-                className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
-                  officialModel === "seedream-5.0-pro"
-                    ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
-                    : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-slate-300"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-black text-slate-900 dark:text-white">
-                    Seedream 5.0 Pro
-                  </span>
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-700 dark:text-amber-300">
-                    {pricingMatrix["seedream-5.0-pro"].cost1k}/{pricingMatrix["seedream-5.0-pro"].cost2k} 点
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                  旗舰经典重涂模型 · 算力消耗翻倍
-                </p>
+                <SparkleIcon className="h-3 w-3 shrink-0" weight="fill" />
+                <span>切换引擎</span>
               </button>
             </div>
-            {officialModel === "seedream-5.0-pro" && bgId === "transparent" && (
-              <p className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                提示：透明免抠 PNG 仅 Seedream 5.5 原生支持，当前 5.0 Pro 将自动按标准棚拍背景出图
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Output Resolution & Credit Tier Switcher */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setRenderQuality("1K");
-              savePreferredQuality("1K");
-            }}
-            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
-              renderQuality === "1K"
-                ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
-                : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-slate-300"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-black text-slate-900 dark:text-white">
-                1080p 标准试色
-              </span>
-              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-black text-emerald-600 dark:text-emerald-400">
-                {channel === "official" ? `${activeCost1k} 点/次` : "省流快出"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-              适合快速试配色与多次迭代
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setRenderQuality("2K");
-              savePreferredQuality("2K");
-            }}
-            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
-              renderQuality === "2K"
-                ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
-                : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-slate-300"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-black text-slate-900 dark:text-white">
-                2K Pro 高清精修
-              </span>
-              <span className="rounded bg-coral/15 px-1.5 py-0.5 font-mono text-[10px] font-black text-coral">
-                {channel === "official" ? `${activeCost2k} 点/次` : "高清推荐"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-              官图级锐利细节 · 适合做封面与取件表底图
-            </p>
-          </button>
-        </div>
-
-        {/* Generate CTA */}
-        <button
-          type="button"
-          disabled={rendering || !primaryBeforeSrc}
-          onClick={handleStartRender}
-          className="gk-btn-primary w-full inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-2xl bg-coral hover:opacity-95 disabled:opacity-50 px-5 text-sm font-black text-white transition active:scale-[0.99] cursor-pointer"
-        >
-          {rendering ? (
-            <>
-              <CircleNotchIcon className="h-5 w-5 animate-spin" weight="bold" />
-              <span>
-                正在生成 {renderQuality === "1K" ? "1080p" : "2K"} 涂装作品... ({elapsedSec}s)
-              </span>
-            </>
-          ) : (
-            <>
-              <SparkleIcon className="h-5 w-5" weight="fill" />
-              <span>{generatedImageUrl ? "重新生成涂装效果图" : "立即生成涂装效果图"}</span>
-              <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-extrabold">
-                {channel === "official"
-                  ? `消耗 ${activeRenderCost} 点`
-                  : "自有 API · 免费"}
-              </span>
-            </>
           )}
-        </button>
+
+          {/* Output Resolution & Generate CTA Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-stretch">
+            <div className="sm:col-span-5 grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setRenderQuality("1K");
+                  savePreferredQuality("1K");
+                }}
+                className={`rounded-xl border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                  renderQuality === "1K"
+                    ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
+                    : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-black text-slate-900 dark:text-white">
+                    1080p
+                  </span>
+                  <span className="bp-badge rounded bg-emerald-500/15 px-1 py-0.5 font-mono text-[9px] font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {channel === "official" ? `${activeCost1k}点` : "快出"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[9px] text-slate-500 dark:text-slate-400 truncate">
+                  快速试配色
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setRenderQuality("2K");
+                  savePreferredQuality("2K");
+                }}
+                className={`rounded-xl border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                  renderQuality === "2K"
+                    ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
+                    : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-black text-slate-900 dark:text-white">
+                    2K Pro
+                  </span>
+                  <span className="bp-badge rounded bg-coral/15 px-1 py-0.5 font-mono text-[9px] font-black text-coral tabular-nums">
+                    {channel === "official" ? `${activeCost2k}点` : "高清"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[9px] text-slate-500 dark:text-slate-400 truncate">
+                  高清官图精修
+                </p>
+              </button>
+            </div>
+
+            {/* Generate CTA */}
+            <button
+              type="button"
+              disabled={rendering || removingRefBg || !primaryBeforeSrc}
+              onClick={handleStartRender}
+              className="sm:col-span-7 gk-btn-primary w-full inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-coral hover:opacity-95 disabled:opacity-50 px-4 text-sm font-black text-white transition active:scale-[0.99] cursor-pointer"
+            >
+              {rendering ? (
+                <>
+                  <CircleNotchIcon className="h-5 w-5 animate-spin" weight="bold" />
+                  <span>
+                    正在生成 {renderQuality === "1K" ? "1080p" : "2K"} 涂装作品... ({elapsedSec}s)
+                  </span>
+                </>
+              ) : removingRefBg ? (
+                <>
+                  <CircleNotchIcon className="h-5 w-5 animate-spin" weight="bold" />
+                  <span>{removeRefBgStatus || "参考图正在本地替换为纯白底..."}</span>
+                </>
+              ) : (
+                <>
+                  <SparkleIcon className="h-5 w-5 shrink-0" weight="fill" />
+                  <span>
+                    {mode === "poster"
+                      ? generatedImageUrl
+                        ? "重新生成模型海报"
+                        : "立即生成特色模型海报"
+                      : generatedImageUrl
+                      ? "重新生成涂装效果图"
+                      : "立即生成涂装效果图"}
+                  </span>
+                  <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-extrabold shrink-0">
+                    {channel === "official"
+                      ? wallet?.unlimited
+                        ? "管理员 · 免扣"
+                        : `消耗 ${activeRenderCost} 点`
+                      : "自有 API · 免费"}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

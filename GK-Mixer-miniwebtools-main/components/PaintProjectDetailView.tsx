@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CatalogPaint,
   ColorData,
@@ -9,6 +9,7 @@ import {
   PaletteCategory,
   PartCanvas,
 } from "../types";
+import OverlayScrollArea from "./OverlayScrollArea";
 import { ExtractMarkerOverlay } from "./ExtractMarkerOverlay";
 import { ProjectAnnotatedCanvas } from "./ProjectAnnotatedCanvas";
 import { SwatchEditorModal } from "./SwatchEditorModal";
@@ -20,6 +21,7 @@ import { PartsChecklistWorkbench } from "./partsChecklist/PartsChecklistWorkbenc
 import {
   AiPaintStudioPanel,
   AiLiveComparisonStage,
+  AiStyleRefDock,
   type AiLiveStageState,
 } from "./aiStudio/AiPaintStudioPanel";
 import PaintBottleHover from "./PaintBottleHover";
@@ -60,6 +62,14 @@ import {
   CheckIcon,
   CheckCircle as CheckCircleIcon,
   PaintBrush as PaintBrushIcon,
+  PushPin as PushPinIcon,
+  SidebarSimple as SidebarSimpleIcon,
+  ArrowsLeftRight as ArrowsLeftRightIcon,
+  DotsSixVertical as DotsSixVerticalIcon,
+  Eye as EyeIcon,
+  EyeSlash as EyeSlashIcon,
+  ArrowUp as ArrowUpIcon,
+  ArrowDown as ArrowDownIcon,
   ArrowsOutSimpleIcon,
   ArrowsInSimpleIcon,
   ExportIcon,
@@ -71,6 +81,7 @@ import {
 interface PaintProjectDetailViewProps {
   project: PaintProject;
   categories: PaletteCategory[];
+  onChangeCategories?: React.Dispatch<React.SetStateAction<PaletteCategory[]>>;
   catalogPaints: CatalogPaint[];
   swatchSettings: SwatchSettings;
   onUpdateSwatchSettings: (updater: (prev: SwatchSettings) => SwatchSettings) => void;
@@ -93,6 +104,7 @@ interface PaintProjectDetailViewProps {
 export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
   project,
   categories,
+  onChangeCategories,
   catalogPaints,
   swatchSettings,
   onUpdateSwatchSettings,
@@ -105,10 +117,280 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
   lang,
 }) => {
   const [activePartIndex, setActivePartIndex] = useState<number>(0);
-  const [detailSubTab, setDetailSubTab] = useState<"ai" | "steps" | "checklist" | "paints">("ai");
+
+  // Customizable Detail Sub-Tabs (drag-reorder + hide/show, persisted locally)
+  type DetailSubTabId = "ai" | "steps" | "checklist" | "paints";
+  const DEFAULT_DETAIL_TAB_ORDER: DetailSubTabId[] = ["ai", "steps", "checklist", "paints"];
+  const [detailTabsConfig, setDetailTabsConfig] = useState<{
+    order: DetailSubTabId[];
+    hidden: DetailSubTabId[];
+  }>(() => {
+    const fallback = { order: [...DEFAULT_DETAIL_TAB_ORDER], hidden: [] as DetailSubTabId[] };
+    if (typeof window === "undefined") return fallback;
+    try {
+      const raw = localStorage.getItem("gk_project_detail_tabs_v1");
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw) as { order?: string[]; hidden?: string[] };
+      const valid = new Set<DetailSubTabId>(DEFAULT_DETAIL_TAB_ORDER);
+      const seen = new Set<DetailSubTabId>();
+      const order: DetailSubTabId[] = [];
+      if (Array.isArray(parsed.order)) {
+        for (const id of parsed.order) {
+          if (valid.has(id as DetailSubTabId) && !seen.has(id as DetailSubTabId)) {
+            seen.add(id as DetailSubTabId);
+            order.push(id as DetailSubTabId);
+          }
+        }
+      }
+      for (const id of DEFAULT_DETAIL_TAB_ORDER) {
+        if (!seen.has(id)) order.push(id);
+      }
+      const hiddenSet = new Set<DetailSubTabId>();
+      if (Array.isArray(parsed.hidden)) {
+        for (const id of parsed.hidden) {
+          if (valid.has(id as DetailSubTabId)) hiddenSet.add(id as DetailSubTabId);
+        }
+      }
+      if (hiddenSet.size >= order.length) hiddenSet.delete(order[0]);
+      return { order, hidden: [...hiddenSet] };
+    } catch {
+      return fallback;
+    }
+  });
+  const updateDetailTabsConfig = useCallback(
+    (next: { order: DetailSubTabId[]; hidden: DetailSubTabId[] }) => {
+      setDetailTabsConfig(next);
+      try {
+        localStorage.setItem("gk_project_detail_tabs_v1", JSON.stringify(next));
+      } catch {}
+    },
+    []
+  );
+  const [showDetailTabConfig, setShowDetailTabConfig] = useState<boolean>(false);
+  const [draggingDetailTab, setDraggingDetailTab] = useState<DetailSubTabId | null>(null);
+  const [dragOverDetailTab, setDragOverDetailTab] = useState<DetailSubTabId | null>(null);
+  const detailTabConfigRef = useRef<HTMLDivElement | null>(null);
+
+  const [detailSubTab, setDetailSubTab] = useState<DetailSubTabId>(() => {
+    const hiddenSet = new Set<DetailSubTabId>(detailTabsConfig.hidden);
+    return detailTabsConfig.order.find((t) => !hiddenSet.has(t)) || "ai";
+  });
   const [isChecklistExpanded, setIsChecklistExpanded] = useState<boolean>(false);
+  const [isPreviewCollapsed, setIsPreviewCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("gk_project_preview_collapsed_v1") === "1";
+  });
+  const [projectSidebarWidth, setProjectSidebarWidth] = useState<number>(() => {
+    if (typeof window === "undefined") return 440;
+    const saved = parseInt(localStorage.getItem("gk_project_sidebar_width_v1") || "", 10);
+    return Number.isFinite(saved) && saved >= 300 && saved <= 620 ? saved : 440;
+  });
+  const [isProjectLeftPeeking, setIsProjectLeftPeeking] = useState<boolean>(false);
+  const [isResizingProjectSidebar, setIsResizingProjectSidebar] = useState<boolean>(false);
+  const [projectFloatingTop, setProjectFloatingTop] = useState<number>(152);
+  const [projectDockedTop, setProjectDockedTop] = useState<number>(56);
+  const [isProjectSidebarTopFilled, setIsProjectSidebarTopFilled] = useState<boolean>(false);
+  const projectSidebarRef = useRef<HTMLDivElement | null>(null);
+  const projectTopBarRef = useRef<HTMLDivElement | null>(null);
+  const subTabBarRef = useRef<HTMLDivElement | null>(null);
+  const projectPeekCloseTimerRef = useRef<number | null>(null);
+  const projectTopFilledRef = useRef<boolean>(false);
+
+  const [stageBackdrop, setStageBackdrop] = useState<"light" | "neutral" | "dark">(() => {
+    if (typeof window === "undefined") return "light";
+    const saved = localStorage.getItem("gk_project_stage_backdrop_v1");
+    return saved === "neutral" || saved === "dark" ? saved : "light";
+  });
+  const handleChangeStageBackdrop = (next: "light" | "neutral" | "dark") => {
+    setStageBackdrop(next);
+    try {
+      localStorage.setItem("gk_project_stage_backdrop_v1", next);
+    } catch {}
+  };
+
+  const cancelProjectPeekClose = useCallback(() => {
+    if (projectPeekCloseTimerRef.current !== null) {
+      window.clearTimeout(projectPeekCloseTimerRef.current);
+      projectPeekCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const syncProjectFloatingTop = useCallback(() => {
+    const headerEl =
+      typeof document !== "undefined"
+        ? document.querySelector<HTMLElement>(".gk-app-header")
+        : null;
+    const headerBottom =
+      headerEl && headerEl.getBoundingClientRect().height > 0
+        ? Math.max(0, Math.round(headerEl.getBoundingClientRect().bottom))
+        : 0;
+    const filledTop = headerBottom > 0 ? headerBottom + 8 : 10;
+    const restTop = headerBottom > 0 ? headerBottom + 16 : 56;
+
+    // Measure the Project Top Action Bar directly above the 2-column split (fallback to subTabBar)
+    const anchorEl = projectTopBarRef.current || subTabBarRef.current;
+    let nextFloatingTop = filledTop;
+    let nextTopFilled = projectTopFilledRef.current;
+
+    if (anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      if (rect.height > 0) {
+        if (rect.bottom > filledTop) {
+          nextFloatingTop = Math.round(rect.bottom + 8);
+        }
+        // Hysteresis prevents flicker near the trigger boundary:
+        // as soon as the top project bar scrolls out of view, smoothly glide the left sidebar up to fill the top.
+        if (!projectTopFilledRef.current && rect.bottom <= filledTop + 14) {
+          nextTopFilled = true;
+        } else if (projectTopFilledRef.current && rect.bottom > filledTop + 34) {
+          nextTopFilled = false;
+        }
+      }
+    } else {
+      const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
+      nextTopFilled = scrollY > 40;
+    }
+
+    projectTopFilledRef.current = nextTopFilled;
+    const nextDockedTop = nextTopFilled ? filledTop : restTop;
+
+    setProjectFloatingTop((prev) => (prev === nextFloatingTop ? prev : nextFloatingTop));
+    setProjectDockedTop((prev) => (prev === nextDockedTop ? prev : nextDockedTop));
+    setIsProjectSidebarTopFilled((prev) => (prev === nextTopFilled ? prev : nextTopFilled));
+  }, []);
+
+  const openProjectLeftPeek = useCallback(() => {
+    cancelProjectPeekClose();
+    syncProjectFloatingTop();
+    setIsProjectLeftPeeking(true);
+  }, [cancelProjectPeekClose, syncProjectFloatingTop]);
+
+  const scheduleProjectLeftPeekClose = useCallback(() => {
+    cancelProjectPeekClose();
+    if (isResizingProjectSidebar) return;
+    const activeEl = document.activeElement;
+    if (
+      activeEl &&
+      projectSidebarRef.current &&
+      projectSidebarRef.current.contains(activeEl) &&
+      (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA")
+    ) {
+      return;
+    }
+    projectPeekCloseTimerRef.current = window.setTimeout(() => {
+      setIsProjectLeftPeeking(false);
+      projectPeekCloseTimerRef.current = null;
+    }, 220);
+  }, [cancelProjectPeekClose, isResizingProjectSidebar]);
+
+  const togglePreviewCollapsed = useCallback(() => {
+    cancelProjectPeekClose();
+    setIsPreviewCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("gk_project_preview_collapsed_v1", next ? "1" : "0");
+      } catch {}
+      setIsProjectLeftPeeking(false);
+      return next;
+    });
+  }, [cancelProjectPeekClose]);
+
+  const startProjectSidebarResize = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelProjectPeekClose();
+      const startX = e.clientX;
+      const startW = projectSidebarWidth;
+      setIsResizingProjectSidebar(true);
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+
+      let latestW = startW;
+      const onMove = (ev: PointerEvent) => {
+        const nextW = Math.max(300, Math.min(620, Math.round(startW + (ev.clientX - startX))));
+        latestW = nextW;
+        setProjectSidebarWidth(nextW);
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        setIsResizingProjectSidebar(false);
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        try {
+          localStorage.setItem("gk_project_sidebar_width_v1", String(latestW));
+        } catch {}
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    },
+    [cancelProjectPeekClose, projectSidebarWidth]
+  );
+
+  useEffect(() => {
+    if (!showDetailTabConfig) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (detailTabConfigRef.current && !detailTabConfigRef.current.contains(e.target as Node)) {
+        setShowDetailTabConfig(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowDetailTabConfig(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showDetailTabConfig]);
+
+  useEffect(() => {
+    if (detailSubTab === "checklist") return;
+    let rafId = 0;
+    const scheduleSync = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncProjectFloatingTop();
+      });
+    };
+    scheduleSync();
+    const onScroll = (ev: Event) => {
+      const target = ev.target as Node | null;
+      if (target && projectSidebarRef.current && projectSidebarRef.current.contains(target)) return;
+      scheduleSync();
+    };
+    window.addEventListener("resize", scheduleSync, { passive: true });
+    document.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", scheduleSync);
+      document.removeEventListener("scroll", onScroll, true);
+    };
+  }, [isPreviewCollapsed, detailSubTab, syncProjectFloatingTop]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (detailSubTab === "checklist") return;
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === "\\") {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        togglePreviewCollapsed();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detailSubTab, togglePreviewCollapsed]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [showCategoryMenu, setShowCategoryMenu] = useState<boolean>(false);
+  const [newCategoryDraft, setNewCategoryDraft] = useState<string>("");
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [editingCategoryName, setEditingCategoryName] = useState<string>("");
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
   const [showExportFabMenu, setShowExportFabMenu] = useState<boolean>(false);
   const [isSwatchEditorOpen, setIsSwatchEditorOpen] = useState<boolean>(false);
@@ -261,11 +543,52 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
 
   const handleChangeCategory = (catId: string | null) => {
     setShowCategoryMenu(false);
-    onUpdateProject({
-      ...project,
+    setEditingCategoryId(null);
+    onUpdateProject((prev) => ({
+      ...prev,
       categoryId: catId,
       updatedAt: Date.now(),
-    });
+    }));
+  };
+
+  const handleQuickAddCategory = () => {
+    const clean = newCategoryDraft.trim();
+    if (!clean || !onChangeCategories) return;
+    const created: PaletteCategory = {
+      id: `cat-${Date.now().toString(36)}`,
+      name: clean,
+      createdAt: Date.now(),
+    };
+    onChangeCategories((prev) => [...prev, created]);
+    setNewCategoryDraft("");
+    onUpdateProject((prev) => ({
+      ...prev,
+      categoryId: created.id,
+      updatedAt: Date.now(),
+    }));
+    setToastMessage(`已新建分类「${clean}」并归入当前工程`);
+    setTimeout(() => setToastMessage(null), 2400);
+  };
+
+  const handleQuickRenameCategory = (catId: string) => {
+    const clean = editingCategoryName.trim();
+    setEditingCategoryId(null);
+    if (!clean || !onChangeCategories) return;
+    onChangeCategories((prev) =>
+      prev.map((c) => (c.id === catId ? { ...c, name: clean } : c))
+    );
+  };
+
+  const handleQuickDeleteCategory = (catId: string) => {
+    if (!onChangeCategories) return;
+    onChangeCategories((prev) => prev.filter((c) => c.id !== catId));
+    if (project.categoryId === catId) {
+      onUpdateProject((prev) => ({
+        ...prev,
+        categoryId: null,
+        updatedAt: Date.now(),
+      }));
+    }
   };
 
   const handleSaveTitle = () => {
@@ -289,29 +612,45 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
     }
   };
 
-  const handleAddNewPartImage = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") return;
-      const now = Date.now();
+  const handlePersistUploadedBaseImage = async (
+    imageDataUrl: string,
+    fileName?: string
+  ) => {
+    const now = Date.now();
+    const thumb = (await createCoverThumbnail(imageDataUrl)) || imageDataUrl;
+    const cleanName = (fileName || "").replace(/\.[^.]+$/, "").trim();
+    let createdIdx = 0;
+    onUpdateProject((prev) => {
+      const nextPartName = cleanName || `零件 ${prev.parts.length + 1}`;
       const newPart: PartCanvas = {
         id: `part-${now}`,
-        partName: `零件 ${project.parts.length + 1}`,
-        sourceImageDataUrl: reader.result,
+        partName: nextPartName,
+        sourceImageDataUrl: imageDataUrl,
         nodes: [],
         steps: inferStepsFromNodes([]),
         createdAt: now,
       };
-      const nextParts = [...project.parts, newPart];
-      onUpdateProject({
-        ...project,
-        coverImageDataUrl: project.coverImageDataUrl || reader.result,
+      const nextParts = [...prev.parts, newPart];
+      createdIdx = nextParts.length - 1;
+      return {
+        ...prev,
+        coverImageDataUrl: prev.coverImageDataUrl || thumb,
         updatedAt: now,
         parts: nextParts,
-      });
-      setActivePartIndex(nextParts.length - 1);
+      };
+    });
+    setActivePartIndex(createdIdx);
+    setToastMessage("已将上传图片保存为工程零件底图（退出后也会持久保留）");
+    setTimeout(() => setToastMessage(null), 2600);
+  };
+
+  const handleAddNewPartImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      if (typeof reader.result !== "string") return;
+      await handlePersistUploadedBaseImage(reader.result, file.name);
     };
     reader.readAsDataURL(file);
     e.target.value = "";
@@ -414,24 +753,29 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       steps: activePart?.steps ? [...activePart.steps] : inferStepsFromNodes(clonedNodes),
       createdAt: now,
     };
-    const nextIndex = project.parts.length;
-    onUpdateProject((prev) => ({
-      ...prev,
-      coverImageDataUrl: thumb,
-      customCoverImageDataUrl: imageDataUrl,
-      partsChecklist: prev.partsChecklist
-        ? {
-            ...prev.partsChecklist,
-            coverImageDataUrl: imageDataUrl,
-            updatedAt: now,
-          }
-        : prev.partsChecklist,
-      parts: [...prev.parts, newPart],
-      updatedAt: now,
-    }));
+    let nextIndex = project.parts.length;
+    onUpdateProject((prev) => {
+      nextIndex = prev.parts.length;
+      return {
+        ...prev,
+        coverImageDataUrl: thumb,
+        customCoverImageDataUrl: imageDataUrl,
+        partsChecklist: prev.partsChecklist
+          ? {
+              ...prev.partsChecklist,
+              coverImageDataUrl: imageDataUrl,
+              updatedAt: now,
+            }
+          : prev.partsChecklist,
+        parts: [...prev.parts, newPart],
+        updatedAt: now,
+      };
+    });
     setActivePartIndex(nextIndex);
-    setToastMessage(`已新增零件页「${newPart.partName}」并同步封面与取件表头图`);
-    setTimeout(() => setToastMessage(null), 2800);
+    setToastMessage(
+      `已添加为新零件「${newPart.partName}」并同步封面，可直接进入色卡排版或导出方案名片`
+    );
+    setTimeout(() => setToastMessage(null), 3200);
   };
 
   const handleRestoreBeforeAiImage = async () => {
@@ -476,6 +820,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
         ny: c.sampleY ?? 0.5,
         hex: c.hex,
         paint: c.assignedPaint,
+        formulaAdditives: c.formulaAdditives,
         labelNx: c.labelNx,
         labelNy: c.labelNy,
         labelScale: c.labelScale,
@@ -486,10 +831,20 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
     img.src = activePartImageSrc;
   };
 
+  const isProjectArcAutoHide = detailSubTab !== "checklist" && isPreviewCollapsed;
+  const isProjectArcPeekOpen =
+    isProjectArcAutoHide && (isProjectLeftPeeking || isResizingProjectSidebar || isEditingPartName);
+
   const partStageCard =
     activePart || (detailSubTab === "ai" && aiLiveStage) ? (
       <div
-        className="bp-canvas-stage min-w-0 rounded-3xl border border-slate-200/85 dark:border-slate-800 bg-slate-950 p-3 sm:p-4 shadow-lg space-y-3"
+        className={`gk-panel-card bp-subcard-lg min-w-0 flex flex-col overflow-hidden rounded-3xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm ${
+          detailSubTab === "checklist"
+            ? ""
+            : isProjectArcAutoHide
+            ? "lg:h-full lg:max-h-full"
+            : ""
+        }`}
         onTouchStart={(e) => {
           touchStartXRef.current = e.touches[0]?.clientX ?? null;
         }}
@@ -507,10 +862,10 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           }
         }}
       >
-        {/* Part Switcher Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        {/* Fixed Top Header Strip inside all 4 borders */}
+        <div className="shrink-0 px-3 sm:px-4 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="bp-badge rounded-full bg-coral/20 border border-coral/40 px-2.5 py-0.5 font-mono text-[11px] font-black text-coral whitespace-nowrap shrink-0 tabular-nums">
+            <span className="bp-badge rounded-full bg-coral/15 border border-coral/35 px-2.5 py-0.5 font-mono text-[11px] font-black text-coral whitespace-nowrap shrink-0 tabular-nums">
               {activePart
                 ? `零件 ${safePartIdx + 1}/${project.parts.length}`
                 : "AI 润色画布"}
@@ -530,21 +885,57 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditingPartName(true)}
-                  className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-white hover:text-coral transition cursor-pointer min-w-0"
+                  className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white hover:text-coral transition cursor-pointer min-w-0"
                 >
                   <span className="truncate">{activePart.partName}</span>
                   <PencilSimpleIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 </button>
               )
             ) : (
-              <span className="truncate text-xs sm:text-sm font-extrabold text-white">
+              <span className="truncate text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
                 {project.title}
               </span>
             )}
           </div>
 
-          {/* Part Paging Controls */}
+          {/* Part Paging + Studio Backdrop Switcher Controls */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 pr-0.5">
+            {/* 3-Mode Neutral Studio Backdrop Picker (Light Studio / 18% Mid-Grey / Dark Studio) */}
+            <div
+              className="bp-stage-backdrop-picker inline-flex h-7 items-center gap-1.5 rounded-full border border-slate-200/90 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 px-2 shrink-0"
+              title="切换预览画布背景（浅灰棚 / 18%中性灰 / 暗棚）"
+            >
+              {(
+                [
+                  { id: "light", label: "浅灰棚", swatch: "#EEF1F5", border: "#CBD5E1" },
+                  { id: "neutral", label: "18%中性灰", swatch: "#808080", border: "#64748B" },
+                  { id: "dark", label: "暗棚", swatch: "#141923", border: "#334155" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleChangeStageBackdrop(opt.id)}
+                  className={`bp-dot h-3.5 w-3.5 rounded-full transition cursor-pointer shrink-0 ${
+                    stageBackdrop === opt.id
+                      ? "opacity-100"
+                      : "opacity-75 hover:opacity-100"
+                  }`}
+                  style={{
+                    backgroundColor: opt.swatch,
+                    border: `1px solid ${opt.border}`,
+                    outline:
+                      stageBackdrop === opt.id
+                        ? "2px solid var(--accent-color, #FF5D47)"
+                        : undefined,
+                    outlineOffset: stageBackdrop === opt.id ? "1px" : undefined,
+                  }}
+                  title={`画布背景：${opt.label}`}
+                  aria-label={`画布背景：${opt.label}`}
+                />
+              ))}
+            </div>
+
             {project.parts.map((partItem, pIdx) => (
               <button
                 key={partItem.id}
@@ -552,8 +943,8 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                 onClick={() => setActivePartIndex(pIdx)}
                 className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                   pIdx === safePartIdx
-                    ? "bp-pill-active bg-white text-slate-950 shadow-xs"
-                    : "bp-pill bg-white/10 text-slate-300 hover:bg-white/20"
+                    ? "bp-pill-active bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-xs"
+                    : "bp-pill bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 #{pIdx + 1} {partItem.partName.slice(0, 8)}
@@ -562,16 +953,66 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => addPartFileRef.current?.click()}
-              className="bp-pill inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white hover:bg-coral transition cursor-pointer shrink-0"
+              className="bp-pill inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral hover:text-coral transition cursor-pointer shrink-0"
               title="添加新零件图"
             >
               <PlusIcon className="h-3.5 w-3.5" weight="bold" />
             </button>
+            {detailSubTab !== "checklist" && (
+              <button
+                type="button"
+                onClick={togglePreviewCollapsed}
+                className={`hidden lg:inline-flex h-7 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  isPreviewCollapsed
+                    ? "bp-pill-active border-accent bg-accent text-white"
+                    : "bp-pill border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral hover:text-coral"
+                }`}
+                title={
+                  isPreviewCollapsed
+                    ? "固定左侧参考图到工作区（快捷键 ⌘\\）"
+                    : "切换为 Arc 自动隐藏侧边栏：鼠标移至左边缘自动滑出（快捷键 ⌘\\）"
+                }
+              >
+                {isPreviewCollapsed ? (
+                  <>
+                    <PushPinIcon className="h-3.5 w-3.5 shrink-0" weight="fill" />
+                    <span>固定侧边栏</span>
+                  </>
+                ) : (
+                  <>
+                    <SidebarSimpleIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
+                    <span>自动隐藏</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* 1:1 Export Aspect Ratio Annotated Preview Stage (or AI Un-occluded Split Stage) */}
-        <div className="bp-canvas-stage relative flex items-center justify-center min-h-[280px] sm:min-h-[360px] lg:min-h-[380px] lg:max-h-[calc(100dvh-220px)] rounded-2xl bg-slate-900/90 overflow-hidden p-2">
+        {/* Scrollable Stage Body inside card borders */}
+        <OverlayScrollArea className={`${isProjectArcAutoHide ? "lg:flex-1" : "flex-initial"} min-h-0`}>
+        <div className="p-3 sm:p-4 pt-3 space-y-3">
+
+        {/* 1:1 Export Aspect Ratio Annotated Preview Stage (Neutral Studio Backdrop — 3-mode switchable) */}
+        <div
+          data-stage-backdrop={stageBackdrop}
+          className={`bp-canvas-stage relative flex items-center justify-center min-h-[280px] sm:min-h-[360px] lg:min-h-[380px] lg:max-h-[calc(100dvh-230px)] rounded-2xl overflow-hidden p-2.5 border transition-colors ${
+            stageBackdrop === "dark"
+              ? "bg-[#121620] border-slate-800"
+              : stageBackdrop === "neutral"
+              ? "bg-[#808080] border-slate-500/40"
+              : "bg-[#F1F3F6] dark:bg-[#1A1F2B] border-slate-200/90 dark:border-slate-700/80"
+          }`}
+          style={
+            stageBackdrop === "light"
+              ? {
+                  backgroundImage:
+                    "radial-gradient(rgba(100, 116, 139, 0.16) 1px, transparent 1px)",
+                  backgroundSize: "16px 16px",
+                }
+              : undefined
+          }
+        >
           {project.parts.length > 1 && safePartIdx > 0 && (
             <button
               type="button"
@@ -625,12 +1066,17 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5 text-[11px] text-slate-400">
+        {/* Docked Style Reference Strip ("图2 · 风格样板参考") directly inside the Left Sticky Stage when in AI mode */}
+        {detailSubTab === "ai" && aiLiveStage && (
+          <AiStyleRefDock dock={aiLiveStage.refDock} />
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
           <span className="truncate">
             {detailSubTab === "ai"
-              ? aiLiveStage?.resultDataUrl
+              ? aiLiveStage?.generatedImageUrl
                 ? "左右拖动滑块对比原图与 AI 效果图"
-                : "无色卡遮挡纯净预览 · 生成后可在此滑动对比"
+                : "图1 本体 + 图2 参考预览 · 生成后可在此滑动对比"
               : "拖拽画面色卡可自由移动 · 点按色卡查看详情"}
           </span>
           {activePart && (
@@ -646,7 +1092,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                       { projectId: project.id, partId: activePart.id }
                     )
                   }
-                  className="bp-pill gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-coral/15 hover:bg-coral/25 border border-coral/40 px-3 text-xs font-extrabold text-coral transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                  className="bp-pill gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:border-coral border border-slate-200 dark:border-slate-700 px-3 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                   title="返回模拟试色台继续对当前试色项目进行上色与调整"
                 >
                   <PaintBrushIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
@@ -664,62 +1110,317 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             </div>
           )}
         </div>
+        </div>
+        </OverlayScrollArea>
       </div>
     ) : null;
 
+  const detailTabsMeta: Record<
+    DetailSubTabId,
+    { id: DetailSubTabId; label: string; icon: React.ReactNode; badge?: React.ReactNode }
+  > = {
+    ai: {
+      id: "ai",
+      label: "AI 润色",
+      icon: <SparkleIcon className="h-4 w-4 shrink-0" weight="fill" />,
+      badge: (
+        <>
+          {aiLiveStage?.rendering && detailSubTab !== "ai" && (
+            <span className="ml-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-black text-amber-600 dark:text-amber-300 animate-pulse">
+              生成中 {aiLiveStage.elapsedSec}s
+            </span>
+          )}
+          {!aiLiveStage?.rendering && aiLiveStage?.generatedImageUrl && detailSubTab !== "ai" && (
+            <span
+              className="ml-0.5 h-2 w-2 rounded-full bg-emerald-500 shrink-0"
+              title="AI 涂装效果图已就绪"
+            />
+          )}
+        </>
+      ),
+    },
+    steps: {
+      id: "steps",
+      label: `涂装工序 (${activePart?.steps.length || 0})`,
+      icon: <ListChecksIcon className="h-4 w-4 shrink-0" weight="bold" />,
+    },
+    checklist: {
+      id: "checklist",
+      label: `取件表 (${checklistStats.partsCount}/${checklistStats.regionsCount})`,
+      icon: <PuzzlePieceIcon className="h-4 w-4 shrink-0" weight="bold" />,
+    },
+    paints: {
+      id: "paints",
+      label: `油漆详情 (${activePart?.nodes.length || 0})`,
+      icon: <PaletteIcon className="h-4 w-4 shrink-0" weight="bold" />,
+    },
+  };
+
+  const detailHiddenSet = new Set<DetailSubTabId>(detailTabsConfig.hidden);
+  const visibleDetailTabs = detailTabsConfig.order.filter((id) => !detailHiddenSet.has(id));
+  const hiddenDetailTabs = detailTabsConfig.order.filter((id) => detailHiddenSet.has(id));
+  const isDetailTabsCustomized =
+    detailTabsConfig.hidden.length > 0 ||
+    detailTabsConfig.order.some((id, idx) => id !== DEFAULT_DETAIL_TAB_ORDER[idx]);
+
+  const moveDetailTab = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= detailTabsConfig.order.length) return;
+    const nextOrder = [...detailTabsConfig.order];
+    const [moved] = nextOrder.splice(fromIdx, 1);
+    nextOrder.splice(toIdx, 0, moved);
+    updateDetailTabsConfig({ ...detailTabsConfig, order: nextOrder });
+  };
+
+  const toggleDetailTabHidden = (id: DetailSubTabId) => {
+    const isCurrentlyHidden = detailHiddenSet.has(id);
+    if (!isCurrentlyHidden && visibleDetailTabs.length <= 1) return;
+    const nextHidden = isCurrentlyHidden
+      ? detailTabsConfig.hidden.filter((h) => h !== id)
+      : [...detailTabsConfig.hidden, id];
+    updateDetailTabsConfig({ ...detailTabsConfig, hidden: nextHidden });
+    if (!isCurrentlyHidden && detailSubTab === id) {
+      const nextHiddenSet = new Set<DetailSubTabId>(nextHidden);
+      const firstVisible = detailTabsConfig.order.find((t) => !nextHiddenSet.has(t));
+      if (firstVisible) setDetailSubTab(firstVisible);
+    }
+  };
+
   const subTabBar = (
-    <div className="flex justify-center lg:justify-start">
-      <div className="bp-segmented inline-flex rounded-full border border-white/50 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-1 shadow-md max-w-full overflow-x-auto no-scrollbar">
-        <button
-          type="button"
-          onClick={() => setDetailSubTab("ai")}
-          className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-            detailSubTab === "ai"
-              ? "bp-segmented-item-active bg-coral text-white shadow-sm"
-              : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-          }`}
-        >
-          <SparkleIcon className="h-4 w-4 shrink-0" weight="fill" />
-          <span>AI 润色</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setDetailSubTab("steps")}
-          className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-            detailSubTab === "steps"
-              ? "bp-segmented-item-active bg-coral text-white shadow-sm"
-              : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-          }`}
-        >
-          <ListChecksIcon className="h-4 w-4 shrink-0" weight="bold" />
-          <span>涂装工序 ({activePart?.steps.length || 0})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setDetailSubTab("checklist")}
-          className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-            detailSubTab === "checklist"
-              ? "bp-segmented-item-active bg-coral text-white shadow-sm"
-              : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-          }`}
-        >
-          <PuzzlePieceIcon className="h-4 w-4 shrink-0" weight="bold" />
-          <span>
-            取件表 ({checklistStats.partsCount}/{checklistStats.regionsCount})
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setDetailSubTab("paints")}
-          className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-            detailSubTab === "paints"
-              ? "bp-segmented-item-active bg-coral text-white shadow-sm"
-              : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-          }`}
-        >
-          <PaletteIcon className="h-4 w-4 shrink-0" weight="bold" />
-          <span>油漆详情 ({activePart?.nodes.length || 0})</span>
-        </button>
+    <div ref={subTabBarRef} className="flex flex-wrap items-center justify-center lg:justify-between gap-2 relative z-30">
+      <div className="flex items-center gap-2 max-w-full">
+        <div className="bp-segmented inline-flex rounded-full border border-white/50 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-1 shadow-md max-w-full overflow-x-auto no-scrollbar">
+          {visibleDetailTabs.map((tabId) => {
+            const meta = detailTabsMeta[tabId];
+            const isActive = detailSubTab === tabId;
+            const isDragging = draggingDetailTab === tabId;
+            const isDropOver = dragOverDetailTab === tabId && draggingDetailTab !== tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                draggable
+                onDragStart={(e) => {
+                  setDraggingDetailTab(tabId);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", tabId);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dragOverDetailTab !== tabId) setDragOverDetailTab(tabId);
+                }}
+                onDragLeave={() => {
+                  if (dragOverDetailTab === tabId) setDragOverDetailTab(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (draggingDetailTab && draggingDetailTab !== tabId) {
+                    const fromIdx = detailTabsConfig.order.indexOf(draggingDetailTab);
+                    const toIdx = detailTabsConfig.order.indexOf(tabId);
+                    if (fromIdx !== -1 && toIdx !== -1) moveDetailTab(fromIdx, toIdx);
+                  }
+                  setDraggingDetailTab(null);
+                  setDragOverDetailTab(null);
+                }}
+                onDragEnd={() => {
+                  setDraggingDetailTab(null);
+                  setDragOverDetailTab(null);
+                }}
+                onClick={() => setDetailSubTab(tabId)}
+                className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                  isActive
+                    ? "bp-segmented-item-active bg-coral text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                } ${isDragging ? "opacity-45" : ""} ${
+                  isDropOver ? "ring-2 ring-accent ring-inset" : ""
+                }`}
+                title={`${meta.label}（可左右拖拽调整顺序）`}
+              >
+                {meta.icon}
+                <span>{meta.label}</span>
+                {meta.badge}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Detail Sub-Tabs Order & Hide/Show Popover Button */}
+        <div ref={detailTabConfigRef} className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowDetailTabConfig((v) => !v)}
+            className={`bp-btn h-8 px-2.5 flex items-center justify-center gap-1 rounded-full border text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              showDetailTabConfig
+                ? "bp-pill-active border-accent bg-accent text-white"
+                : "border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 hover:border-accent hover:text-accent shadow-2xs"
+            }`}
+            title="自定义工程详情标签顺序与显示/隐藏（保存在本地浏览器）"
+            aria-label="Customize detail tabs"
+          >
+            <ArrowsLeftRightIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+            {hiddenDetailTabs.length > 0 && (
+              <span className="font-mono text-[10px] font-black leading-none tabular-nums">
+                +{hiddenDetailTabs.length}
+              </span>
+            )}
+          </button>
+
+          {showDetailTabConfig && (
+            <div className="bp-subcard-lg absolute right-0 top-full mt-2 z-50 w-68 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 shadow-2xl space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="min-w-0">
+                  <div className="text-xs font-black text-slate-800 dark:text-slate-100">
+                    自定义详情标签栏
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    拖拽排序 · 隐藏不常用页签
+                  </div>
+                </div>
+                {isDetailTabsCustomized && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateDetailTabsConfig({ order: [...DEFAULT_DETAIL_TAB_ORDER], hidden: [] })
+                    }
+                    className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:border-accent hover:text-accent cursor-pointer shrink-0"
+                  >
+                    <ArrowCounterClockwiseIcon className="w-3 h-3" weight="bold" />
+                    <span>恢复默认</span>
+                  </button>
+                )}
+              </div>
+
+              {hiddenDetailTabs.length > 0 && (
+                <div className="space-y-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <div className="text-[10px] font-bold text-slate-400">
+                    已隐藏标签（点击可临时直达）：
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {hiddenDetailTabs.map((id) => {
+                      const meta = detailTabsMeta[id];
+                      return (
+                        <button
+                          key={`dt-jump-${id}`}
+                          type="button"
+                          onClick={() => {
+                            setDetailSubTab(id);
+                            setShowDetailTabConfig(false);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            detailSubTab === id
+                              ? "bp-pill-active border-accent bg-accent text-white"
+                              : "bp-pill border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-accent"
+                          }`}
+                        >
+                          {meta.icon}
+                          <span>{meta.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                {detailTabsConfig.order.map((id, idx) => {
+                  const meta = detailTabsMeta[id];
+                  const isHidden = detailHiddenSet.has(id);
+                  const isLastVisible = !isHidden && visibleDetailTabs.length <= 1;
+                  return (
+                    <div
+                      key={`dt-cfg-${id}`}
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggingDetailTab(id);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", id);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        if (dragOverDetailTab !== id) setDragOverDetailTab(id);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (draggingDetailTab && draggingDetailTab !== id) {
+                          const fromIdx = detailTabsConfig.order.indexOf(draggingDetailTab);
+                          const toIdx = detailTabsConfig.order.indexOf(id);
+                          if (fromIdx !== -1 && toIdx !== -1) moveDetailTab(fromIdx, toIdx);
+                        }
+                        setDraggingDetailTab(null);
+                        setDragOverDetailTab(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingDetailTab(null);
+                        setDragOverDetailTab(null);
+                      }}
+                      className={`bp-subcard flex items-center justify-between gap-1.5 rounded-xl border px-2 py-1.5 select-none ${
+                        isHidden
+                          ? "border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 opacity-65"
+                          : "border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-800/70"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1 cursor-grab active:cursor-grabbing">
+                        <DotsSixVerticalIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="bold" />
+                        <span className="text-slate-600 dark:text-slate-300 shrink-0">{meta.icon}</span>
+                        <span
+                          className={`truncate text-xs font-bold ${
+                            isHidden
+                              ? "line-through text-slate-400"
+                              : "text-slate-800 dark:text-slate-100"
+                          }`}
+                        >
+                          {meta.label}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveDetailTab(idx, idx - 1)}
+                          className="p-1 rounded-md text-slate-500 hover:text-accent disabled:opacity-25 cursor-pointer"
+                          title="前移"
+                        >
+                          <ArrowUpIcon className="w-3 h-3" weight="bold" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === detailTabsConfig.order.length - 1}
+                          onClick={() => moveDetailTab(idx, idx + 1)}
+                          className="p-1 rounded-md text-slate-500 hover:text-accent disabled:opacity-25 cursor-pointer"
+                          title="后移"
+                        >
+                          <ArrowDownIcon className="w-3 h-3" weight="bold" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isLastVisible}
+                          onClick={() => toggleDetailTabHidden(id)}
+                          className={`p-1 rounded-md transition cursor-pointer disabled:opacity-30 ${
+                            isHidden
+                              ? "text-slate-400 hover:text-emerald-600"
+                              : "text-emerald-600 dark:text-emerald-400 hover:text-rose-500"
+                          }`}
+                          title={isLastVisible ? "至少保留 1 个显示标签" : isHidden ? "恢复显示" : "隐藏标签"}
+                        >
+                          {isHidden ? (
+                            <EyeSlashIcon className="w-3.5 h-3.5" weight="bold" />
+                          ) : (
+                            <EyeIcon className="w-3.5 h-3.5" weight="bold" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-1 text-[10px] text-slate-400 leading-snug">
+                配置自动保存至当前浏览器本地；也可直接拖动标签排序。
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -734,8 +1435,13 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
         </div>
       )}
 
-      {/* 1. Top Navigation & Project Action Bar (full width card, z-30 so it never overlaps Desktop Nav Dropdown or Mobile Top-Right Settings Button) */}
-      <div className="bp-subcard-lg relative z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-3.5 py-2.5 shadow-xs">
+      {/* 1. Top Navigation & Project Action Bar (elevates above subTabBar z-30 when menus open so dropdowns are never click-blocked) */}
+      <div
+        ref={projectTopBarRef}
+        className={`bp-subcard-lg relative ${
+          showCategoryMenu || showMoreMenu ? "z-[70]" : "z-40"
+        } flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-3.5 py-2.5 shadow-xs`}
+      >
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
           <button
             type="button"
@@ -804,13 +1510,19 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
               <>
                 <div
                   className="fixed inset-0 z-[90]"
-                  onClick={() => setShowCategoryMenu(false)}
+                  onClick={() => {
+                    setShowCategoryMenu(false);
+                    setEditingCategoryId(null);
+                  }}
                 />
-                <div className="bp-subcard-lg absolute right-0 top-full mt-2 z-[100] min-w-[180px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-2xl space-y-0.5">
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="bp-subcard-lg absolute right-0 top-full mt-2 z-[100] min-w-[228px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 shadow-2xl space-y-1"
+                >
                   <button
                     type="button"
                     onClick={() => handleChangeCategory(null)}
-                    className={`w-full rounded-xl px-2.5 py-1.5 text-left text-xs font-bold transition ${
+                    className={`w-full rounded-xl px-2.5 py-1.5 text-left text-xs font-bold transition cursor-pointer ${
                       !project.categoryId
                         ? "bp-pill-active bg-coral text-white"
                         : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -818,20 +1530,105 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                   >
                     未分类
                   </button>
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => handleChangeCategory(cat.id)}
-                      className={`w-full rounded-xl px-2.5 py-1.5 text-left text-xs font-bold transition ${
-                        project.categoryId === cat.id
-                          ? "bp-pill-active bg-coral text-white"
-                          : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      {cat.name}
-                    </button>
-                  ))}
+                  <div className="max-h-48 overflow-y-auto space-y-0.5 pr-0.5">
+                    {categories.map((cat) => {
+                      const isEditing = editingCategoryId === cat.id;
+                      const isActive = project.categoryId === cat.id;
+                      return (
+                        <div key={cat.id} className="flex items-center gap-1 group">
+                          {isEditing ? (
+                            <div className="flex flex-1 items-center gap-1">
+                              <input
+                                type="text"
+                                value={editingCategoryName}
+                                onChange={(e) => setEditingCategoryName(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") handleQuickRenameCategory(cat.id);
+                                  if (e.key === "Escape") setEditingCategoryId(null);
+                                }}
+                                autoFocus
+                                className="bp-input flex-1 min-w-0 rounded-lg border border-coral bg-white dark:bg-slate-800 px-2 py-1 text-xs font-bold text-slate-900 dark:text-white outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleQuickRenameCategory(cat.id)}
+                                className="bp-pill rounded-lg bg-coral px-2 py-1 text-[10px] font-black text-white cursor-pointer shrink-0"
+                              >
+                                保存
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleChangeCategory(cat.id)}
+                                className={`flex-1 min-w-0 truncate rounded-xl px-2.5 py-1.5 text-left text-xs font-bold transition cursor-pointer ${
+                                  isActive
+                                    ? "bp-pill-active bg-coral text-white"
+                                    : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                }`}
+                              >
+                                {cat.name}
+                              </button>
+                              {onChangeCategories && (
+                                <div className="flex items-center gap-0.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingCategoryId(cat.id);
+                                      setEditingCategoryName(cat.name);
+                                    }}
+                                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-coral transition cursor-pointer"
+                                    title="重命名分类"
+                                  >
+                                    <PencilSimpleIcon className="h-3.5 w-3.5" weight="bold" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleQuickDeleteCategory(cat.id);
+                                    }}
+                                    className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-500 transition cursor-pointer"
+                                    title="删除分类"
+                                  >
+                                    <TrashIcon className="h-3.5 w-3.5" weight="bold" />
+                                  </button>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {onChangeCategories && (
+                    <div className="pt-1.5 mt-1 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={newCategoryDraft}
+                        onChange={(e) => setNewCategoryDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleQuickAddCategory();
+                          }
+                        }}
+                        placeholder="输入新分类名称…"
+                        className="bp-input flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-bold text-slate-900 dark:text-white outline-none focus:border-coral"
+                      />
+                      <button
+                        type="button"
+                        disabled={!newCategoryDraft.trim()}
+                        onClick={handleQuickAddCategory}
+                        className="bp-btn gk-btn-primary rounded-lg bg-coral px-2.5 py-1 text-[11px] font-black text-white disabled:opacity-40 cursor-pointer shrink-0"
+                      >
+                        + 新建
+                      </button>
+                    </div>
+                  )}
                 </div>
               </>
             )}
@@ -955,8 +1752,8 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
         </div>
       </div>
 
-      {/* Workspace: checklist promotes body regions to full 12-col width below Row 1; paints/steps keep sticky 2-col */}
-      {detailSubTab === "checklist" ? (
+      {/* Workspace: checklist renders full-width workbench; AI Studio panel stays mounted via CSS hidden so tab switches never cancel rendering or lose selected style/preview */}
+      {detailSubTab === "checklist" && (
         <PartsChecklistWorkbench
           project={project}
           onUpdateChecklist={(updater) =>
@@ -994,54 +1791,135 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           }}
           lang={lang}
         />
-      ) : (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 lg:items-start">
-      {/* 2. Upper Zone: 1:1 Export Aspect Ratio Preview & Multi-Part Horizontal Paging (Drag locked to prevent gesture conflict) */}
-      {partStageCard && (
-        <div className="lg:col-span-6 xl:col-span-5 lg:sticky lg:top-4 min-w-0">
-          {partStageCard}
+      )}
+
+      <div
+        className={
+          detailSubTab === "checklist"
+            ? "hidden"
+            : "relative flex flex-col lg:flex-row lg:items-start gap-4"
+        }
+      >
+      {/* Arc-style Left Edge Hover Trigger Rail when reference stage is auto-hidden */}
+      {isProjectArcAutoHide && partStageCard && (
+        <div
+          onMouseEnter={openProjectLeftPeek}
+          onClick={openProjectLeftPeek}
+          style={{ top: `${projectFloatingTop}px` }}
+          className={`hidden lg:flex fixed left-0 bottom-3 w-4 z-40 items-center justify-start group cursor-pointer transition-opacity duration-150 ${
+            isProjectArcPeekOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+          }`}
+          title="移至左侧边缘滑出参考图预览栏（快捷键 ⌘\\ 固定/自动隐藏）"
+        >
+          <div className="bp-pill ml-0.5 flex flex-col items-center justify-center gap-1.5 rounded-r-lg border border-l-0 border-slate-300/80 dark:border-slate-600/80 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md py-3 px-0.5 shadow-sm group-hover:bg-accent group-hover:border-accent transition-all duration-150">
+            <span className="h-6 w-1 rounded-full bg-slate-400 dark:bg-slate-500 group-hover:bg-white transition-colors" />
+            {aiLiveStage?.generatedImageUrl && (
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-500 group-hover:bg-white"
+                title="AI 效果图已就绪"
+              />
+            )}
+          </div>
         </div>
       )}
 
-      {/* Right inspector column (desktop) */}
-      <div
-        className={`${
-          !partStageCard
-            ? "lg:col-span-12"
-            : "lg:col-span-6 xl:col-span-7"
-        } min-w-0 flex flex-col gap-4 pr-1.5 pb-1.5`}
-      >
+      {/* 2. Left Stage Column: Single mounted DOM switching smoothly between Docked Sticky and Arc Floating Peek */}
+      {partStageCard && (
+        <div
+          ref={projectSidebarRef}
+          onMouseEnter={isProjectArcAutoHide ? openProjectLeftPeek : undefined}
+          onMouseLeave={isProjectArcAutoHide ? scheduleProjectLeftPeekClose : undefined}
+          style={{
+            ["--gk-pro-sidebar-w" as any]: `${projectSidebarWidth}px`,
+            ["--gk-pro-sidebar-top" as any]: `${projectFloatingTop}px`,
+            ["--gk-docked-sidebar-top" as any]: `${projectDockedTop}px`,
+          }}
+          className={`relative min-w-0 ${
+            isProjectArcAutoHide
+              ? `lg:flex lg:flex-col gk-arc-sidebar-floating ${
+                  isResizingProjectSidebar ? "gk-arc-sidebar-resizing" : ""
+                } ${
+                  isProjectArcPeekOpen
+                    ? "gk-arc-sidebar-floating-open"
+                    : "gk-arc-sidebar-floating-hidden"
+                }`
+              : `lg:shrink-0 lg:sticky lg:self-start gk-arc-sidebar-docked ${
+                  isProjectSidebarTopFilled ? "gk-arc-sidebar-scrolled" : ""
+                }`
+          }`}
+        >
+          {partStageCard}
+
+          {/* Right-Edge Drag-to-Resize Rail (drag 300px~620px, double-click resets to 440px) */}
+          <div
+            onPointerDown={startProjectSidebarResize}
+            onDoubleClick={() => {
+              setProjectSidebarWidth(440);
+              try {
+                localStorage.setItem("gk_project_sidebar_width_v1", "440");
+              } catch {}
+            }}
+            className="hidden lg:flex absolute top-3 bottom-3 -right-2.5 w-3 cursor-col-resize items-center justify-center group z-30 select-none"
+            title="左右拖拽调节左侧预览栏宽度（双击恢复默认宽度）"
+          >
+            <span
+              className={`w-[3px] rounded-full transition-all duration-150 ${
+                isResizingProjectSidebar
+                  ? "h-24 bg-accent opacity-100"
+                  : "h-12 bg-slate-300/70 dark:bg-slate-600/70 opacity-0 group-hover:opacity-100 group-hover:bg-accent"
+              }`}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Right inspector column (expands smoothly to 100% width when left stage is auto-hidden) */}
+      <div className="lg:flex-1 min-w-0 flex flex-col gap-4 pr-1.5 pb-20">
       {/* 3. Floating Liquid Glass Sub-Tab Switcher: [AI 润色 | 涂装工序 | 取件表 | 油漆详情] */}
       {subTabBar}
 
-      {/* 3.5 Sub-Tab 1: AI 润色 (Inline Seedream 5.0 Pro + BYOK Studio & Simulated Coloring Refinement) */}
-      {detailSubTab === "ai" && (
+      {/* 3.5 Sub-Tab 1: AI 润色 (Kept mounted across all sub-tabs so in-flight generation, selected style, and preview result are never lost!) */}
+      <div className={detailSubTab === "ai" ? "block" : "hidden"}>
         <AiPaintStudioPanel
           projectTitle={project.title}
           activePart={activePart}
           activePartImageSrc={activePartImageSrc}
+          hasExternalStage={Boolean(partStageCard)}
+          onPersistUploadedBaseImage={handlePersistUploadedBaseImage}
           onReplaceCoverAndPartImage={handleApplyAiReplaceCoverAndPart}
           onAppendAsNewPart={handleAppendAiNewPart}
-          onRestoreBeforeAiImage={
+          onRestoreOriginalBeforeAi={
             activePart?.originalBeforeAiImageDataUrl
               ? handleRestoreBeforeAiImage
               : undefined
           }
-          onStageChange={setAiLiveStage}
+          onStageStateChange={setAiLiveStage}
         />
-      )}
+      </div>
 
       {/* 4. Sub-Tab 4: 油漆详情 (Horizontal Paint Carousel + Module A Lightness/Chroma + Module B Nearest Matches) */}
       {detailSubTab === "paints" && (
         <div className="space-y-4">
           {!activePart || activePart.nodes.length === 0 ? (
-            <div className="bp-dashed-box rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 p-8 text-center space-y-2">
+            <div className="bp-dashed-box rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 p-8 text-center space-y-3">
               <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                当前零件尚未指派悬浮色卡
+                {activePart ? "当前零件尚未指派悬浮色卡" : "当前工程尚未添加零件底图"}
               </p>
               <p className="text-[11px] text-slate-400">
-                可在「混色台 - 拾色」页面取色并指派油漆后，通过右下角菜单「保存至涂装项目」添加零件色卡。
+                {activePart
+                  ? "可直接打开色卡排版工作台在当前图上取色配漆，或在「AI 润色」将效果图存为新零件后再排版。"
+                  : "请先在「AI 润色」上传模型照或点击左侧 + 号添加首个零件底图。"}
               </p>
+              {activePart && (
+                <button
+                  type="button"
+                  onClick={() => setIsSwatchEditorOpen(true)}
+                  className="bp-btn gk-btn-primary inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+                >
+                  <PaletteIcon className="h-3.5 w-3.5" weight="bold" />
+                  <span>进入色卡排版工作台（在当前图上取色配漆）</span>
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -1093,7 +1971,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                           {isFineTuned && baseHexForBadge && (
                             <span
                               title={`基底主漆原瓶色 (${baseHexForBadge})`}
-                              className="absolute right-0.5 top-0.5 h-4 w-4 rounded-[3px] border-[1.5px] border-white shadow-sm"
+                              className="bp-inset-swatch absolute right-1 top-1 h-4 w-4 rounded-[6px] border border-white/95 ring-1 ring-black/20 shadow-xs"
                               style={{ backgroundColor: baseHexForBadge }}
                             />
                           )}
@@ -1180,22 +2058,36 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       )}
       </div>
       </div>
-      )}
 
-      {/* Bottom-Right Floating Export Button (QR Poster Card + .gkmix Archive Export, Screenshot 3) */}
-      <div className="fixed bottom-24 lg:bottom-8 right-5 z-40 overflow-visible">
+      {/* Bottom-Right Floating Export Button (Unified 58x58 FAB, symmetric 24px bottom-right inset on desktop) */}
+      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-40 overflow-visible">
         {showExportFabMenu && (
           <>
             <div
               className="fixed inset-0 z-30"
               onClick={() => setShowExportFabMenu(false)}
             />
-            <div className="bp-subcard-lg absolute bottom-[68px] right-0 z-40 min-w-[225px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.16)] space-y-0.5 animate-fadeIn">
+            <div className="bp-subcard-lg absolute bottom-[70px] right-0 z-40 min-w-[225px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.16)] space-y-0.5 animate-fadeIn">
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   setShowExportFabMenu(false);
-                  setIsPosterModalOpen(true);
+                  if (activePart) {
+                    setIsPosterModalOpen(true);
+                    return;
+                  }
+                  const fallbackSrc =
+                    aiLiveStage?.generatedImageUrl || aiLiveStage?.beforeSrc || "";
+                  if (fallbackSrc) {
+                    await handlePersistUploadedBaseImage(
+                      fallbackSrc,
+                      aiLiveStage?.generatedLabel || "零件 1"
+                    );
+                    setIsPosterModalOpen(true);
+                    return;
+                  }
+                  setToastMessage("请先上传至少一张零件底图或将 AI 效果图存为新零件，再导出方案名片");
+                  setTimeout(() => setToastMessage(null), 3000);
                 }}
                 className="w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
               >
@@ -1224,12 +2116,12 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             setShowMoreMenu(false);
             setShowCategoryMenu(false);
           }}
-          style={{ width: "56px", height: "56px" }}
+          style={{ width: "58px", height: "58px" }}
           className="bp-fab flex items-center justify-center rounded-full bg-accent text-white border border-slate-200/80 dark:border-slate-700 shadow-[0_6px_20px_rgba(15,23,42,0.18)] hover:scale-105 active:scale-95 transition cursor-pointer"
           title="导出涂装方案名片或 .gkmix 工程文件"
           aria-label="导出涂装方案名片或 .gkmix 工程文件"
         >
-          <ExportIcon className="h-6 w-6" weight="bold" />
+          <ExportIcon className="h-[26px] w-[26px]" weight="bold" />
         </button>
       </div>
 

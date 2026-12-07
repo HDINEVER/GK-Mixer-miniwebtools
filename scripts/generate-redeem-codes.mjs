@@ -68,7 +68,7 @@ if (shouldSave) {
   savedFilePath = path.isAbsolute(fileName) ? fileName : path.join(outDir, fileName);
   const header = [
     `# GK-Mixer AI 兑换码批次 (${points} 点 / 共 ${count} 个)`,
-    `# 可生成: 1080p 试色 ${Math.floor(points / 5)} 张 | 2K Pro 精修 ${Math.floor(points / 10)} 张`,
+    `# 约可生成: Grok 快出 ${Math.floor(points / 4)}~${Math.floor(points / 3)} 张 | Gemini 3.1 主力 ${Math.floor(points / 7)}~${Math.floor(points / 5)} 张 | 旗舰 ${Math.floor(points / 15)}~${Math.floor(points / 10)} 张`,
     `# 生成时间: ${new Date().toLocaleString("zh-CN")}`,
     "",
   ].join("\n");
@@ -76,7 +76,7 @@ if (shouldSave) {
 }
 
 console.log(
-  `# 已生成 ${count} 张 [${points} 灵感点] 兑换码（1080p=${Math.floor(points / 5)}张 / 2K Pro=${Math.floor(points / 10)}张）：\n`
+  `# 已生成 ${count} 张 [${points} 灵感点] 兑换码（Gemini 3.1 主力约 ${Math.floor(points / 7)}~${Math.floor(points / 5)} 张 / Grok 快出约 ${Math.floor(points / 4)}~${Math.floor(points / 3)} 张）：\n`
 );
 console.log(codes.join("\n"));
 if (savedFilePath) {

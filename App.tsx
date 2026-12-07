@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, startTransition } from 'react';
+import { Reorder } from 'motion/react';
 import { App as KonstaApp } from 'konsta/react';
 import {
   SunIcon,
@@ -22,8 +23,18 @@ import {
   FolderPlus as FolderPlusIcon,
   Tag as TagIcon,
   CheckCircle as CheckCircleIcon,
+  PushPin as PushPinIcon,
+  SidebarSimple as SidebarSimpleIcon,
 } from '@phosphor-icons/react';
 import SettingsModal from './components/SettingsModal';
+import ProTabConfigPopover, {
+  loadProTabsConfig,
+  saveProTabsConfig,
+  ProTabId,
+  ProTabMeta,
+  ProTabsConfig,
+} from './components/ProTabConfigPopover';
+import OverlayScrollArea from './components/OverlayScrollArea';
 import DropZone from './components/DropZone';
 import ColorPalette from './components/ColorPalette';
 import MixerResult from './components/MixerResult';
@@ -63,6 +74,7 @@ import {
   BasicMixerCache,
   BaseColor,
   CatalogPaint,
+  SwatchFormulaAdditive,
   PaintProject,
   PaletteCategory,
   SavedColor,
@@ -106,6 +118,7 @@ import {
   getAccentTheme,
 } from './utils/accentTheme';
 import GradientASCII from './components/GradientASCII';
+import { IS_NIGHTWORKS_EDITION } from './utils/brandEdition';
 
 // Default base colors for BasicColorMixer
 const DEFAULT_BASE_COLORS: BaseColor[] = [
@@ -362,11 +375,36 @@ const App: React.FC = () => {
   const [mobileMainTab, setMobileMainTab] = useState<MobileMainTab>(() =>
     loadWorkflowMode() === 'beginner' ? 'coloring' : 'workbench'
   );
+  const [proTabsConfig, setProTabsConfig] = useState<ProTabsConfig>(() => loadProTabsConfig());
+  const [draggingProTab, setDraggingProTab] = useState<ProTabId | null>(null);
+  const proTabBarRef = useRef<HTMLDivElement>(null);
+  const suppressNextProTabClickRef = useRef(false);
+
+  const handleUpdateProTabsConfig = useCallback((next: ProTabsConfig) => {
+    setProTabsConfig(next);
+    saveProTabsConfig(next);
+  }, []);
+
+  const handleReorderVisibleProTabs = useCallback(
+    (nextVisibleOrder: ProTabId[]) => {
+      const hiddenSet = new Set<ProTabId>(proTabsConfig.hidden);
+      let visibleCursor = 0;
+      const mergedOrder = proTabsConfig.order.map((id) =>
+        hiddenSet.has(id) ? id : nextVisibleOrder[visibleCursor++]
+      );
+      handleUpdateProTabsConfig({ ...proTabsConfig, order: mergedOrder });
+    },
+    [proTabsConfig, handleUpdateProTabsConfig]
+  );
+
   const [workbenchSubpage, setWorkbenchSubpage] = useState<WorkbenchSubpage>('extract');
   const [tuningSubpage, setTuningSubpage] = useState<TuningSubpage>('custom');
-  const [desktopTab, setDesktopTab] = useState<DesktopPanelTab>(() =>
-    loadWorkflowMode() === 'beginner' ? 'coloring' : 'mixer'
-  );
+  const [desktopTab, setDesktopTab] = useState<DesktopPanelTab>(() => {
+    if (loadWorkflowMode() === 'beginner') return 'coloring';
+    const cfg = loadProTabsConfig();
+    const hidden = new Set(cfg.hidden);
+    return cfg.order.find((t) => !hidden.has(t)) || 'mixer';
+  });
   const [coloringIncomingImage, setColoringIncomingImage] = useState<{
     url: string;
     label?: string;
@@ -389,17 +427,70 @@ const App: React.FC = () => {
   const [isWorkflowGuideOpen, setIsWorkflowGuideOpen] = useState<boolean>(false);
   // Urgent UI state for the desktop tab pill: updates synchronously on click so the
   // highlight responds instantly, while the heavy panel swap runs in a transition.
-  const [desktopTabUI, setDesktopTabUI] = useState<DesktopPanelTab>(() =>
-    loadWorkflowMode() === 'beginner' ? 'coloring' : 'mixer'
-  );
+  const [desktopTabUI, setDesktopTabUI] = useState<DesktopPanelTab>(() => desktopTab);
   const [tabTransitionDir, setTabTransitionDir] = useState<'forward' | 'backward' | 'up'>('up');
   useEffect(() => {
     setDesktopTabUI(desktopTab);
   }, [desktopTab]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  const DESKTOP_TAB_ORDER: DesktopPanelTab[] = ['mixer', 'chroma', 'custom', 'basic', 'brands', 'coloring', 'studio', 'catalog'];
+  const DESKTOP_TAB_ORDER: DesktopPanelTab[] = proTabsConfig.order;
   const MOBILE_TAB_ORDER: MobileMainTab[] = ['workbench', 'tuning', 'coloring', 'studio', 'catalog'];
+
+  const proTabsMeta = useMemo<Record<ProTabId, ProTabMeta>>(
+    () => ({
+      mixer: {
+        id: 'mixer',
+        labelZh: '调色分解',
+        labelEn: 'Mixer',
+        icon: <FlaskIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+      chroma: {
+        id: 'chroma',
+        labelZh: '明度色卡',
+        labelEn: 'Chroma Matrix',
+        icon: <SquaresFourIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+      custom: {
+        id: 'custom',
+        labelZh: '自选调色',
+        labelEn: 'Custom',
+        icon: <SlidersHorizontalIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+      basic: {
+        id: 'basic',
+        labelZh: '基础色',
+        labelEn: 'Basic',
+        icon: <DropIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+      brands: {
+        id: 'brands',
+        labelZh: '品牌近邻',
+        labelEn: 'Brand Matches',
+        icon: <TagIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+      coloring: {
+        id: 'coloring',
+        labelZh: '试色台',
+        labelEn: 'Color Studio',
+        title: 'GKMixer STUDIO · AI 智能分件试色台 (COLOR STUDIO)',
+        icon: <PaletteIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+      studio: {
+        id: 'studio',
+        labelZh: '涂装库',
+        labelEn: 'Paint Library',
+        icon: <StackIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+      catalog: {
+        id: 'catalog',
+        labelZh: '数据库',
+        labelEn: 'Catalog',
+        icon: <DatabaseIcon className="w-3.5 h-3.5 shrink-0" />,
+      },
+    }),
+    []
+  );
 
   const resetPageScrollInstant = useCallback(() => {
     try {
@@ -628,6 +719,211 @@ const App: React.FC = () => {
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isWideVisualizer, setIsWideVisualizer] = useState(false);
+  // Arc-style Source Sidebar state: pinned (docked) vs auto-hide (hover-peek floating overlay) + drag-resizable width
+  const [isProLeftCollapsed, setIsProLeftCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gk_pro_left_collapsed_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [proSidebarWidth, setProSidebarWidth] = useState<number>(() => {
+    try {
+      const saved = parseInt(localStorage.getItem('gk_pro_sidebar_width_v1') || '', 10);
+      if (Number.isFinite(saved) && saved >= 280 && saved <= 540) return saved;
+    } catch {
+      // ignore storage quota
+    }
+    return 360;
+  });
+  const [isProLeftPeeking, setIsProLeftPeeking] = useState<boolean>(false);
+  const [isResizingProSidebar, setIsResizingProSidebar] = useState<boolean>(false);
+  const [proFloatingTop, setProFloatingTop] = useState<number>(106);
+  const [proDockedTop, setProDockedTop] = useState<number>(() => (hideTopBar ? 10 : 56));
+  const [isProSidebarTopFilled, setIsProSidebarTopFilled] = useState<boolean>(false);
+  const proSidebarRef = useRef<HTMLDivElement | null>(null);
+  const desktopTabBarRef = useRef<HTMLDivElement | null>(null);
+  const proPeekCloseTimerRef = useRef<number | null>(null);
+  const proTopFilledRef = useRef<boolean>(false);
+
+  const syncProFloatingTop = useCallback(() => {
+    const headerEl =
+      typeof document !== 'undefined'
+        ? document.querySelector<HTMLElement>('.gk-app-header')
+        : null;
+    const headerBottom =
+      !hideTopBar && headerEl && headerEl.getBoundingClientRect().height > 0
+        ? Math.max(0, Math.round(headerEl.getBoundingClientRect().bottom))
+        : hideTopBar
+        ? 0
+        : 48;
+    const filledTop = headerBottom > 0 ? headerBottom + 8 : 10;
+
+    const tabBarEl = desktopTabBarRef.current;
+    let nextFloatingTop = filledTop;
+    let nextTopFilled = proTopFilledRef.current;
+
+    if (tabBarEl) {
+      const rect = tabBarEl.getBoundingClientRect();
+      if (rect.height > 0) {
+        if (rect.bottom > filledTop) {
+          nextFloatingTop = Math.round(rect.bottom + 8);
+        }
+        if (!proTopFilledRef.current && rect.bottom <= filledTop + 14) {
+          nextTopFilled = true;
+        } else if (proTopFilledRef.current && rect.bottom > filledTop + 34) {
+          nextTopFilled = false;
+        }
+      }
+    } else {
+      const scrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+      nextTopFilled = scrollY > 40;
+    }
+
+    proTopFilledRef.current = nextTopFilled;
+    // In Pro Workbench, the left sidebar sits at the very top of <main> from scroll=0,
+    // so keeping dockedTop at filledTop prevents any downward jump on initial scroll.
+    const nextDockedTop = filledTop;
+
+    setProFloatingTop((prev) => (prev === nextFloatingTop ? prev : nextFloatingTop));
+    setProDockedTop((prev) => (prev === nextDockedTop ? prev : nextDockedTop));
+    setIsProSidebarTopFilled((prev) => (prev === nextTopFilled ? prev : nextTopFilled));
+  }, [hideTopBar]);
+
+  const cancelProPeekClose = useCallback(() => {
+    if (proPeekCloseTimerRef.current !== null) {
+      window.clearTimeout(proPeekCloseTimerRef.current);
+      proPeekCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const openProLeftPeek = useCallback(() => {
+    cancelProPeekClose();
+    syncProFloatingTop();
+    setIsProLeftPeeking(true);
+  }, [cancelProPeekClose, syncProFloatingTop]);
+
+  useEffect(() => {
+    const isStandaloneFullWidth =
+      desktopTab === 'coloring' ||
+      desktopTab === 'studio' ||
+      desktopTab === 'catalog' ||
+      (workflowMode === 'beginner' && desktopTab === 'brands');
+    if (isStandaloneFullWidth) return;
+    let rafId = 0;
+    const scheduleSync = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncProFloatingTop();
+      });
+    };
+    scheduleSync();
+    const onScroll = (ev: Event) => {
+      const target = ev.target as Node | null;
+      if (target && proSidebarRef.current && proSidebarRef.current.contains(target)) return;
+      scheduleSync();
+    };
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', scheduleSync);
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, [isProLeftCollapsed, workflowMode, hideTopBar, uiStyle, colorSpace, desktopTab, syncProFloatingTop]);
+
+  const scheduleProLeftPeekClose = useCallback(() => {
+    cancelProPeekClose();
+    if (isPicking || isResizingProSidebar) return;
+    // Keep floating sidebar open while user is typing in an input inside it (e.g. HEX input)
+    const activeEl = document.activeElement;
+    if (
+      activeEl &&
+      proSidebarRef.current &&
+      proSidebarRef.current.contains(activeEl) &&
+      (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')
+    ) {
+      return;
+    }
+    proPeekCloseTimerRef.current = window.setTimeout(() => {
+      setIsProLeftPeeking(false);
+      proPeekCloseTimerRef.current = null;
+    }, 220);
+  }, [cancelProPeekClose, isPicking, isResizingProSidebar]);
+
+  const toggleProLeftCollapsed = useCallback(() => {
+    cancelProPeekClose();
+    setIsProLeftCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('gk_pro_left_collapsed_v1', next ? '1' : '0');
+      } catch {
+        // ignore storage quota
+      }
+      if (!next) {
+        setIsProLeftPeeking(false);
+      } else {
+        // Keep visible briefly until pointer leaves, matching Arc unpin feel
+        setIsProLeftPeeking(false);
+      }
+      return next;
+    });
+  }, [cancelProPeekClose]);
+
+  const startProSidebarResize = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelProPeekClose();
+      const startX = e.clientX;
+      const startW = proSidebarWidth;
+      setIsResizingProSidebar(true);
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+
+      let latestW = startW;
+      const onMove = (ev: PointerEvent) => {
+        const nextW = Math.max(280, Math.min(540, Math.round(startW + (ev.clientX - startX))));
+        latestW = nextW;
+        setProSidebarWidth(nextW);
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        setIsResizingProSidebar(false);
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        try {
+          localStorage.setItem('gk_pro_sidebar_width_v1', String(latestW));
+        } catch {
+          // ignore storage quota
+        }
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [proSidebarWidth, cancelProPeekClose]
+  );
+
+  // Arc-style keyboard shortcut: Cmd+\ or Ctrl+\ toggles Pin / Auto-Hide on desktop
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        toggleProLeftCollapsed();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      cancelProPeekClose();
+    };
+  }, [toggleProLeftCollapsed, cancelProPeekClose]);
 
   // Two-finger gesture tracking for zoom and drag/pan
   const twoFingerRef = useRef<{
@@ -949,13 +1245,41 @@ const App: React.FC = () => {
     setColors((prev) =>
       prev.map((color) =>
         color.id === colorId
-          ? { ...color, assignedPaint: undefined, labelNx: undefined, labelNy: undefined }
+          ? {
+              ...color,
+              assignedPaint: undefined,
+              formulaAdditives: undefined,
+              labelNx: undefined,
+              labelNy: undefined,
+            }
           : color
       )
     );
   };
 
-  const handleAssignCatalogPaint = useCallback((paint: CatalogPaint, explicitColorId?: string) => {
+  const handleUpdateSelectedFormulaAdditives = useCallback(
+    (additives: SwatchFormulaAdditive[], explicitColorId?: string) => {
+      const normalized = additives.length > 0 ? additives : undefined;
+      setColors((prev) => {
+        const preferredId = explicitColorId ?? selectedColorId;
+        const target = prev.find((c) => c.id === preferredId) ?? prev.find((c) => c.assignedPaint) ?? prev[0];
+        if (!target) return prev;
+        return prev.map((c) =>
+          c.id === target.id ? { ...c, formulaAdditives: normalized } : c
+        );
+      });
+    },
+    [selectedColorId]
+  );
+
+  const handleAssignCatalogPaint = useCallback(
+    (paint: CatalogPaint, explicitColorId?: string, formulaAdditives?: SwatchFormulaAdditive[]) => {
+    const resolvedAdditives =
+      formulaAdditives !== undefined
+        ? formulaAdditives.length > 0
+          ? formulaAdditives
+          : undefined
+        : undefined;
     let targetId: string | null = null;
     setColors((prev) => {
       if (prev.length === 0) {
@@ -975,6 +1299,7 @@ const App: React.FC = () => {
           sampleX: 0.5,
           sampleY: 0.5,
           assignedPaint: paint,
+          formulaAdditives: resolvedAdditives,
           ...pos,
         };
         return [created];
@@ -1002,6 +1327,8 @@ const App: React.FC = () => {
               sampleX: nx,
               sampleY: ny,
               assignedPaint: paint,
+              formulaAdditives:
+                formulaAdditives !== undefined ? resolvedAdditives : color.formulaAdditives,
               ...place,
             }
           : color
@@ -1028,10 +1355,14 @@ const App: React.FC = () => {
     }
 
     const brandLabel = localizedBrand(paint.brand, lang);
+    const extraSuffix =
+      resolvedAdditives && resolvedAdditives.length > 0
+        ? ` (+ ${resolvedAdditives.length}项配方)`
+        : '';
     showToast(
       lang === 'zh'
-        ? `✅ 已将 ${brandLabel} ${paint.code} 指派给当前色卡`
-        : `✅ Assigned ${brandLabel} ${paint.code} to current swatch`
+        ? `✅ 已将 ${brandLabel} ${paint.code}${extraSuffix} 指派给当前色卡`
+        : `✅ Assigned ${brandLabel} ${paint.code}${extraSuffix} to current swatch`
     );
   }, [selectedColorId, colorSpace, desktopTab, mobileMainTab, lang, showToast]);
 
@@ -1301,12 +1632,30 @@ const App: React.FC = () => {
     [colorSpace]
   );
 
+  const handleUpdateSandboxFormulaAdditives = useCallback(
+    (additives: SwatchFormulaAdditive[]) => {
+      const target = selectedSandboxColor || sandboxColors[0];
+      if (!target) return;
+      const normalized = additives.length > 0 ? additives : undefined;
+      setSandboxColors((prev) =>
+        prev.map((c) => (c.id === target.id ? { ...c, formulaAdditives: normalized } : c))
+      );
+    },
+    [selectedSandboxColor, sandboxColors]
+  );
+
   const handleAssignSandboxCatalogPaint = useCallback(
-    (paint: CatalogPaint) => {
+    (paint: CatalogPaint, formulaAdditives?: SwatchFormulaAdditive[]) => {
       const target = selectedSandboxColor || sandboxColors[0];
       const brandLabel = localizedBrand(paint.brand, lang);
+      const resolvedAdditives =
+        formulaAdditives !== undefined
+          ? formulaAdditives.length > 0
+            ? formulaAdditives
+            : undefined
+          : undefined;
       if (!target) {
-        handleAssignCatalogPaint(paint);
+        handleAssignCatalogPaint(paint, undefined, formulaAdditives);
         return;
       }
       const localizedPaint: CatalogPaint = {
@@ -1319,6 +1668,8 @@ const App: React.FC = () => {
             ? {
                 ...c,
                 assignedPaint: localizedPaint,
+                formulaAdditives:
+                  formulaAdditives !== undefined ? resolvedAdditives : c.formulaAdditives,
               }
             : c
         )
@@ -1328,10 +1679,14 @@ const App: React.FC = () => {
         paint,
         token: Date.now(),
       });
+      const extraSuffix =
+        resolvedAdditives && resolvedAdditives.length > 0
+          ? ` (+ ${resolvedAdditives.length}项配方)`
+          : '';
       showToast(
         lang === 'zh'
-          ? `✅ 已将 ${brandLabel} ${paint.code} 锁定至试色台色卡 (${target.hex})`
-          : `✅ Assigned ${brandLabel} ${paint.code} to sandbox swatch`
+          ? `✅ 已将 ${brandLabel} ${paint.code}${extraSuffix} 锁定至试色台色卡 (${target.hex})`
+          : `✅ Assigned ${brandLabel} ${paint.code}${extraSuffix} to sandbox swatch`
       );
     },
     [selectedSandboxColor, sandboxColors, lang, handleAssignCatalogPaint, showToast]
@@ -1887,7 +2242,7 @@ const App: React.FC = () => {
       theme="material"
       dark={theme === 'dark'}
       safeAreas={false}
-      className={`min-h-screen ${desktopTab === 'coloring' && hideTopBar ? 'lg:h-screen lg:overflow-hidden' : ''} bg-slate-50 dark:bg-slate-950 gk-page-bg transition-colors duration-300 flex flex-col overflow-x-hidden font-mono relative`}
+      className={`min-h-screen ${desktopTab === 'coloring' && hideTopBar ? 'lg:h-screen lg:overflow-hidden' : ''} bg-slate-50 dark:bg-slate-950 gk-page-bg transition-colors duration-300 flex flex-col overflow-x-clip font-mono relative`}
     >
       {/* Live WebGL2 <GradientASCII /> Backdrop for ASCII Terminal Theme (syncs with Accent Preset & Light/Dark Mode) */}
       {uiStyle === 'ascii' && (
@@ -1966,22 +2321,24 @@ const App: React.FC = () => {
                   <span className="tui-caret" aria-hidden="true">▮</span>
                 </div>
               ) : uiStyle === 'catalog' ? (
-                <div className="flex items-baseline gap-3">
+                <div className="flex items-baseline gap-2.5">
                   <h1
                     className="text-[var(--ft-ink)] text-lg sm:text-xl leading-none"
                     style={{
                       fontFamily: '"FT", "Roboto Flex", sans-serif',
                       fontVariationSettings: "'wght' 760, 'wdth' 110, 'opsz' 50",
-                      letterSpacing: '-1.1px',
+                      letterSpacing: '-0.03em',
                     }}
                   >
-                    fieldwork<span className="text-[10px] align-top ml-0.5 font-sans tracking-normal">®</span>
+                    GK-Mixer
                   </h1>
-                  <span className="text-xs px-1.5 py-0.5 bg-[var(--ft-acid)] text-[var(--ft-stage-ink)] font-medium">
-                    FT System · 夜之工坊
-                  </span>
-                  <span className="hidden md:inline-block text-[11px] text-[var(--ft-muted)] tabular-nums">
-                    No. 05 / Variable sans · wght 100–900 · wdth 50–151
+                  {IS_NIGHTWORKS_EDITION && (
+                    <span className="text-xs px-1.5 py-0.5 bg-[var(--ft-acid)] text-[var(--ft-stage-ink)] font-medium">
+                      夜之工坊
+                    </span>
+                  )}
+                  <span className="hidden md:inline-block text-[11px] text-[var(--ft-muted)]">
+                    {lang === 'zh' ? '模型涂装调色工坊 · Fieldwork' : 'Model Paint Color Lab · Fieldwork'}
                   </span>
                 </div>
               ) : (
@@ -2049,16 +2406,83 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {/* Main Content (Flattened Full-Viewport Studio Layout: px-2.5 py-2, gap-2, no max-w restriction) */}
-      <main className={`relative z-10 flex-1 w-full px-2.5 py-2 pb-28 lg:pb-2 grid grid-cols-1 lg:grid-cols-12 gap-2.5 overflow-x-hidden min-w-0 min-h-0 ${hideTopBar ? 'gk-main-hide-topbar' : ''}`}>
-        
-        {/* Left Column: Image & Palette */}
-        {/* Left column stays mounted in wide mode (hidden via class) to avoid costly canvas/image remounts */}
+      {/* Main Content (Arc-style Pinned / Resizable / Auto-Hide Hover-Peek Sidebar + Full-Viewport Studio Workspace) */}
+      {(() => {
+        const isStandaloneFullWidthTab =
+          desktopTab === 'coloring' ||
+          desktopTab === 'studio' ||
+          desktopTab === 'catalog' ||
+          (workflowMode === 'beginner' && desktopTab === 'brands');
+        const isArcAutoHideMode = !isStandaloneFullWidthTab && isProLeftCollapsed;
+        const isArcPeekOpen =
+          isArcAutoHideMode && (isProLeftPeeking || isPicking || isResizingProSidebar);
+        return (
+      <main
+        style={{ ['--gk-sticky-top' as any]: hideTopBar ? '14px' : '60px' }}
+        className={`relative z-10 flex-1 w-full px-2.5 py-2 pb-28 lg:pb-2 flex flex-col lg:flex-row lg:items-start gap-2.5 overflow-x-clip min-w-0 min-h-0 ${hideTopBar ? 'gk-main-hide-topbar' : ''}`}
+      >
+
+        {/* Arc-style Left Edge Hover Trigger Rail (Desktop only when unpinned / auto-hide; 16px interior hotzone avoids Arc browser's own 0..3px edge conflict) */}
+        {isArcAutoHideMode && (
+          <div
+            onMouseEnter={openProLeftPeek}
+            onClick={openProLeftPeek}
+            style={{ top: `${proFloatingTop}px` }}
+            className={`hidden lg:flex fixed left-0 bottom-3 w-4 z-40 items-center justify-start group cursor-pointer transition-opacity duration-150 ${
+              isArcPeekOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+            title={lang === 'zh' ? '移至左侧边缘滑出原图输入栏（快捷键 ⌘\\ 固定/自动隐藏）' : 'Hover edge to peek Source Panel (⌘\\ to pin)'}
+          >
+            {/* Subtle Arc-style vertical pull handle pill on the left edge */}
+            <div className="bp-pill ml-0.5 flex flex-col items-center justify-center gap-1.5 rounded-r-lg border border-l-0 border-slate-300/80 dark:border-slate-600/80 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md py-3 px-0.5 shadow-sm group-hover:bg-accent group-hover:border-accent transition-all duration-150">
+              <span className="h-6 w-1 rounded-full bg-slate-400 dark:bg-slate-500 group-hover:bg-white transition-colors" />
+              {colors.length > 0 && (
+                <span className="h-1.5 w-1.5 rounded-full bg-accent group-hover:bg-white" />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Left Column: Image & Palette — Single mounted DOM switching smoothly between Docked Sticky and Arc Floating Peek (0 canvas remount!) */}
         {(
-          <div className={`flex flex-col gap-4 lg:col-span-5 xl:col-span-4 min-w-0 ${mobileMainTab === 'workbench' && workbenchSubpage === 'extract' ? 'block' : 'hidden'} ${(isWideVisualizer && desktopTab === 'studio') || desktopTab === 'coloring' || (workflowMode === 'beginner' && (desktopTab === 'brands' || desktopTab === 'studio' || desktopTab === 'catalog')) ? 'lg:hidden' : 'lg:block'}`}>
-            <div className="gk-panel-card gk-card bg-white dark:bg-slate-900 p-2.5 sm:p-4 md:p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm transition-colors duration-300">
+          <div
+            ref={proSidebarRef}
+            onMouseEnter={isArcAutoHideMode ? openProLeftPeek : undefined}
+            onMouseLeave={isArcAutoHideMode ? scheduleProLeftPeekClose : undefined}
+            style={{
+              ['--gk-pro-sidebar-w' as any]: `${proSidebarWidth}px`,
+              ['--gk-pro-sidebar-top' as any]: `${proFloatingTop}px`,
+              ['--gk-docked-sidebar-top' as any]: `${proDockedTop}px`,
+            }}
+            className={`relative flex flex-col gap-4 min-w-0 ${
+              mobileMainTab === 'workbench' && workbenchSubpage === 'extract' ? 'block' : 'hidden'
+            } ${
+              isStandaloneFullWidthTab
+                ? 'lg:hidden'
+                : isArcAutoHideMode
+                ? `lg:flex gk-arc-sidebar-floating ${
+                    isResizingProSidebar ? 'gk-arc-sidebar-resizing' : ''
+                  } ${
+                    isArcPeekOpen
+                      ? 'gk-arc-sidebar-floating-open'
+                      : 'gk-arc-sidebar-floating-hidden'
+                  }`
+                : `lg:flex lg:shrink-0 lg:sticky lg:self-start gk-arc-sidebar-docked ${
+                    isProSidebarTopFilled ? 'gk-arc-sidebar-scrolled' : ''
+                  }`
+            }`}
+          >
+            <div
+              className={`gk-panel-card gk-card flex flex-col overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm transition-colors duration-300 ${
+                isArcAutoHideMode
+                  ? 'lg:h-full lg:max-h-full'
+                  : ''
+              }`}
+            >
+              {/* Fixed Card Header Strip: always framed inside all 4 card borders & keeps Pin/Auto-hide reachable while scrolling */}
+              <div className="shrink-0 px-2.5 sm:px-3.5 md:px-4 pt-2.5 sm:pt-3.5 md:pt-4 pb-2.5 border-b border-slate-100 dark:border-slate-800/80">
               {/* Mobile Top Segmented Control for Workbench (拾色 | 调色分解 | 明度色卡) + Inline [☰] Settings Button */}
-              <div className="lg:hidden mb-4 flex items-center gap-2">
+              <div className="lg:hidden mb-3 flex items-center gap-2">
                 <div className="gk-tab-bar flex-1 min-w-0 flex bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200/60 dark:border-slate-700/60 shadow-xs">
                   <button
                     type="button"
@@ -2105,10 +2529,44 @@ const App: React.FC = () => {
                 {hideTopBar && renderMobileInlineSettingsBtn()}
               </div>
 
-              <h2 className="text-xs font-bold text-slate-400 mb-4 tracking-widest">
-                <span className="tech-prefix">[CANVAS]</span>
-                {t.sourceInput}
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-slate-400 tracking-widest truncate">
+                  <span className="tech-prefix">[CANVAS]</span>
+                  {t.sourceInput}
+                </h2>
+                {!isStandaloneFullWidthTab && (
+                  <button
+                    type="button"
+                    onClick={toggleProLeftCollapsed}
+                    className={`hidden lg:inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                      isProLeftCollapsed
+                        ? 'bp-pill-active border-accent bg-accent text-white'
+                        : 'bp-pill border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-accent hover:text-accent'
+                    }`}
+                    title={
+                      isProLeftCollapsed
+                        ? (lang === 'zh' ? '固定侧边栏到左侧工作区（快捷键 ⌘\\）' : 'Pin sidebar to workspace (⌘\\)')
+                        : (lang === 'zh' ? '切换为 Arc 式自动隐藏侧边栏：鼠标移至左边缘自动滑出（快捷键 ⌘\\）' : 'Auto-hide sidebar: hover left edge to peek (⌘\\)')
+                    }
+                  >
+                    {isProLeftCollapsed ? (
+                      <>
+                        <PushPinIcon className="w-3.5 h-3.5 shrink-0" weight="fill" />
+                        <span>{lang === 'zh' ? '固定侧边栏' : 'Pin'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <SidebarSimpleIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                        <span>{lang === 'zh' ? '自动隐藏' : 'Auto-hide'}</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              </div>
+
+              <OverlayScrollArea className={`${isArcAutoHideMode ? 'lg:flex-1' : 'flex-initial'} min-h-0`}>
+              <div className="p-2.5 sm:p-3.5 md:p-4 pt-3">
             
             {!sourceImage ? (
                 <div className="relative">
@@ -2323,7 +2781,7 @@ const App: React.FC = () => {
                     <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
                       <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-snug">
                         {lang === 'zh'
-                          ? '按住「准星选取器」底部边缘拖动，圆环中心十字准星即为取色点；放大请用双指捏合。点按右侧菜单可存入涂装库。'
+                          ? '鼠标悬停或触控按住拖动，上方原生像素放大镜实时预览目标色（触控点在手指上方防遮挡）；放大请用双指捏合。'
                           : 'Drag the bottom edge of the crosshair ring; the center crosshair samples the color. Pinch with 2 fingers to zoom.'}
                       </p>
 
@@ -2376,12 +2834,12 @@ const App: React.FC = () => {
             {(colors.length > 0 || sourceImage) && (
                 <div className="mt-4">
                     {colors.length > 0 && (
-                        <div className="flex justify-between items-center mb-2 sm:mb-3">
-                            <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <div className="flex flex-wrap justify-between items-center gap-x-2 gap-y-1.5 mb-2 sm:mb-3">
+                            <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                                 <span className="tech-prefix">[PALETTE]</span>
                                 {t.extractedColors || (lang === 'zh' ? '已提取颜色' : lang === 'ja' ? '抽出された色' : 'Extracted Colors')}
                             </span>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2.5 shrink-0">
                               {selectedColor && (
                                 <button
                                   type="button"
@@ -2509,7 +2967,14 @@ const App: React.FC = () => {
                                         <div className="truncate text-[11px] font-bold text-slate-700 dark:text-slate-200">
                                             {paint.brand} {paint.code} {paint.name}
                                         </div>
-                                        <div className="font-mono text-[10px] text-slate-400">{paint.hex}</div>
+                                        <div className="font-mono text-[10px] text-slate-400 truncate">
+                                            {paint.hex}
+                                            {marker.formulaAdditives && marker.formulaAdditives.length > 0 && (
+                                                <span className="ml-1.5 text-amber-600 dark:text-amber-400 font-bold">
+                                                    {marker.formulaAdditives.map((a) => `+ ${a.shortLabel}${a.amount ? `(${a.amount})` : ''}`).join(' ')}
+                                                </span>
+                                            )}
+                                        </div>
                                     </button>
                                     <button
                                         type="button"
@@ -2544,12 +3009,37 @@ const App: React.FC = () => {
                     </div>
                 </div>
             )}
-          </div>
+              </div>
+              </OverlayScrollArea>
+            </div>
+
+          {/* Right-Edge Drag-to-Resize Rail (Desktop Pro & Beginner Advanced Tools: drag 280px~540px, double-click resets to 360px) */}
+          {!isStandaloneFullWidthTab && (
+            <div
+              onPointerDown={startProSidebarResize}
+              onDoubleClick={() => {
+                setProSidebarWidth(360);
+                try {
+                  localStorage.setItem('gk_pro_sidebar_width_v1', '360');
+                } catch {}
+              }}
+              className="hidden lg:flex absolute top-3 bottom-3 -right-2 w-3 cursor-col-resize items-center justify-center group z-30 select-none"
+              title={lang === 'zh' ? '左右拖拽调节侧边栏宽度（双击恢复默认宽度）' : 'Drag to resize sidebar (double-click to reset)'}
+            >
+              <span
+                className={`w-[3px] rounded-full transition-all duration-150 ${
+                  isResizingProSidebar
+                    ? 'h-24 bg-accent opacity-100'
+                    : 'h-12 bg-slate-300/70 dark:bg-slate-600/70 opacity-0 group-hover:opacity-100 group-hover:bg-accent'
+                }`}
+              />
+            </div>
+          )}
         </div>
         )}
 
-        {/* Right Column: Tools & Output (Flattened outer wrapper: sits directly on root grid background with gap-2) */}
-        <div className={`${(isWideVisualizer && desktopTab === 'studio') || desktopTab === 'coloring' || (workflowMode === 'beginner' && (desktopTab === 'brands' || desktopTab === 'studio' || desktopTab === 'catalog')) ? "col-span-12" : "lg:col-span-7 xl:col-span-8"} ${!(mobileMainTab === 'workbench' && workbenchSubpage === 'extract') ? 'block' : 'hidden lg:block'} w-full max-w-full min-w-0 min-h-0`}>
+        {/* Right Column: Tools & Output (Flattened flex-1 workspace: expands smoothly to 100% when Arc sidebar is auto-hidden!) */}
+        <div className={`lg:flex-1 ${!(mobileMainTab === 'workbench' && workbenchSubpage === 'extract') ? 'block' : 'hidden lg:block'} w-full max-w-full min-w-0 min-h-0`}>
            <div className="h-full flex flex-col gap-2 w-full max-w-full min-w-0 min-h-0">
                 
                 {/* Mobile Top Segmented Control for Workbench (when on mobile in workbench: mixer or chroma) */}
@@ -2677,7 +3167,7 @@ const App: React.FC = () => {
                 )}
 
                 {/* Desktop Top Navigation Row: Compact 100% Default Tabs Bar + Inline [☰] Menu Button on Same Row (when hideTopBar is active) */}
-                <div className="hidden lg:flex items-center gap-2 w-full shrink-0 relative z-40" translate="no">
+                <div ref={desktopTabBarRef} className="hidden lg:flex items-center gap-2 w-full shrink-0 relative z-40" translate="no">
                   {workflowMode === 'beginner' ? (
                     <div className="gk-tab-bar flex-1 min-w-0 flex items-center flex-nowrap bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-full p-1 gap-1 border border-slate-200/60 dark:border-slate-700/60">
                       <button
@@ -2736,7 +3226,7 @@ const App: React.FC = () => {
                         <span>{lang === 'zh' ? '油漆数据库' : 'Catalog'}</span>
                       </button>
 
-                      <div className="w-[1px] h-4 bg-slate-200 dark:bg-slate-700 my-auto mx-0.5 shrink-0" />
+                      <div className="gk-tab-divider w-[1px] h-4 bg-slate-200 dark:bg-slate-700 my-auto mx-0.5 shrink-0" />
 
                       {/* Collapsible Advanced Mixing Dropdown for Beginners */}
                       <div className="relative shrink-0">
@@ -2844,74 +3334,86 @@ const App: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="gk-tab-bar flex-1 min-w-0 flex items-center flex-nowrap overflow-x-auto no-scrollbar bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-full p-1 gap-1 border border-slate-200/60 dark:border-slate-700/60">
-                        {/* 混色台组 */}
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('mixer')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-3 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'mixer' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                        >
-                            <FlaskIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '调色分解' : 'Mixer'}</span>
-                        </button>
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('chroma')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-3 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'chroma' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                        >
-                            <SquaresFourIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '明度色卡' : 'Chroma Matrix'}</span>
-                        </button>
-                        
-                        <div className="w-[1px] h-4 bg-slate-200 dark:bg-slate-700 my-auto mx-0.5 shrink-0" />
+                    <>
+                      {(() => {
+                        const hiddenSet = new Set<ProTabId>(proTabsConfig.hidden);
+                        const visibleTabs = proTabsConfig.order.filter((id) => !hiddenSet.has(id));
+                        return (
+                          <Reorder.Group
+                            as="div"
+                            ref={proTabBarRef}
+                            axis="x"
+                            values={visibleTabs}
+                            onReorder={handleReorderVisibleProTabs}
+                            className="gk-tab-bar flex-1 min-w-0 flex items-center flex-nowrap overflow-x-auto no-scrollbar bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-full p-1 gap-1 border border-slate-200/60 dark:border-slate-700/60"
+                          >
+                            {visibleTabs.map((tabId) => {
+                              const meta = proTabsMeta[tabId];
+                              const isActive = desktopTabUI === tabId;
+                              const isDragging = draggingProTab === tabId;
+                              return (
+                                <Reorder.Item
+                                  as="div"
+                                  key={tabId}
+                                  value={tabId}
+                                  dragConstraints={proTabBarRef}
+                                  dragElastic={0.05}
+                                  layout="position"
+                                  transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
+                                  onDragStart={() => {
+                                    suppressNextProTabClickRef.current = true;
+                                    setDraggingProTab(tabId);
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggingProTab(null);
+                                    window.setTimeout(() => {
+                                      suppressNextProTabClickRef.current = false;
+                                    }, 120);
+                                  }}
+                                  style={{ position: 'relative', zIndex: isDragging ? 30 : 1 }}
+                                  className="relative flex-1 flex items-stretch min-w-0 shrink-0"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (suppressNextProTabClickRef.current) {
+                                        suppressNextProTabClickRef.current = false;
+                                        return;
+                                      }
+                                      handleSwitchDesktopTab(tabId);
+                                    }}
+                                    className={`gk-tab-pill w-full select-none justify-center py-1.5 px-2 xl:px-3 text-xs font-semibold rounded-full transition-colors duration-200 ease-out flex items-center gap-1 whitespace-nowrap cursor-grab active:cursor-grabbing ${
+                                      isActive
+                                        ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white'
+                                        : 'text-slate-500 hover:text-slate-700'
+                                    } ${isDragging ? 'ring-2 ring-accent/60 shadow-md' : ''}`}
+                                    title={
+                                      meta.title ||
+                                      (lang === 'zh'
+                                        ? `${meta.labelZh}（可左右拖拽滑动调换位置）`
+                                        : `${meta.labelEn} (drag to slide & reorder)`)
+                                    }
+                                  >
+                                    {meta.icon}
+                                    <span>{lang === 'zh' ? meta.labelZh : meta.labelEn}</span>
+                                  </button>
+                                </Reorder.Item>
+                              );
+                            })}
+                          </Reorder.Group>
+                        );
+                      })()}
 
-                        {/* 调色台组 */}
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('custom')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-3 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'custom' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                        >
-                            <SlidersHorizontalIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '自选调色' : 'Custom'}</span>
-                        </button>
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('basic')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-2.5 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'basic' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                        >
-                            <DropIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '基础色' : 'Basic'}</span>
-                        </button>
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('brands')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-2.5 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'brands' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                        >
-                            <TagIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '品牌近邻' : 'Brand Matches'}</span>
-                        </button>
-
-                        <div className="w-[1px] h-4 bg-slate-200 dark:bg-slate-700 my-auto mx-0.5 shrink-0" />
-
-                        {/* 试色台、涂装库与数据库 */}
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('coloring')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-3 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'coloring' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                            title="GKMixer STUDIO · AI 智能分件试色台 (COLOR STUDIO)"
-                        >
-                            <PaletteIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '试色台' : 'Color Studio'}</span>
-                        </button>
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('studio')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-3 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'studio' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                        >
-                            <StackIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '涂装库' : 'Paint Library'}</span>
-                        </button>
-                        <button 
-                            onClick={() => handleSwitchDesktopTab('catalog')}
-                            className={`gk-tab-pill flex-1 justify-center py-1.5 px-2 xl:px-3 text-xs font-semibold rounded-full transition-all duration-200 ease-out flex items-center gap-1 whitespace-nowrap shrink-0 ${desktopTabUI === 'catalog' ? 'gk-tab-pill-active bg-white dark:bg-slate-600 shadow text-accent dark:text-white' : 'text-slate-500 hover:text-slate-700'}`}
-                        >
-                            <DatabaseIcon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lang === 'zh' ? '数据库' : 'Catalog'}</span>
-                        </button>
-                    </div>
+                      {/* Pro Mode Tab Order & Hide/Show Popover Button */}
+                      <ProTabConfigPopover
+                        config={proTabsConfig}
+                        tabsMeta={proTabsMeta}
+                        activeTab={desktopTabUI}
+                        lang={lang}
+                        onChangeConfig={handleUpdateProTabsConfig}
+                        onSelectTab={(tab) => handleSwitchDesktopTab(tab)}
+                      />
+                    </>
                   )}
 
                   {/* Inline Right-Aligned [☰] Menu Button (shown when top header bar is hidden so there's no duplicate button) */}
@@ -3246,7 +3748,11 @@ const App: React.FC = () => {
                             hasSamplePoint={!!selectedSandboxColor}
                             assignedId={selectedSandboxColor?.assignedPaint?.id || null}
                             assignedPaint={selectedSandboxColor?.assignedPaint || null}
-                            onAssignCatalog={handleAssignSandboxCatalogPaint}
+                            assignedFormulaAdditives={selectedSandboxColor?.formulaAdditives || null}
+                            onAssignCatalog={(paint, additives) =>
+                              handleAssignSandboxCatalogPaint(paint, additives)
+                            }
+                            onUpdateFormulaAdditives={handleUpdateSandboxFormulaAdditives}
                             onChangeHex={(newHex) => {
                               setBeginnerOverrideHex(newHex.toUpperCase());
                               if (selectedSandboxColor) {
@@ -3281,7 +3787,13 @@ const App: React.FC = () => {
                         hasSamplePoint={!!selectedColor && hasSamplePoint(selectedColor)}
                         assignedId={selectedColor?.assignedPaint?.id || null}
                         assignedPaint={selectedColor?.assignedPaint || null}
-                        onAssignCatalog={handleAssignCatalogPaint}
+                        assignedFormulaAdditives={selectedColor?.formulaAdditives || null}
+                        onAssignCatalog={(paint, additives) =>
+                          handleAssignCatalogPaint(paint, undefined, additives)
+                        }
+                        onUpdateFormulaAdditives={(additives) =>
+                          handleUpdateSelectedFormulaAdditives(additives)
+                        }
                         onChangeHex={handleAddColor}
                         onSyncToWorkbench={(hex) => {
                           handleAddColor(hex);
@@ -3380,6 +3892,8 @@ const App: React.FC = () => {
         </div>
 
       </main>
+        );
+      })()}
 
       {/* Shared Swatch Editor Modal (callable from Tab 1 Extract Workbench OR Beginner Mode Brand & Tint Preview) */}
       <SwatchEditorModal

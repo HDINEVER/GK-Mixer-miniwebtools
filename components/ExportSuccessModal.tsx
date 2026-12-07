@@ -10,9 +10,12 @@ import {
   QrCodeIcon,
   ListChecksIcon,
   PackageIcon,
+  LinkSimpleIcon,
+  CircleNotchIcon,
 } from '@phosphor-icons/react';
 import { Language } from '../types';
 import { ExportResult, shareExportedImage } from '../utils/exportAnnotatedImage';
+import { createAndCopyShareLink } from '../utils/shareLink';
 
 interface ExportSuccessModalProps {
   isOpen: boolean;
@@ -31,8 +34,36 @@ export const ExportSuccessModal: React.FC<ExportSuccessModalProps> = ({
 }) => {
   const [isSharing, setIsSharing] = useState(false);
   const [shareSuccess, setShareSuccess] = useState(false);
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
+  const [linkStatusMsg, setLinkStatusMsg] = useState<string | null>(null);
 
   if (!isOpen || !result) return null;
+
+  const handleCopyShareLink = async () => {
+    if (!result.dataUrl) return;
+    setIsCreatingLink(true);
+    setLinkStatusMsg(null);
+    try {
+      const cleanName = result.filename.replace(/\.[^.]+$/, '');
+      const res = await createAndCopyShareLink({
+        kind: 'swatch_card',
+        title: cleanName || 'GK-Mixer 模型配色色卡',
+        subtitle: '模型取色与悬浮色卡标注图 · GK-Mixer 喷涂调色模拟器',
+        imageDataUrl: result.dataUrl,
+      });
+      if (res.rewardGranted && res.addedPoints > 0) {
+        setLinkStatusMsg(`🎉 链接已复制！首次分享已赠 +${res.addedPoints} AI 灵感点`);
+      } else {
+        setLinkStatusMsg('✓ 分享链接已复制（微信/X/Telegram 粘贴自带预览卡）');
+      }
+      setTimeout(() => setLinkStatusMsg(null), 5000);
+    } catch (err: any) {
+      setLinkStatusMsg(err?.message || '生成分享链接失败');
+      setTimeout(() => setLinkStatusMsg(null), 4000);
+    } finally {
+      setIsCreatingLink(false);
+    }
+  };
 
   const handleShare = async () => {
     if (!result.dataUrl) return;
@@ -202,7 +233,34 @@ export const ExportSuccessModal: React.FC<ExportSuccessModalProps> = ({
         </div>
 
         {/* Action Footer */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 px-4 py-3">
+        <div className="space-y-2 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 px-4 py-3">
+          {linkStatusMsg && (
+            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              {linkStatusMsg}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            disabled={isCreatingLink}
+            className="flex items-center gap-1.5 rounded-lg border border-coral/50 bg-coral/10 px-3 py-1.5 text-xs font-extrabold text-coral shadow-sm hover:bg-coral/15 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            title="生成带预览图的站内分享链接（首次分享赠 +5 AI 灵感点）"
+          >
+            {isCreatingLink ? (
+              <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <LinkSimpleIcon className="h-3.5 w-3.5" weight="bold" />
+            )}
+            <span>
+              {isCreatingLink
+                ? '生成中...'
+                : lang === 'zh'
+                ? '复制分享链接 (+5点)'
+                : 'Copy Share Link (+5pt)'}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={handleShare}
@@ -233,6 +291,7 @@ export const ExportSuccessModal: React.FC<ExportSuccessModalProps> = ({
           >
             {lang === 'zh' ? '完成' : lang === 'ja' ? '完了' : 'Done'}
           </button>
+          </div>
         </div>
       </div>
     </div>

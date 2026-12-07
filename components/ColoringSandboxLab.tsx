@@ -375,7 +375,7 @@ const BrandPaintCardHeader: React.FC<{
         {/* Fallback Finish Micro-Badge in Top-Left when no bottle image */}
         {!hasBottleImage && (
           <span
-            className={`pointer-events-none absolute top-1 left-1 px-1 py-0.5 text-[8px] font-bold leading-none ${
+            className={`bp-swatch-overlay-badge pointer-events-none absolute top-1 left-1 px-1 py-0.5 text-[8px] font-bold leading-none ${
               isBlueprint
                 ? "rounded-[2px] border border-slate-900/80 bg-white/90 text-slate-900 font-mono"
                 : "rounded bg-black/45 text-white backdrop-blur-xs"
@@ -2914,8 +2914,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
         const sy = Math.round(imgPt.y - half);
         const ctx = loupeCanvas.getContext("2d");
         if (ctx) {
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
+          ctx.imageSmoothingEnabled = false;
           ctx.fillStyle = "#0f172a";
           ctx.fillRect(0, 0, LSIZE, LSIZE);
           try {
@@ -2975,9 +2974,9 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           ctx.stroke();
         }
 
-        // Center the Crosshair Selector Ring directly on (targetX, targetY)
-        const left = targetX - LSIZE / 2;
-        const top = targetY - LSIZE / 2;
+        // Float the Studio Touch Loupe cleanly ABOVE (targetX, targetY) so the target point stays unobstructed
+        const left = Math.max(10, Math.min((window.innerWidth || 1024) - LSIZE - 10, targetX - LSIZE / 2));
+        const top = Math.max(26, targetY - LSIZE - 26);
         loupeContainer.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
         loupeContainer.style.opacity = "1";
       }
@@ -4843,11 +4842,11 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   );
                 }}
                 title={`${sw.brand} ${cleanCode} · ${sw.name} (${sw.hex}) — 点击自动同步 360° 色相环与和谐分色推荐`}
-                className={`bp-subcard bp-subcard-interactive group relative flex flex-col p-1.5 text-left transition cursor-pointer ${
+                className={`bp-subcard bp-subcard-interactive ${isSelected ? "bp-subcard-active" : ""} group relative flex flex-col p-1.5 text-left transition cursor-pointer ${
                   isBlueprint
                     ? `rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-500 ${
                         isSelected
-                          ? "bp-subcard-active bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)] shadow-[2px_2px_0px_#0F172A]"
+                          ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)] shadow-[2px_2px_0px_#0F172A]"
                           : "bg-white dark:bg-slate-800/90 hover:bg-[var(--accent-soft)] shadow-[2px_2px_0px_#0F172A]"
                       }`
                     : `rounded-lg border ${
@@ -4858,7 +4857,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 }`}
               >
                 <span
-                  className={`relative h-5 min-h-[20px] w-full shrink-0 ${
+                  className={`bp-swatch relative h-5 min-h-[20px] w-full shrink-0 ${
                     isBlueprint
                       ? "rounded-[2px] border-[1.5px] border-slate-900 dark:border-slate-400"
                       : "rounded-xs border border-black/15 dark:border-white/15"
@@ -4868,13 +4867,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   {isUsedOnCanvas && (
                     <span
                       title="已涂在模型画布上"
-                      className="absolute bottom-0.5 left-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-black/40"
+                      className="bp-used-dot absolute bottom-0.5 left-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-black/40"
                     />
                   )}
                   {isHarmonyBase && (
                     <span
                       title="当前色相环与和谐推荐基准锚点"
-                      className="absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-black text-white leading-none"
+                      className="bp-swatch-overlay-badge absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-black text-white leading-none"
                     >
                       ★
                     </span>
@@ -5103,11 +5102,11 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     setStatusMessage(`🏷️ 已选品牌油漆：${brandZh} ${cleanCode} ${p.name} (${p.hex})`);
                   }}
                   title={`${brandZh} ${cleanCode} · ${p.name} (${p.hex}) — 点击直接上色`}
-                  className={`bp-subcard bp-subcard-interactive group relative flex flex-col p-1.5 text-left transition cursor-pointer ${
+                  className={`bp-subcard bp-subcard-interactive ${isSelected ? "bp-subcard-active" : ""} group relative flex flex-col p-1.5 text-left transition cursor-pointer ${
                     isBlueprint
                       ? `rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-500 shadow-[2px_2px_0px_#0F172A] ${
                           isSelected
-                            ? "bp-subcard-active bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)]"
+                            ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)]"
                             : "bg-white dark:bg-slate-800/95 hover:bg-[var(--accent-soft)]"
                         }`
                       : `rounded-lg border ${
@@ -5249,7 +5248,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             {/* Custom 0°~360° Full Spectrum Hue Slider with Hue-Synchronized Thumb */}
             <div className="relative flex items-center h-5 w-full shrink-0 select-none">
               <div
-                className={`w-full h-3.5 ${
+                className={`bp-gradient-slider-track w-full h-3.5 ${
                   isBlueprint
                     ? "rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 shadow-[1.5px_1.5px_0px_#0F172A]"
                     : "rounded-full border border-black/20 dark:border-white/20 shadow-inner"
@@ -5261,7 +5260,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               />
               {/* Custom Hue-Colored Thumb (never hardcoded purple!) */}
               <div
-                className={`pointer-events-none absolute top-1/2 w-[18px] h-[18px] -translate-x-1/2 -translate-y-1/2 transition-transform ${
+                className={`bp-gradient-slider-thumb pointer-events-none absolute top-1/2 w-[18px] h-[18px] -translate-x-1/2 -translate-y-1/2 transition-transform ${
                   isBlueprint
                     ? "rounded-[4px] border-2 border-[#0F172A] ring-2 ring-inset ring-white shadow-[1.5px_1.5px_0px_#0F172A]"
                     : "rounded-full border-2 border-white ring-1 ring-black/35 shadow-md"
@@ -5300,7 +5299,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
             {/* 5×5 Value (Lightness) × Chroma (Saturation) Stepped Matrix */}
             <div
-              className={`p-2 space-y-1 shrink-0 ${
+              className={`bp-subcard p-2 space-y-1 shrink-0 ${
                 isBlueprint
                   ? "rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-900 shadow-[2px_2px_0px_#0F172A]"
                   : "rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50"
@@ -7007,7 +7006,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           left: `${Math.round(clampedDockX)}px`,
           top: `${Math.round(clampedDockY)}px`,
         }}
-        className={`notranslate absolute z-30 flex ${
+        className={`bp-floating-panel bp-floating-dock notranslate absolute z-30 flex ${
           isDockCollapsed
             ? "flex-col items-center p-1"
             : isHorizontalDock
@@ -7029,14 +7028,14 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             onPointerUp={handleCollapsedCubePointerEnd}
             onPointerCancel={handleCollapsedCubePointerEnd}
             title={`当前画笔与光影 (${shadingFullLabel}) · 按住可全画布任意无极拖动，点击原地展开工具坞`}
-            className={`relative w-[36px] h-[36px] sm:w-[42px] sm:h-[42px] flex flex-col items-center justify-center cursor-grab active:cursor-grabbing touch-none transition ${
+            className={`bp-floating-dock-cube relative w-[36px] h-[36px] sm:w-[42px] sm:h-[42px] flex flex-col items-center justify-center cursor-grab active:cursor-grabbing touch-none transition ${
               isBlueprint
                 ? "rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-[var(--accent-color)] text-white shadow-[2px_2px_0px_#0F172A]"
                 : "rounded-xl bg-[var(--accent-color)] text-white shadow-md backdrop-blur-md"
             }`}
           >
             {renderActiveToolIcon(17)}
-            <div className="mt-0.5 flex items-center gap-0.5 px-1 rounded-[3px] bg-black/30 text-[8px] font-mono font-black leading-tight text-white">
+            <div className="bp-swatch-overlay-badge mt-0.5 flex items-center gap-0.5 px-1 rounded-[3px] bg-black/30 text-[8px] font-mono font-black leading-tight text-white">
               <span>{shadingShortBadge}</span>
               {effectiveDockEdge === "right" ? (
                 <CaretLeftIcon className="w-2.5 h-2.5" weight="bold" />
@@ -7067,7 +7066,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 onPointerUp={handleDockHandlePointerEnd}
                 onPointerCancel={handleDockHandlePointerEnd}
                 title="⋮⋮ 按住可沿画布四边及四角无极自由拖拽停放"
-                className="flex items-center justify-center p-0.5 rounded hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-grab active:cursor-grabbing touch-none"
+                className="bp-floating-dock-handle flex items-center justify-center p-0.5 rounded hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-grab active:cursor-grabbing touch-none"
               >
                 {isHorizontalDock ? (
                   <DotsSixVerticalIcon className="w-3.5 h-3.5" weight="bold" />
@@ -7080,7 +7079,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 type="button"
                 onClick={() => handleToggleDockCollapse(true)}
                 title="收起为悬浮小方块（收起后可全画布 2D 无极拖拽摆放）"
-                className="flex items-center justify-center p-0.5 rounded hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"
+                className="bp-floating-dock-collapse flex items-center justify-center p-0.5 rounded hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"
               >
                 {effectiveDockEdge === "right" ? (
                   <CaretRightIcon className="w-3 h-3" weight="bold" />
@@ -7147,8 +7146,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             <div
               className={
                 isHorizontalDock
-                  ? "h-7 mx-0.5 border-l-[1.5px] border-dashed border-slate-400/90 dark:border-slate-500/90"
-                  : "w-7 my-0.5 border-t-[1.5px] border-dashed border-slate-400/90 dark:border-slate-500/90"
+                  ? "bp-floating-dock-divider h-7 mx-0.5 border-l-[1.5px] border-dashed border-slate-400/90 dark:border-slate-500/90"
+                  : "bp-floating-dock-divider w-7 my-0.5 border-t-[1.5px] border-dashed border-slate-400/90 dark:border-slate-500/90"
               }
             />
 
@@ -7177,13 +7176,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               {showShadingPopover && (
                 <div
                   onPointerDown={(e) => e.stopPropagation()}
-                  className={`absolute z-40 w-[300px] sm:w-[320px] p-2.5 space-y-2 ${shadingPopoverPositionClass} ${
+                  className={`bp-floating-panel absolute z-40 w-[300px] sm:w-[320px] p-2.5 space-y-2 ${shadingPopoverPositionClass} ${
                     isBlueprint
                       ? "rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-[#111827] shadow-[4px_4px_0px_#0F172A] dark:shadow-[4px_4px_0px_#020617]"
                       : "rounded-2xl border border-slate-200/90 dark:border-slate-700/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl"
                   }`}
                 >
-                  <div className="flex items-center justify-between px-1 pb-1 border-b border-dashed border-slate-300 dark:border-slate-700">
+                  <div className="bp-dashed-header flex items-center justify-between px-1 pb-1 border-b border-dashed border-slate-300 dark:border-slate-700">
                     <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                       <span className="tech-prefix">[SHADING]</span>
                       光影合成引擎
@@ -7232,7 +7231,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                           setShowShadingPopover(false);
                           setStatusMessage(`已切换光影模式：${opt.title}`);
                         }}
-                        className={`w-full flex flex-col gap-1 p-2.5 text-left transition cursor-pointer ${
+                        className={`bp-subcard ${active ? "bp-subcard-active" : ""} w-full flex flex-col gap-1 p-2.5 text-left transition cursor-pointer ${
                           isBlueprint
                             ? `rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 ${
                                 active
@@ -7249,7 +7248,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                         <div className="flex items-center justify-between gap-2 w-full">
                           <span className="text-xs font-black leading-snug">{opt.title}</span>
                           <span
-                            className={`shrink-0 px-1.5 py-0.5 font-mono text-[9px] font-black ${
+                            className={`bp-badge shrink-0 px-1.5 py-0.5 font-mono text-[9px] font-black ${
                               isBlueprint
                                 ? `rounded-[3px] border border-slate-900 ${
                                     active
@@ -7274,7 +7273,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                           {opt.desc}
                         </div>
                         <div
-                          className={`mt-0.5 inline-flex items-center self-start px-1.5 py-0.5 text-[9px] font-extrabold leading-snug ${
+                          className={`bp-badge mt-0.5 inline-flex items-center self-start px-1.5 py-0.5 text-[9px] font-extrabold leading-snug ${
                             isBlueprint
                               ? `rounded-[3px] border border-slate-900/70 font-mono ${
                                   active
@@ -7458,7 +7457,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
       <div className="flex items-center gap-1.5">
         <label
           title="点击打开系统调色盘自由选色"
-          className={`relative h-7 w-8 shrink-0 cursor-pointer overflow-hidden ${
+          className={`bp-swatch relative h-7 w-8 shrink-0 cursor-pointer overflow-hidden ${
             isBlueprint
               ? "rounded-[3px] border-[1.5px] border-slate-900 dark:border-slate-400 shadow-[1.5px_1.5px_0px_#0F172A]"
               : "rounded-md border border-slate-300 dark:border-slate-600"
@@ -7488,7 +7487,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           onChange={(e) => setSpecifyHexInput(e.target.value.toUpperCase())}
           placeholder="#HEX"
           maxLength={7}
-          className={`w-[74px] shrink-0 px-1.5 py-1 font-mono text-[10px] font-extrabold bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none ${
+          className={`bp-input w-[74px] shrink-0 px-1.5 py-1 font-mono text-[10px] font-extrabold bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none ${
             isBlueprint
               ? "rounded-[3px] border-[1.5px] border-slate-900 dark:border-slate-500"
               : "rounded-md border border-slate-300 dark:border-slate-700"
@@ -7500,7 +7499,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           value={specifyNameInput}
           onChange={(e) => setSpecifyNameInput(e.target.value)}
           placeholder="自定义名称/备注(可选)"
-          className={`min-w-0 flex-1 px-1.5 py-1 text-[10px] font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none ${
+          className={`bp-input min-w-0 flex-1 px-1.5 py-1 text-[10px] font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none ${
             isBlueprint
               ? "rounded-[3px] border-[1.5px] border-slate-900 dark:border-slate-500"
               : "rounded-md border border-slate-300 dark:border-slate-700"
@@ -7533,13 +7532,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               }}
               className={`shrink-0 flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold cursor-pointer transition ${
                 specifyCodeInput === m.paint.code
-                  ? "bg-[var(--accent-color)] text-white rounded"
-                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded hover:border-[var(--accent-color)]"
+                  ? "bp-pill-active bg-[var(--accent-color)] text-white rounded"
+                  : "bp-pill bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded hover:border-[var(--accent-color)]"
               }`}
               title={`点击选用 ${m.brandZh} ${m.paint.code} ${m.paint.name} (${m.paint.hex})`}
             >
               <span
-                className="h-2 w-2 rounded-[2px] border border-black/25 shrink-0"
+                className="bp-dot h-2 w-2 rounded-[2px] border border-black/25 shrink-0"
                 style={{ backgroundColor: m.paint.hex }}
               />
               <span className="font-mono font-extrabold">
@@ -7612,11 +7611,11 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 );
               }}
               title={`${sw.brand} ${sw.code} · ${sw.name} (${sw.hex}) — 点击直接切换此颜色上色，点右上「指定」可替换颜色`}
-              className={`bp-subcard group relative min-h-[74px] min-w-0 flex flex-col justify-between gap-1 p-2 text-left cursor-pointer ${
+              className={`bp-subcard ${isSelected ? "bp-subcard-active" : ""} group relative min-h-[74px] min-w-0 flex flex-col justify-between gap-1 p-2 text-left cursor-pointer ${
                 isBlueprint
                   ? `rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-500 ${
                       isSelected
-                        ? "bp-subcard-active bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)] shadow-[2px_2px_0px_#0F172A]"
+                        ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)] shadow-[2px_2px_0px_#0F172A]"
                         : "bg-white dark:bg-slate-800/95 hover:bg-[var(--accent-soft)] shadow-[1.5px_1.5px_0px_#0F172A]"
                     }`
                   : `rounded-lg border ${
@@ -7628,7 +7627,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             >
               <span
                 style={{ backgroundColor: sw.hex }}
-                className={`relative h-6 min-h-[22px] w-full shrink-0 ${
+                className={`bp-swatch relative h-6 min-h-[22px] w-full shrink-0 ${
                   isBlueprint
                     ? "rounded-[2px] border-[1.5px] border-slate-900 dark:border-slate-400"
                     : "rounded-xs border border-black/15 dark:border-white/15"
@@ -7637,13 +7636,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 {isUsedOnCanvas && (
                   <span
                     title="已涂在模型画布上"
-                    className="absolute bottom-0.5 left-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-black/40"
+                    className="bp-used-dot absolute bottom-0.5 left-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-black/40"
                   />
                 )}
                 {isHarmonyBase && (
                   <span
                     title="当前基准锚点色"
-                    className="absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-black text-white leading-none"
+                    className="bp-swatch-overlay-badge absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-black text-white leading-none"
                   >
                     ★
                   </span>
@@ -7713,7 +7712,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             : { right: "12px" }),
           width: isCanvasStagingOpen ? `${canvasStagingBox.w}px` : "auto",
         }}
-        className={`hidden lg:flex flex-col absolute z-30 select-none overflow-hidden ${
+        className={`bp-floating-panel hidden lg:flex flex-col absolute z-30 select-none overflow-hidden ${
           isBlueprint
             ? "rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white/95 dark:bg-[#111827]/95 shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617]"
             : "rounded-2xl border border-slate-200/90 dark:border-slate-700/90 bg-white/92 dark:bg-slate-900/92 backdrop-blur-md shadow-xl"
@@ -7735,7 +7734,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               ⠿
             </span>
             <span
-              className="h-3.5 w-3.5 rounded-xs border border-black/25 shrink-0"
+              className="bp-swatch h-3.5 w-3.5 rounded-xs border border-black/25 shrink-0"
               style={{ backgroundColor: activeHex }}
             />
             <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 truncate">
@@ -7790,7 +7789,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
             {/* Dedicated Bottom Resize Bar (completely separated from swatch cards to prevent cursor flickering) */}
             <div
-              className={`h-[18px] shrink-0 flex items-center justify-between select-none touch-none ${
+              className={`bp-floating-resize-bar h-[18px] shrink-0 flex items-center justify-between select-none touch-none ${
                 isBlueprint
                   ? "border-t border-dashed border-slate-300 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90"
                   : "border-t border-slate-200/70 dark:border-slate-800/70 bg-slate-50/80 dark:bg-slate-900/60"
@@ -7803,7 +7802,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 onPointerUp={endCanvasStagingDrag}
                 onPointerCancel={endCanvasStagingDrag}
                 title="拖拽左下角：自由调整容器左右宽度与上下高度（内部色卡自动重排）"
-                className="h-full w-8 pl-1.5 flex items-center justify-start cursor-nesw-resize text-[10px] font-mono font-black text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+                className="bp-floating-resize-handle h-full w-8 pl-1.5 flex items-center justify-start cursor-nesw-resize text-[10px] font-mono font-black text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
               >
                 ◣
               </div>
@@ -7815,7 +7814,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 onPointerUp={endCanvasStagingDrag}
                 onPointerCancel={endCanvasStagingDrag}
                 title="上下拖拽调整容器高度"
-                className="h-full flex-1 flex items-center justify-center cursor-ns-resize text-[9px] font-mono text-slate-300 dark:text-slate-600 hover:text-slate-500"
+                className="bp-floating-resize-handle h-full flex-1 flex items-center justify-center cursor-ns-resize text-[9px] font-mono text-slate-300 dark:text-slate-600 hover:text-slate-500"
               >
                 ══
               </div>
@@ -7827,7 +7826,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 onPointerUp={endCanvasStagingDrag}
                 onPointerCancel={endCanvasStagingDrag}
                 title="拖拽右下角：自由调整容器左右宽度与上下高度（内部色卡自动重排）"
-                className="h-full w-8 pr-1.5 flex items-center justify-end cursor-nwse-resize text-[10px] font-mono font-black text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+                className="bp-floating-resize-handle h-full w-8 pr-1.5 flex items-center justify-end cursor-nwse-resize text-[10px] font-mono font-black text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
               >
                 ◢
               </div>
@@ -8473,7 +8472,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           } shrink-0 min-h-0 flex-col overflow-hidden ${cardSurfaceClass}`}
           translate="no"
         >
-          <div className="flex-1 min-h-0 overflow-y-auto p-3 pb-14 flex flex-col gap-3">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 pb-16 flex flex-col gap-3">
             {renderPaletteSection()}
           </div>
 
@@ -8488,7 +8487,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               }
             }}
             title="进入下一步：选漆与微调（匹配现成品牌油漆或查看几滴白/黑微调补正方案）"
-            className={`absolute bottom-2.5 right-3 z-20 inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-extrabold transition cursor-pointer shadow-lg ${primaryActionBtnClass}`}
+            className="bp-fab absolute bottom-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-accent text-white border border-slate-200/80 dark:border-slate-700 px-4 py-2 text-[13px] font-extrabold shadow-[0_6px_20px_rgba(15,23,42,0.18)] hover:scale-[1.03] active:scale-[0.97] transition cursor-pointer"
             translate="no"
           >
             <span>下一步：选漆与微调 ➔</span>
@@ -8649,12 +8648,19 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           willChange: "transform, opacity",
         }}
       >
-        <div className="absolute -top-5 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-slate-950/92 px-2 py-0.5 font-mono text-[9px] font-bold text-white shadow-md border border-white/25 whitespace-nowrap">
+        <div
+          className="absolute -top-6 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold shadow-md whitespace-nowrap"
+          style={{
+            backgroundColor: "rgba(15, 23, 42, 0.94)",
+            color: "#FFFFFF",
+            border: "1px solid rgba(255, 255, 255, 0.28)",
+          }}
+        >
           <span
             className="inline-block h-2 w-2 rounded-full border border-white/75 shrink-0"
             style={{ backgroundColor: activeHex }}
           />
-          <span>⊕ 准星选取器</span>
+          <span>⊕ 像素准星</span>
         </div>
         <div className="relative flex items-center justify-center h-[92px] w-[92px]">
           <canvas
@@ -8662,6 +8668,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             width={92}
             height={92}
             className="h-[92px] w-[92px] rounded-full border-[2.5px] border-white shadow-[0_4px_18px_rgba(0,0,0,0.45)] ring-2 ring-slate-950/60"
+            style={{ imageRendering: "pixelated" }}
           />
           <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-[2px] h-2 bg-amber-400 rounded-full shadow-[0_0_2px_#000]" />
           <span className="absolute -left-1 top-1/2 -translate-y-1/2 h-[2px] w-2 bg-amber-400 rounded-full shadow-[0_0_2px_#000]" />

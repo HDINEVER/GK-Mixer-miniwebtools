@@ -5,11 +5,102 @@
 
 export const DEFAULT_ARK_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
 export const DEFAULT_ARK_MODEL = "doubao-seedream-5-5-261028";
-export const FREE_TRIAL_CREDITS = 20;
+export const DEFAULT_QUICKROUTER_BASE_URL = "https://api.quickrouter.ai";
+export const DEFAULT_QUICKROUTER_MODEL = "gemini-3.1-flash-image";
+export const DEFAULT_AFDIAN_USER_ID = "8ca6ef6efad511eca82152540025c377";
+export const DEFAULT_AFDIAN_API_BASE_URL = "https://ifdian.net/api/open";
+export const DEFAULT_AFDIAN_HOME_URL = "https://ifdian.net/a/hdinever";
+export const FREE_TRIAL_CREDITS = 0;
+export const SHARE_REWARD_CREDITS = 5;
+
+export const OFFICIAL_QUICKROUTER_MODELS = {
+  "gemini-3.1-flash-image": {
+    key: "gemini-3.1-flash-image",
+    provider: "quickrouter",
+    protocol: "gemini-v1beta",
+    defaultModelId: "gemini-3.1-flash-image",
+    label: "Gemini 3.1 Flash",
+    cost1k: 5,
+    cost2k: 7,
+    supportsTransparent: false,
+  },
+  "gemini-3.1-flash-image-preview": {
+    key: "gemini-3.1-flash-image-preview",
+    provider: "quickrouter",
+    protocol: "gemini-v1beta",
+    defaultModelId: "gemini-3.1-flash-image-preview",
+    label: "Gemini 3.1 Flash Preview",
+    cost1k: 5,
+    cost2k: 7,
+    supportsTransparent: false,
+  },
+  "gemini-nano-banana-2.1": {
+    key: "gemini-nano-banana-2.1",
+    provider: "quickrouter",
+    protocol: "gemini-v1beta",
+    defaultModelId: "gemini-nano-banana-2.1",
+    label: "Nano Banana 2.1",
+    cost1k: 5,
+    cost2k: 7,
+    supportsTransparent: false,
+  },
+  "gemini-3-pro-image": {
+    key: "gemini-3-pro-image",
+    provider: "quickrouter",
+    protocol: "gemini-v1beta",
+    defaultModelId: "gemini-3-pro-image",
+    label: "Gemini 3 Pro Image",
+    cost1k: 10,
+    cost2k: 15,
+    supportsTransparent: false,
+  },
+  "gpt-image-2.6-sunburst": {
+    key: "gpt-image-2.6-sunburst",
+    provider: "quickrouter",
+    protocol: "openai-gpt-image",
+    defaultModelId: "gpt-image-2.6-sunburst",
+    label: "GPT Image 2.6 Sunburst",
+    cost1k: 8,
+    cost2k: 14,
+    supportsTransparent: true,
+  },
+  "gpt-image-2.6-flare": {
+    key: "gpt-image-2.6-flare",
+    provider: "quickrouter",
+    protocol: "openai-gpt-image",
+    defaultModelId: "gpt-image-2.6-flare",
+    label: "GPT Image 2.6 Flare",
+    cost1k: 5,
+    cost2k: 8,
+    supportsTransparent: true,
+  },
+  "grok-imagine-image": {
+    key: "grok-imagine-image",
+    provider: "quickrouter",
+    protocol: "openai-grok",
+    defaultModelId: "grok-imagine-image",
+    label: "Grok Imagine",
+    cost1k: 3,
+    cost2k: 4,
+    supportsTransparent: false,
+  },
+  "qwen-image-3.0-pro": {
+    key: "qwen-image-3.0-pro",
+    provider: "quickrouter",
+    protocol: "openai-qwen",
+    defaultModelId: "qwen-image-3.0-pro",
+    label: "Qwen Image 3.0 Pro",
+    cost1k: 5,
+    cost2k: 9,
+    supportsTransparent: false,
+  },
+};
 
 export const OFFICIAL_ARK_MODELS = {
   "seedream-5.5": {
     key: "seedream-5.5",
+    provider: "ark",
+    protocol: "ark-seedream",
     defaultModelId: "doubao-seedream-5-5-261028",
     label: "Seedream 5.5",
     cost1k: 4,
@@ -18,6 +109,8 @@ export const OFFICIAL_ARK_MODELS = {
   },
   "seedream-5.0-pro": {
     key: "seedream-5.0-pro",
+    provider: "ark",
+    protocol: "ark-seedream",
     defaultModelId: "doubao-seedream-5-0-pro-260628",
     label: "Seedream 5.0 Pro",
     cost1k: 8,
@@ -26,16 +119,32 @@ export const OFFICIAL_ARK_MODELS = {
   },
 };
 
-export const COST_PER_RENDER_1K = OFFICIAL_ARK_MODELS["seedream-5.5"].cost1k;
-export const COST_PER_RENDER_2K = OFFICIAL_ARK_MODELS["seedream-5.5"].cost2k;
+export const OFFICIAL_MODELS = {
+  ...OFFICIAL_QUICKROUTER_MODELS,
+  ...OFFICIAL_ARK_MODELS,
+};
+
+export const COST_PER_RENDER_1K = OFFICIAL_QUICKROUTER_MODELS["gemini-3.1-flash-image"].cost1k;
+export const COST_PER_RENDER_2K = OFFICIAL_QUICKROUTER_MODELS["gemini-3.1-flash-image"].cost2k;
 export const COST_PER_RENDER = COST_PER_RENDER_2K;
 
 export function resolveOfficialRenderSpec(rawModelKey, rawSize, env) {
-  const normalizedModel = String(rawModelKey || "seedream-5.5").trim().toLowerCase();
-  const isPro50 = normalizedModel.includes("5-0") || normalizedModel.includes("5.0");
-  const modelMeta = isPro50
-    ? OFFICIAL_ARK_MODELS["seedream-5.0-pro"]
-    : OFFICIAL_ARK_MODELS["seedream-5.5"];
+  const defaultKey =
+    env && env.QUICKROUTER_API_KEY
+      ? DEFAULT_QUICKROUTER_MODEL
+      : "seedream-5.5";
+  const normalizedModel = String(rawModelKey || defaultKey).trim().toLowerCase();
+
+  let modelMeta = OFFICIAL_MODELS[normalizedModel];
+  if (!modelMeta) {
+    if (normalizedModel.includes("5-0") || normalizedModel.includes("5.0")) {
+      modelMeta = OFFICIAL_ARK_MODELS["seedream-5.0-pro"];
+    } else if (normalizedModel.includes("5-5") || normalizedModel.includes("5.5") || normalizedModel.includes("seedream")) {
+      modelMeta = OFFICIAL_ARK_MODELS["seedream-5.5"];
+    } else {
+      modelMeta = OFFICIAL_MODELS[defaultKey];
+    }
+  }
 
   let modelId = modelMeta.defaultModelId;
   if (modelMeta.key === "seedream-5.5") {
@@ -44,7 +153,7 @@ export function resolveOfficialRenderSpec(rawModelKey, rawSize, env) {
       (env && env.ARK_SEEDREAM_MODEL && /5-5|5\.5/i.test(env.ARK_SEEDREAM_MODEL)
         ? env.ARK_SEEDREAM_MODEL
         : modelMeta.defaultModelId);
-  } else {
+  } else if (modelMeta.key === "seedream-5.0-pro") {
     modelId = (env && env.ARK_MODEL_50_PRO) || modelMeta.defaultModelId;
   }
 
@@ -52,6 +161,8 @@ export function resolveOfficialRenderSpec(rawModelKey, rawSize, env) {
   const is1K = normalizedSize === "1K" || normalizedSize === "1080P";
   return {
     key: modelMeta.key,
+    provider: modelMeta.provider,
+    protocol: modelMeta.protocol,
     modelId,
     modelLabel: modelMeta.label,
     size: is1K ? "1K" : "2K",
@@ -133,6 +244,84 @@ async function sha256Short(text) {
   return bytesToHex(new Uint8Array(digest)).slice(0, 16);
 }
 
+/**
+ * Pure-JS RFC-1321 MD5 (UTF-8 -> 32-char lowercase hex).
+ * Works identically in Cloudflare Pages Functions, Workers, and Node.js Vite dev.
+ */
+export function md5Hex(input) {
+  const bytes = new TextEncoder().encode(String(input ?? ""));
+  const bitLen = bytes.length * 8;
+  const paddedLen = (((bytes.length + 8) >> 6) + 1) << 6;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(bytes);
+  buf[bytes.length] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setUint32(paddedLen - 8, bitLen >>> 0, true);
+  view.setUint32(paddedLen - 4, Math.floor(bitLen / 0x100000000) >>> 0, true);
+
+  let a0 = 0x67452301;
+  let b0 = 0xefcdab89;
+  let c0 = 0x98badcfe;
+  let d0 = 0x10325476;
+
+  const S = [
+    7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+  ];
+  const K = new Uint32Array(64);
+  for (let i = 0; i < 64; i++) {
+    K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+  }
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    const M = new Uint32Array(16);
+    for (let j = 0; j < 16; j++) {
+      M[j] = view.getUint32(offset + j * 4, true);
+    }
+    let A = a0;
+    let B = b0;
+    let C = c0;
+    let D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F = 0;
+      let g = 0;
+      if (i < 16) {
+        F = (B & C) | (~B & D);
+        g = i;
+      } else if (i < 32) {
+        F = (D & B) | (~D & C);
+        g = (5 * i + 1) % 16;
+      } else if (i < 48) {
+        F = B ^ C ^ D;
+        g = (3 * i + 5) % 16;
+      } else {
+        F = C ^ (B | ~D);
+        g = (7 * i) % 16;
+      }
+      const temp = (A + F + K[i] + M[g]) >>> 0;
+      const rot = (temp << S[i]) | (temp >>> (32 - S[i]));
+      A = D;
+      D = C;
+      C = B;
+      B = (B + rot) >>> 0;
+    }
+    a0 = (a0 + A) >>> 0;
+    b0 = (b0 + B) >>> 0;
+    c0 = (c0 + C) >>> 0;
+    d0 = (d0 + D) >>> 0;
+  }
+
+  const out = new Uint8Array(16);
+  const outView = new DataView(out.buffer);
+  outView.setUint32(0, a0, true);
+  outView.setUint32(4, b0, true);
+  outView.setUint32(8, c0, true);
+  outView.setUint32(12, d0, true);
+  return bytesToHex(out);
+}
+
 // ==========================================
 // KV / Memory Storage Abstraction
 // ==========================================
@@ -160,6 +349,21 @@ async function storePutJson(env, key, value, ttlSeconds) {
   memoryStore.set(key, value);
 }
 
+async function storeDelete(env, key) {
+  const kv = env && env.AI_CREDITS_KV;
+  if (kv && typeof kv.delete === "function") {
+    await kv.delete(key);
+    return;
+  }
+  memoryStore.delete(key);
+}
+
+function randomTokenHex(bytesLen = 16) {
+  const bytes = new Uint8Array(bytesLen);
+  getCrypto().getRandomValues(bytes);
+  return bytesToHex(bytes);
+}
+
 export function normalizePasskey(raw) {
   const cleaned = String(raw || "")
     .trim()
@@ -171,10 +375,31 @@ export function normalizePasskey(raw) {
   return cleaned;
 }
 
+export function isAdminUnlimitedPasskey(env, validKey) {
+  if (!validKey || !env || !env.ADMIN_UNLIMITED_PASSKEYS) return false;
+  const configured = String(env.ADMIN_UNLIMITED_PASSKEYS)
+    .split(/[\s,;]+/)
+    .map((s) => normalizePasskey(s))
+    .filter(Boolean);
+  return configured.includes(validKey);
+}
+
 export async function getOrInitWallet(env, passkey, clientIp = "unknown") {
   const validKey = normalizePasskey(passkey);
   if (!validKey) {
     throw new Error("无效的通行证密钥格式");
+  }
+  if (isAdminUnlimitedPasskey(env, validKey)) {
+    return {
+      passkey: validKey,
+      credits: 999999,
+      totalPurchased: 0,
+      totalUsed: 0,
+      trialGranted: false,
+      isAdmin: true,
+      unlimited: true,
+      updatedAt: Date.now(),
+    };
   }
   const storageKey = `wallet:${validKey}`;
   const existing = await storeGetJson(env, storageKey);
@@ -182,23 +407,10 @@ export async function getOrInitWallet(env, passkey, clientIp = "unknown") {
     return existing;
   }
 
-  // Anti-abuse check per IP for initial free trial grant
-  let initialCredits = FREE_TRIAL_CREDITS;
-  if (clientIp && clientIp !== "unknown" && clientIp !== "127.0.0.1") {
-    const ipHash = await sha256Short(`trial-ip:${clientIp}`);
-    const ipKey = `trial_ip:${ipHash}`;
-    const ipRecord = (await storeGetJson(env, ipKey)) || { count: 0 };
-    if (ipRecord.count >= 2) {
-      initialCredits = 0;
-    } else {
-      await storePutJson(
-        env,
-        ipKey,
-        { count: ipRecord.count + 1, updatedAt: Date.now() },
-        60 * 60 * 24 * 30
-      );
-    }
-  }
+  // New passkeys start at 0 credits to eliminate IP/incognito farming;
+  // users can claim a one-time +5 credit bonus by generating a site share link,
+  // or redeem a 0-yuan starter / paid CDK code.
+  const initialCredits = FREE_TRIAL_CREDITS;
 
   const wallet = {
     passkey: validKey,
@@ -206,6 +418,7 @@ export async function getOrInitWallet(env, passkey, clientIp = "unknown") {
     totalPurchased: 0,
     totalUsed: 0,
     trialGranted: initialCredits > 0,
+    shareRewardClaimed: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -213,8 +426,172 @@ export async function getOrInitWallet(env, passkey, clientIp = "unknown") {
   return wallet;
 }
 
+/**
+ * 站内作品分享一次性奖励（每个通行证终身 1 次 +5 点，同公网 IP 30 天内最多 2 次防刷）
+ */
+export async function claimShareReward(env, passkey, clientIp = "unknown") {
+  const wallet = await getOrInitWallet(env, passkey, clientIp);
+  if (wallet.unlimited) {
+    return {
+      rewardGranted: false,
+      alreadyClaimed: true,
+      addedPoints: 0,
+      reason: "admin_unlimited",
+      wallet,
+    };
+  }
+  if (wallet.shareRewardClaimed) {
+    return {
+      rewardGranted: false,
+      alreadyClaimed: true,
+      addedPoints: 0,
+      reason: "already_claimed",
+      wallet,
+    };
+  }
+
+  // Per-IP anti-abuse rate cap (max 2 share rewards per IP per 30 days)
+  if (clientIp && clientIp !== "unknown" && clientIp !== "127.0.0.1") {
+    const ipHash = await sha256Short(`share-reward-ip:${clientIp}`);
+    const ipKey = `share_reward_ip:${ipHash}`;
+    const ipRecord = (await storeGetJson(env, ipKey)) || { count: 0 };
+    if (ipRecord.count >= 2) {
+      return {
+        rewardGranted: false,
+        alreadyClaimed: false,
+        addedPoints: 0,
+        reason: "ip_limit_reached",
+        wallet,
+      };
+    }
+    await storePutJson(
+      env,
+      ipKey,
+      { count: ipRecord.count + 1, updatedAt: Date.now() },
+      60 * 60 * 24 * 30
+    );
+  }
+
+  const updated = {
+    ...wallet,
+    credits: wallet.credits + SHARE_REWARD_CREDITS,
+    shareRewardClaimed: true,
+    shareRewardAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  await storePutJson(env, `wallet:${wallet.passkey}`, updated);
+  return {
+    rewardGranted: true,
+    alreadyClaimed: false,
+    addedPoints: SHARE_REWARD_CREDITS,
+    reason: "granted",
+    wallet: updated,
+  };
+}
+
+function generateShareId(len = 9) {
+  const alphabet = "23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
+  const bytes = new Uint8Array(len);
+  getCrypto().getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+
+const VALID_SHARE_KINDS = new Set(["ai_render", "project_poster", "swatch_card"]);
+const SHARE_TTL_SECONDS = 60 * 60 * 24 * 90; // 90 days
+
+export async function createShareSnapshot(env, body, clientIp = "unknown", siteOrigin = "") {
+  const rawKind = String(body?.kind || "swatch_card").trim();
+  const kind = VALID_SHARE_KINDS.has(rawKind) ? rawKind : "swatch_card";
+  const title = String(body?.title || "GK-Mixer 涂装配色作品").trim().slice(0, 80);
+  const subtitle = String(
+    body?.subtitle || "模型喷涂调色模拟 · 悬浮色卡标注 · AI 涂装效果预览"
+  )
+    .trim()
+    .slice(0, 160);
+  const rawImage = String(body?.imageDataUrl || "").trim();
+  const swatches = Array.isArray(body?.swatches)
+    ? body.swatches
+        .map((s) => String(s || "").trim())
+        .filter((s) => /^#[0-9A-Fa-f]{6}$/.test(s))
+        .slice(0, 8)
+    : [];
+
+  let mimeType = "";
+  let imageBase64 = "";
+  if (rawImage) {
+    const parsed = parseDataUri(rawImage);
+    // Cap payload to ~700KB base64 so KV writes stay fast and well under limits
+    if (parsed.base64.length > 950_000) {
+      throw new Error("分享预览图体积过大，请重试");
+    }
+    mimeType = parsed.mimeType;
+    imageBase64 = parsed.base64;
+  }
+
+  const shareId = generateShareId(9);
+  const record = {
+    id: shareId,
+    kind,
+    title,
+    subtitle,
+    swatches,
+    mimeType,
+    imageBase64,
+    createdAt: Date.now(),
+  };
+
+  await storePutJson(env, `share:${shareId}`, record, SHARE_TTL_SECONDS);
+
+  let reward = {
+    rewardGranted: false,
+    alreadyClaimed: false,
+    addedPoints: 0,
+    reason: "no_passkey",
+    wallet: null,
+  };
+  const validPasskey = normalizePasskey(body?.passkey);
+  if (validPasskey) {
+    reward = await claimShareReward(env, validPasskey, clientIp);
+  }
+
+  const cleanOrigin = String(siteOrigin || "https://gk-colormixer.com.hdinever.top").replace(
+    /\/+$/,
+    ""
+  );
+  return {
+    ok: true,
+    shareId,
+    shareUrl: `${cleanOrigin}/s/${shareId}`,
+    ogImageUrl: imageBase64
+      ? `${cleanOrigin}/api/share?id=${shareId}&raw=1`
+      : `${cleanOrigin}/og-image.png`,
+    rewardGranted: reward.rewardGranted,
+    alreadyClaimed: reward.alreadyClaimed,
+    addedPoints: reward.addedPoints,
+    rewardReason: reward.reason,
+    wallet: reward.wallet || undefined,
+  };
+}
+
+export async function getShareSnapshot(env, rawId) {
+  const cleanId = String(rawId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!cleanId || cleanId.length < 4 || cleanId.length > 32) return null;
+  return storeGetJson(env, `share:${cleanId}`);
+}
+
+export function decodeBase64Bytes(b64) {
+  return base64ToUint8Array(b64);
+}
+
 export async function deductWalletCredits(env, passkey, amount, clientIp) {
   const wallet = await getOrInitWallet(env, passkey, clientIp);
+  if (wallet.unlimited) {
+    return { ok: true, wallet };
+  }
   if (wallet.credits < amount) {
     return { ok: false, wallet };
   }
@@ -231,6 +608,9 @@ export async function deductWalletCredits(env, passkey, amount, clientIp) {
 export async function refundWalletCredits(env, passkey, amount) {
   const validKey = normalizePasskey(passkey);
   if (!validKey) return null;
+  if (isAdminUnlimitedPasskey(env, validKey)) {
+    return getOrInitWallet(env, validKey);
+  }
   const existing = await storeGetJson(env, `wallet:${validKey}`);
   if (!existing) return null;
   const updated = {
@@ -298,6 +678,520 @@ export async function redeemSignedCode(env, passkey, rawCode, clientIp) {
   };
   await storePutJson(env, `wallet:${wallet.passkey}`, updatedWallet);
   return { addedPoints: points, wallet: updatedWallet };
+}
+
+// ==========================================
+// 爱发电 OpenAPI 订单号自助核销（方案 B：主动查单验真 + KV 防重放）
+// ==========================================
+function parsePlanPointsMap(raw) {
+  if (!raw) return {};
+  try {
+    const obj = JSON.parse(String(raw));
+    return obj && typeof obj === "object" ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function matchTierPointsByUnitYuan(yuan) {
+  if (!Number.isFinite(yuan) || yuan <= 0) return 0;
+  // Exact 5-tier matches (with small tolerance for coupon/discount rounding)
+  if (Math.abs(yuan - 139) <= 2) return 1200;
+  if (Math.abs(yuan - 69.9) <= 1.5) return 550;
+  if (Math.abs(yuan - 29.9) <= 1) return 220;
+  if (Math.abs(yuan - 15) <= 0.6) return 100;
+  if (Math.abs(yuan - 9.9) <= 0.6) return 60;
+  // Fallback for arbitrary custom sponsorship amount (~¥0.165/pt)
+  return Math.max(5, Math.round(yuan / 0.165));
+}
+
+export function resolveAfdianOrderPoints(order, env) {
+  const planMap = parsePlanPointsMap(env && env.AFDIAN_PLAN_POINTS_MAP);
+  const skuDetails = Array.isArray(order?.sku_detail) ? order.sku_detail : [];
+
+  // 1. Explicit SKU mapping if configured
+  if (skuDetails.length > 0 && Object.keys(planMap).length > 0) {
+    let skuSum = 0;
+    let allMapped = true;
+    for (const sku of skuDetails) {
+      const skuId = String(sku?.sku_id || "").trim();
+      const count = Math.max(1, parseInt(String(sku?.count || 1), 10) || 1);
+      const pts = Number(planMap[skuId]);
+      if (Number.isFinite(pts) && pts > 0) {
+        skuSum += pts * count;
+      } else {
+        allMapped = false;
+      }
+    }
+    if (allMapped && skuSum > 0) {
+      return skuSum;
+    }
+  }
+
+  // 2. Explicit plan_id mapping if configured
+  const planId = String(order?.plan_id || "").trim();
+  const monthCount = Math.max(1, parseInt(String(order?.month || 1), 10) || 1);
+  if (planId && Number(planMap[planId]) > 0) {
+    return Math.round(Number(planMap[planId]) * monthCount);
+  }
+
+  // 3. Zero-config amount-based tier resolution (uses show_amount first so coupons/discounts don't shortchange tier, falls back to total_amount)
+  const showAmt = parseFloat(String(order?.show_amount || "0"));
+  const totalAmt = parseFloat(String(order?.total_amount || "0"));
+  const effectiveAmt = Number.isFinite(showAmt) && showAmt > 0 ? showAmt : totalAmt;
+  if (!Number.isFinite(effectiveAmt) || effectiveAmt <= 0) {
+    return 0;
+  }
+
+  // If multiple units bought (e.g. month > 1 or sku_detail count > 1), match per-unit tier
+  const totalSkuCount = skuDetails.reduce(
+    (sum, s) => sum + Math.max(1, parseInt(String(s?.count || 1), 10) || 1),
+    0
+  );
+  const qty = totalSkuCount > 1 ? totalSkuCount : monthCount;
+  if (qty > 1) {
+    return matchTierPointsByUnitYuan(effectiveAmt / qty) * qty;
+  }
+  return matchTierPointsByUnitYuan(effectiveAmt);
+}
+
+export async function queryAfdianOrderByNo(env, outTradeNo) {
+  const apiToken = String((env && env.AFDIAN_API_TOKEN) || "").trim();
+  const userId = String((env && env.AFDIAN_USER_ID) || DEFAULT_AFDIAN_USER_ID).trim();
+  if (!apiToken) {
+    throw new Error("服务端尚未配置爱发电 AFDIAN_API_TOKEN，暂无法在线核验订单号");
+  }
+  if (!userId) {
+    throw new Error("服务端尚未配置爱发电 AFDIAN_USER_ID");
+  }
+
+  const paramsStr = JSON.stringify({ out_trade_no: outTradeNo });
+  const ts = Math.floor(Date.now() / 1000);
+  const sign = md5Hex(`${apiToken}params${paramsStr}ts${ts}user_id${userId}`);
+  const payload = JSON.stringify({
+    user_id: userId,
+    params: paramsStr,
+    ts,
+    sign,
+  });
+
+  const primaryBase = String(
+    (env && env.AFDIAN_API_BASE_URL) || DEFAULT_AFDIAN_API_BASE_URL
+  ).replace(/\/+$/, "");
+  const endpoints = [
+    `${primaryBase}/query-order`,
+    primaryBase.includes("ifdian.net")
+      ? "https://afdian.com/api/open/query-order"
+      : "https://ifdian.net/api/open/query-order",
+  ];
+
+  let lastErr = null;
+  for (const endpoint of endpoints) {
+    try {
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data) {
+        lastErr = new Error(`爱发电查单接口返回异常 (HTTP ${resp.status})`);
+        continue;
+      }
+      if (Number(data.ec) !== 200) {
+        throw new Error(`爱发电接口校验失败：${data.em || `ec=${data.ec}`}`);
+      }
+      const list = Array.isArray(data?.data?.list) ? data.data.list : [];
+      const matched = list.find(
+        (item) => String(item?.out_trade_no || "").trim() === outTradeNo
+      );
+      return matched || null;
+    } catch (err) {
+      lastErr = err;
+      if (String(err?.message || "").includes("爱发电接口校验失败")) {
+        throw err;
+      }
+    }
+  }
+  throw lastErr || new Error("连接爱发电查单接口失败，请稍后重试");
+}
+
+export async function redeemAfdianOrder(env, passkey, rawOrderNo, clientIp) {
+  const outTradeNo = String(rawOrderNo || "")
+    .trim()
+    .replace(/\s+/g, "");
+  if (!/^\d{16,36}$/.test(outTradeNo)) {
+    throw new Error("爱发电订单号格式不正确（通常为 20~30 位纯数字）");
+  }
+
+  const usedKey = `afdian_order_used:${outTradeNo}`;
+  const alreadyUsed = await storeGetJson(env, usedKey);
+  if (alreadyUsed) {
+    const validPasskey = normalizePasskey(passkey);
+    const boundPasskey = normalizePasskey(alreadyUsed.redeemedBy);
+    if (boundPasskey) {
+      const boundWallet = await getOrInitWallet(env, boundPasskey, clientIp);
+      if (validPasskey && boundPasskey === validPasskey) {
+        return {
+          addedPoints: 0,
+          alreadyOnCurrentPasskey: true,
+          recoveredFromOrder: false,
+          boundPasskey,
+          wallet: boundWallet,
+          source: "afdian_order",
+          orderNo: outTradeNo,
+        };
+      }
+      return {
+        addedPoints: 0,
+        alreadyOnCurrentPasskey: false,
+        recoveredFromOrder: true,
+        boundPasskey,
+        wallet: boundWallet,
+        source: "afdian_order_recover",
+        orderNo: outTradeNo,
+      };
+    }
+    throw new Error("该爱发电订单已核销过，点数不可重复领取");
+  }
+
+  const order = await queryAfdianOrderByNo(env, outTradeNo);
+  if (!order) {
+    throw new Error("未在爱发电查到该订单号，请核对是否复制完整（或刚付款请等待 5 秒后重试）");
+  }
+  if (Number(order.status) !== 2) {
+    throw new Error("该订单尚未完成付款（或已退款），无法核销点数");
+  }
+
+  const points = resolveAfdianOrderPoints(order, env);
+  if (!Number.isFinite(points) || points <= 0) {
+    throw new Error("无法识别该订单对应的点数额度，请联系作者处理");
+  }
+
+  const wallet = await getOrInitWallet(env, passkey, clientIp);
+  await storePutJson(env, usedKey, {
+    outTradeNo,
+    planId: order.plan_id || "",
+    showAmount: order.show_amount || order.total_amount || "",
+    points,
+    redeemedBy: wallet.passkey,
+    redeemedAt: Date.now(),
+  });
+
+  const updatedWallet = {
+    ...wallet,
+    credits: wallet.credits + points,
+    totalPurchased: (wallet.totalPurchased || 0) + points,
+    lastOrderNo: outTradeNo,
+    updatedAt: Date.now(),
+  };
+  await storePutJson(env, `wallet:${wallet.passkey}`, updatedWallet);
+  return {
+    addedPoints: points,
+    alreadyOnCurrentPasskey: false,
+    recoveredFromOrder: false,
+    boundPasskey: wallet.passkey,
+    wallet: updatedWallet,
+    source: "afdian_order",
+    orderNo: outTradeNo,
+  };
+}
+
+/**
+ * 凭爱发电订单号查询并找回绑定的通行证与剩余点数（支持 Web 换设备 & iOS 仅凭订单号同步余额）
+ */
+export async function recoverWalletByAfdianOrder(env, rawOrderNo, fallbackPasskey, clientIp) {
+  const outTradeNo = String(rawOrderNo || "")
+    .trim()
+    .replace(/\s+/g, "");
+  if (!/^\d{16,36}$/.test(outTradeNo)) {
+    throw new Error("请输入 16~36 位爱发电订单号");
+  }
+  const used = await storeGetJson(env, `afdian_order_used:${outTradeNo}`);
+  if (used && used.redeemedBy) {
+    const boundWallet = await getOrInitWallet(env, used.redeemedBy, clientIp);
+    return {
+      ok: true,
+      recovered: true,
+      addedPoints: 0,
+      boundPasskey: boundWallet.passkey,
+      orderNo: outTradeNo,
+      wallet: boundWallet,
+    };
+  }
+  // Order not yet redeemed -> verify via Afdian API and redeem directly onto current passkey
+  const redeemed = await redeemAfdianOrder(env, fallbackPasskey, outTradeNo, clientIp);
+  return {
+    ok: true,
+    recovered: Boolean(redeemed.recoveredFromOrder),
+    addedPoints: redeemed.addedPoints || 0,
+    boundPasskey: redeemed.boundPasskey || redeemed.wallet.passkey,
+    orderNo: outTradeNo,
+    wallet: redeemed.wallet,
+  };
+}
+
+// ==========================================
+// 爱发电「发电鸣谢墙」(query-sponsor + 1 小时 KV 缓存)
+// ==========================================
+export async function fetchAfdianSponsors(env) {
+  const apiToken = String((env && env.AFDIAN_API_TOKEN) || "").trim();
+  const userId = String((env && env.AFDIAN_USER_ID) || DEFAULT_AFDIAN_USER_ID).trim();
+  const homeUrl = String(
+    (env && (env.VITE_RECHARGE_URL_CN || env.VITE_RECHARGE_URL || env.AFDIAN_HOME_URL)) ||
+      DEFAULT_AFDIAN_HOME_URL
+  ).trim();
+
+  if (!apiToken || !userId) {
+    return {
+      ok: true,
+      configured: false,
+      totalCount: 0,
+      sponsors: [],
+      homeUrl,
+    };
+  }
+
+  const cacheKey = "afdian_sponsors_cache_v1";
+  const cached = await storeGetJson(env, cacheKey);
+  if (cached && Array.isArray(cached.sponsors) && Date.now() - (cached.cachedAt || 0) < 3600_000) {
+    return {
+      ok: true,
+      configured: true,
+      cached: true,
+      totalCount: cached.totalCount || cached.sponsors.length,
+      sponsors: cached.sponsors,
+      homeUrl,
+    };
+  }
+
+  const paramsStr = JSON.stringify({ page: 1, per_page: 50 });
+  const ts = Math.floor(Date.now() / 1000);
+  const sign = md5Hex(`${apiToken}params${paramsStr}ts${ts}user_id${userId}`);
+  const payload = JSON.stringify({ user_id: userId, params: paramsStr, ts, sign });
+
+  const primaryBase = String(
+    (env && env.AFDIAN_API_BASE_URL) || DEFAULT_AFDIAN_API_BASE_URL
+  ).replace(/\/+$/, "");
+  const endpoints = [
+    `${primaryBase}/query-sponsor`,
+    primaryBase.includes("ifdian.net")
+      ? "https://afdian.com/api/open/query-sponsor"
+      : "https://ifdian.net/api/open/query-sponsor",
+  ];
+
+  let lastErr = null;
+  for (const endpoint of endpoints) {
+    try {
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data || Number(data.ec) !== 200) {
+        lastErr = new Error(data?.em || `HTTP ${resp.status}`);
+        continue;
+      }
+      const rawList = Array.isArray(data?.data?.list) ? data.data.list : [];
+      const sponsors = rawList
+        .map((item) => {
+          const u = item?.user || {};
+          const currentPlan = item?.current_plan || {};
+          return {
+            userId: String(u.user_id || "").slice(0, 32),
+            name: String(u.name || "热心模友").slice(0, 28),
+            avatar: String(u.avatar || "").startsWith("http") ? String(u.avatar) : "",
+            allSumAmount: Number(item?.all_sum_amount || 0),
+            planName: String(currentPlan?.name || "").slice(0, 24),
+            lastPayTime: Number(item?.last_pay_time || 0),
+          };
+        })
+        .filter((s) => s.name)
+        .sort((a, b) => b.allSumAmount - a.allSumAmount || b.lastPayTime - a.lastPayTime)
+        .slice(0, 36);
+
+      const totalCount = Number(data?.data?.total_count || sponsors.length);
+      await storePutJson(
+        env,
+        cacheKey,
+        { totalCount, sponsors, cachedAt: Date.now() },
+        3600
+      );
+      return {
+        ok: true,
+        configured: true,
+        cached: false,
+        totalCount,
+        sponsors,
+        homeUrl,
+      };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  return {
+    ok: true,
+    configured: true,
+    totalCount: 0,
+    sponsors: [],
+    homeUrl,
+    warning: lastErr?.message || "拉取赞助者列表失败",
+  };
+}
+
+// ==========================================
+// 爱发电 OAuth2 一键登录与跨端同步通行证
+// ==========================================
+export function getAfdianRuntimeConfig(env) {
+  const homeUrl = String(
+    (env && (env.VITE_RECHARGE_URL_CN || env.VITE_RECHARGE_URL || env.AFDIAN_HOME_URL)) ||
+      DEFAULT_AFDIAN_HOME_URL
+  ).trim();
+  const planUrls = parsePlanPointsMap(env && env.AFDIAN_TIER_URLS);
+  const planIds = parsePlanPointsMap(env && env.AFDIAN_TIER_PLAN_IDS);
+  const oauthEnabled = Boolean(
+    env && env.AFDIAN_OAUTH_CLIENT_ID && env.AFDIAN_OAUTH_CLIENT_SECRET
+  );
+  return {
+    apiReady: Boolean(env && env.AFDIAN_API_TOKEN),
+    homeUrl,
+    planUrls,
+    planIds,
+    oauthEnabled,
+  };
+}
+
+export async function startAfdianOAuth(env, rawPasskey, origin) {
+  const clientId = String((env && env.AFDIAN_OAUTH_CLIENT_ID) || "").trim();
+  if (!clientId || !(env && env.AFDIAN_OAUTH_CLIENT_SECRET)) {
+    throw new Error("服务端尚未配置 AFDIAN_OAUTH_CLIENT_ID / AFDIAN_OAUTH_CLIENT_SECRET");
+  }
+  const passkey = normalizePasskey(rawPasskey) || "";
+  const state = randomTokenHex(16);
+  const cleanOrigin = String(origin || "https://gk-colormixer.com.hdinever.top").replace(/\/+$/, "");
+  const redirectUri = `${cleanOrigin}/api/afdian-oauth`;
+
+  await storePutJson(
+    env,
+    `afdian_oauth_state:${state}`,
+    { passkey, createdAt: Date.now() },
+    600
+  );
+
+  const authUrl = new URL("https://ifdian.net/oauth2/authorize");
+  authUrl.searchParams.set("response_type", "code");
+  authUrl.searchParams.set("scope", "basic");
+  authUrl.searchParams.set("client_id", clientId);
+  authUrl.searchParams.set("redirect_uri", redirectUri);
+  authUrl.searchParams.set("state", state);
+  return authUrl.toString();
+}
+
+export async function completeAfdianOAuth(env, code, state, origin, clientIp = "unknown") {
+  const clientId = String((env && env.AFDIAN_OAUTH_CLIENT_ID) || "").trim();
+  const clientSecret = String((env && env.AFDIAN_OAUTH_CLIENT_SECRET) || "").trim();
+  if (!clientId || !clientSecret) {
+    throw new Error("服务端未配置爱发电 OAuth2 密钥");
+  }
+  const cleanState = String(state || "").trim().replace(/[^a-f0-9]/gi, "");
+  const stateKey = `afdian_oauth_state:${cleanState}`;
+  const stateRecord = cleanState ? await storeGetJson(env, stateKey) : null;
+  if (!stateRecord) {
+    throw new Error("爱发电登录状态已过期，请返回页面重新点击登录");
+  }
+  await storeDelete(env, stateKey);
+
+  const cleanOrigin = String(origin || "https://gk-colormixer.com.hdinever.top").replace(/\/+$/, "");
+  const redirectUri = `${cleanOrigin}/api/afdian-oauth`;
+  const formBody = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: clientId,
+    client_secret: clientSecret,
+    code: String(code || "").trim(),
+    redirect_uri: redirectUri,
+  });
+
+  const endpoints = [
+    "https://ifdian.net/api/oauth2/access_token",
+    "https://afdian.com/api/oauth2/access_token",
+  ];
+  let tokenData = null;
+  for (const endpoint of endpoints) {
+    try {
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formBody.toString(),
+      });
+      const json = await resp.json().catch(() => null);
+      if (resp.ok && json && Number(json.ec) === 200 && json.data) {
+        tokenData = json.data;
+        break;
+      }
+    } catch {
+      // try fallback domain
+    }
+  }
+  if (!tokenData) {
+    throw new Error("爱发电 OAuth2 授权换取用户标识失败，请重试");
+  }
+
+  const afdianUid = String(tokenData.user_private_id || tokenData.user_id || "").trim();
+  if (!afdianUid) {
+    throw new Error("未能从爱发电获取到用户唯一标识");
+  }
+
+  const bindingKey = `afdian_oauth_user:${afdianUid}`;
+  const existingBinding = await storeGetJson(env, bindingKey);
+  const incomingPasskey = normalizePasskey(stateRecord.passkey);
+
+  if (existingBinding && normalizePasskey(existingBinding.passkey)) {
+    const boundPasskey = normalizePasskey(existingBinding.passkey);
+    let boundWallet = await getOrInitWallet(env, boundPasskey, clientIp);
+    // If the user accumulated any credits on a temporary passkey before signing in, merge them safely
+    if (incomingPasskey && incomingPasskey !== boundPasskey) {
+      const tempWallet = await storeGetJson(env, `wallet:${incomingPasskey}`);
+      if (tempWallet && !tempWallet.unlimited && Number(tempWallet.credits) > 0) {
+        const mergedCredits = Number(tempWallet.credits);
+        boundWallet = {
+          ...boundWallet,
+          credits: boundWallet.credits + mergedCredits,
+          totalPurchased: (boundWallet.totalPurchased || 0) + (tempWallet.totalPurchased || 0),
+          shareRewardClaimed: Boolean(boundWallet.shareRewardClaimed || tempWallet.shareRewardClaimed),
+          afdianBound: true,
+          updatedAt: Date.now(),
+        };
+        await storePutJson(env, `wallet:${boundPasskey}`, boundWallet);
+        await storePutJson(env, `wallet:${incomingPasskey}`, {
+          ...tempWallet,
+          credits: 0,
+          mergedInto: boundPasskey,
+          updatedAt: Date.now(),
+        });
+      }
+    }
+    return { passkey: boundPasskey, afdianUid, newlyBound: false, wallet: boundWallet };
+  }
+
+  // First-time binding: bind current passkey (or generate a fresh one) to this Afdian account
+  const targetPasskey =
+    incomingPasskey ||
+    `GKM-${randomTokenHex(2).toUpperCase()}-${randomTokenHex(2).toUpperCase()}-${randomTokenHex(2).toUpperCase()}`;
+  const wallet = await getOrInitWallet(env, targetPasskey, clientIp);
+  const updatedWallet = {
+    ...wallet,
+    afdianBound: true,
+    updatedAt: Date.now(),
+  };
+  await storePutJson(env, `wallet:${targetPasskey}`, updatedWallet);
+  await storePutJson(env, bindingKey, {
+    passkey: targetPasskey,
+    afdianUid,
+    boundAt: Date.now(),
+  });
+  return { passkey: targetPasskey, afdianUid, newlyBound: true, wallet: updatedWallet };
 }
 
 // ==========================================
@@ -394,6 +1288,16 @@ export async function callVolcengineSeedream({
   // Fallback for older Seedream / SeedEdit models
   if (!resp.ok && resp.status === 400) {
     const errText = await resp.text();
+    if (/copyright/i.test(errText)) {
+      throw new Error(
+        "火山 Seedream 触发了输出版权合规审核（常见于高辨识度经典机甲正脸或带版权标志的整机参考图，本次已退点/不扣费）。建议：① 取消勾选「多图参考」或更换为局部装甲特写参考图；② 稍微裁切/换角度重拍底图；③ 切换 Seedream 5.0 Pro 或其他引擎重试。"
+      );
+    }
+    if (/sensitive|inappropriate|safety|content.?policy/i.test(errText)) {
+      throw new Error(
+        "火山 Seedream 触发了内容安全审核（本次已退点/不扣费），请调整提示词或更换清晰的模型实拍照后重试。"
+      );
+    }
     const hasBgOpts = wantsTransparent || outputFormat === "png" || outputFormat === "jpeg";
     if (hasBgOpts && (errText.includes("background") || errText.includes("output_format"))) {
       // Retry cleanly without 5.5-only params while preserving size and multi-image input
@@ -481,41 +1385,116 @@ export async function callVolcengineSeedream({
 }
 
 // ==========================================
-// Provider 2: Google Gemini Image Edit (BYOK)
+// Provider 2: Google Gemini Image Edit (Native & QuickRouter /v1beta)
 // ==========================================
 export async function callGeminiImageEdit({
   apiKey,
   baseUrl = "https://generativelanguage.googleapis.com/v1beta",
-  model = "gemini-2.5-flash-image",
+  model = "gemini-3.1-flash-image",
   prompt,
   images = [],
+  size = "2K",
+  aspectRatio,
+  preserveComposition = true,
 }) {
-  if (!apiKey) throw new Error("请输入 Google Gemini API Key");
-  const cleanBase = String(baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
-  const targetModel = model || "gemini-2.5-flash-image";
-  const url = `${cleanBase}/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  if (!apiKey) throw new Error("请输入 Google Gemini / QuickRouter API Key");
+  let cleanBase = String(baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
+  if (!/\/v1beta$/i.test(cleanBase) && !/\/v1$/i.test(cleanBase)) {
+    cleanBase = `${cleanBase}/v1beta`;
+  }
+  const targetModel = model || "gemini-3.1-flash-image";
+  const isGoogleOfficial = cleanBase.includes("generativelanguage.googleapis.com");
+  const url = isGoogleOfficial
+    ? `${cleanBase}/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
+    : `${cleanBase}/models/${encodeURIComponent(targetModel)}:generateContent`;
 
-  const parts = images.map((img) => {
+  // Interleave strict bilingual image role & pixel-coordinate lock labels so Gemini does NOT zoom out, pan, recenter, or copy Image 2 framing
+  const parts = [];
+  images.forEach((img, idx) => {
     const parsed = parseDataUri(img);
-    return {
+    if (preserveComposition && idx === 0) {
+      parts.push({
+        text: "【图1：唯一像素对齐底图 / IMMUTABLE PIXEL-ALIGNED BASE LAYER】将图1视作锁定坐标的叠加底层：严格100%保持图1的画面宽高比、1.00x镜头缩放倍率、主体在画面中的精确X/Y像素坐标与四边裁切边界（边缘被截断的零件保持原位截断，严禁拉远zoom out、推近zoom in、居中位移或补全画幅外部位）；仅在此图原有轮廓像素之上重绘表面漆面、分色与质感。",
+      });
+    } else if (images.length > 1 && idx > 0) {
+      parts.push({
+        text: `【图${idx + 1}：纯漆面微距质感调色板 / ABSTRACT SURFACE FINISH SWATCH ONLY】仅提取此图的表面喷涂颗粒、高光/阴影对比与涂装工艺，彻底忽略此图的构图比例、留白边距、镜头远近、机体造型与背景边界！`,
+      });
+    }
+    parts.push({
       inlineData: {
         mimeType: parsed.mimeType,
         data: parsed.base64,
       },
-    };
+    });
   });
-  parts.push({ text: prompt });
+  const safeAspectRatio =
+    typeof aspectRatio === "string" && /^\d{1,2}:\d{1,2}$/.test(aspectRatio.trim())
+      ? aspectRatio.trim()
+      : null;
+  const framingLockTail =
+    preserveComposition && images.length > 0
+      ? `\n[IMMUTABLE PIXEL-ALIGNED IN-PLACE EDIT] Treat Image 1 as a locked trace/overlay grid${
+          safeAspectRatio ? ` (${safeAspectRatio})` : ""
+        }. Keep EXACT 1.00x scale, X/Y screen coordinates, crop boundaries, pose, viewpoint, and silhouette pixel-for-pixel aligned with Image 1 for an exact before/after slider match. ZERO camera zoom out, ZERO zoom in, ZERO panning or re-centering, and DO NOT extend or complete parts cut off at Image 1's frame edges.${
+          images.length > 1
+            ? " Strictly ignore the scale, camera distance, margins, pose, and mecha silhouette of Image 2+."
+            : ""
+        }`
+      : "";
+  parts.push({ text: `${prompt}${framingLockTail}` });
 
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  const buildBody = (imageConfigMode = "full") => {
+    const generationConfig = {
+      responseModalities: isGoogleOfficial ? ["TEXT", "IMAGE"] : ["IMAGE"],
+    };
+    if (imageConfigMode !== "none" && /gemini-3|nano-banana/i.test(targetModel)) {
+      const imgCfg = {};
+      if (safeAspectRatio) {
+        imgCfg.aspectRatio = safeAspectRatio;
+      }
+      if (imageConfigMode === "full") {
+        imgCfg.imageSize = String(size || "2K").toUpperCase() === "1K" ? "1K" : "2K";
+      }
+      if (Object.keys(imgCfg).length > 0) {
+        generationConfig.imageConfig = imgCfg;
+      }
+    }
+    return {
       contents: [{ role: "user", parts }],
-      generationConfig: {
-        responseModalities: ["TEXT", "IMAGE"],
-      },
-    }),
+      generationConfig,
+    };
+  };
+
+  const initialMode = isGoogleOfficial ? "full" : safeAspectRatio ? "aspectOnly" : "none";
+  let resp = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify(buildBody(initialMode)),
   });
+
+  if (!resp.ok && resp.status === 400 && /gemini-3|nano-banana/i.test(targetModel) && initialMode !== "none") {
+    const errText = await resp.text();
+    if (/imageConfig|imageSize|aspectRatio|Unknown name/i.test(errText)) {
+      resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(buildBody("none")),
+      });
+    } else {
+      let msg = errText;
+      try {
+        msg = JSON.parse(errText)?.error?.message || msg;
+      } catch {}
+      throw new Error(`Gemini 接口错误 (HTTP 400): ${msg}`);
+    }
+  }
 
   if (!resp.ok) {
     const errRaw = await resp.text();
@@ -539,44 +1518,131 @@ export async function callGeminiImageEdit({
           modelUsed: targetModel,
         };
       }
+      if (typeof p.text === "string") {
+        const dataUriMatch = p.text.match(/data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+/);
+        if (dataUriMatch) {
+          return { imageDataUrl: dataUriMatch[0], modelUsed: targetModel };
+        }
+        const mdUrlMatch = p.text.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/);
+        if (mdUrlMatch) {
+          return { imageDataUrl: await fetchUrlAsDataUri(mdUrlMatch[1]), modelUsed: targetModel };
+        }
+      }
     }
   }
-  throw new Error("Gemini 未返回生成图像（请确认模型支持图像输出，如 gemini-2.5-flash-image）");
+  throw new Error(`Gemini (${targetModel}) 未返回生成图像，请重试或切换其他模型`);
 }
 
 // ==========================================
-// Provider 3: OpenAI (gpt-image-1 / gpt-image-1.5) & OpenAI-Compatible Gateways (Grok / 中转站)
+// Provider 3: OpenAI (gpt-image-2.6 / gpt-image-1) & OpenAI-Compatible Gateways (QuickRouter / Grok / Qwen)
 // ==========================================
+async function extractOpenAiImageResult(json, targetModel) {
+  const item =
+    (Array.isArray(json?.data) ? json.data[0] : null) ||
+    (Array.isArray(json?.output?.results) ? json.output.results[0] : null);
+  if (item?.b64_json) {
+    const cleanB64 = String(item.b64_json).replace(/^data:image\/[^;]+;base64,/, "");
+    return { imageDataUrl: `data:image/png;base64,${cleanB64}`, modelUsed: targetModel };
+  }
+  if (item?.url) {
+    return { imageDataUrl: await fetchUrlAsDataUri(item.url), modelUsed: targetModel };
+  }
+  throw new Error(`接口 (${targetModel}) 未返回有效图片数据`);
+}
+
+function resolveQwenPixelSize(size, aspectRatio) {
+  const is1K = String(size || "2K").toUpperCase() === "1K";
+  const ratioStr = typeof aspectRatio === "string" ? aspectRatio.trim() : "";
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec(ratioStr);
+  if (!match) {
+    return is1K ? "1024x1024" : "1536x1536";
+  }
+  const rw = Math.max(1, Number(match[1]));
+  const rh = Math.max(1, Number(match[2]));
+  const targetPixels = is1K ? 1024 * 1024 : 1536 * 1536;
+  const scale = Math.sqrt(targetPixels / (rw * rh));
+  const align16 = (val) => Math.max(512, Math.min(2048, Math.round((val * scale) / 16) * 16));
+  let w = align16(rw);
+  let h = align16(rh);
+  // Keep 2K tier above 1K area threshold where aspect permits while staying within 2048x2048
+  if (!is1K && w * h < 2_260_000) {
+    const bump = Math.sqrt(2_360_000 / (w * h));
+    w = Math.max(512, Math.min(2048, Math.round((w * bump) / 16) * 16));
+    h = Math.max(512, Math.min(2048, Math.round((h * bump) / 16) * 16));
+  }
+  return `${w}x${h}`;
+}
+
 export async function callOpenAiCompatibleImage({
   apiKey,
   baseUrl = "https://api.openai.com/v1",
-  model = "gpt-image-1",
+  model = "gpt-image-2.6-sunburst",
   prompt,
   images = [],
+  size = "2K",
+  aspectRatio,
+  background = "auto",
+  outputFormat,
 }) {
   if (!apiKey) throw new Error("请输入 API Key");
-  const cleanBase = String(baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
-  const targetModel = model || "gpt-image-1";
-
-  // If reference images exist and model is gpt-image*, use standard multipart /images/edits
+  let cleanBase = String(baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+  if (!/\/v\d+(?:beta|alpha)?$/i.test(cleanBase) && !/\/images\/(generations|edits)$/i.test(cleanBase)) {
+    cleanBase = `${cleanBase}/v1`;
+  }
+  const targetModel = model || "gpt-image-2.6-sunburst";
+  const wantsTransparent = background === "transparent";
   const isGptImage = /gpt-image/i.test(targetModel);
-  if (images.length > 0 && isGptImage) {
-    const form = new FormData();
-    form.append("model", targetModel);
-    form.append("prompt", prompt);
-    images.forEach((img, idx) => {
-      const parsed = parseDataUri(img);
-      const bytes = base64ToUint8Array(parsed.base64);
-      const ext = parsed.mimeType.includes("png") ? "png" : "jpg";
-      const blob = new Blob([bytes], { type: parsed.mimeType });
-      form.append(images.length > 1 ? "image[]" : "image", blob, `ref_${idx}.${ext}`);
-    });
+  const isXai = cleanBase.includes("api.x.ai") || /grok/i.test(targetModel);
+  const isQwen = /qwen-image/i.test(targetModel);
 
-    const resp = await fetch(`${cleanBase}/images/edits`, {
+  // 1. GPT-Image with reference images -> multipart /images/edits
+  if (images.length > 0 && isGptImage) {
+    const buildMultipart = ({ useArrayField = images.length > 1, includeExtraOpts = true } = {}) => {
+      const form = new FormData();
+      form.append("model", targetModel);
+      form.append("prompt", prompt);
+      if (includeExtraOpts) {
+        form.append("quality", String(size || "2K").toUpperCase() === "1K" ? "medium" : "high");
+        if (wantsTransparent) {
+          form.append("background", "transparent");
+          form.append("output_format", "png");
+        } else if (outputFormat === "png" || outputFormat === "jpeg") {
+          form.append("output_format", outputFormat);
+        }
+      }
+      images.forEach((img, idx) => {
+        const parsed = parseDataUri(img);
+        const bytes = base64ToUint8Array(parsed.base64);
+        const ext = parsed.mimeType.includes("png") ? "png" : "jpg";
+        const blob = new Blob([bytes], { type: parsed.mimeType });
+        form.append(useArrayField ? "image[]" : "image", blob, `ref_${idx}.${ext}`);
+      });
+      return form;
+    };
+
+    let resp = await fetch(`${cleanBase}/images/edits`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
+      body: buildMultipart({ useArrayField: images.length > 1, includeExtraOpts: true }),
     });
+
+    if (!resp.ok && resp.status === 400) {
+      const errFirst = await resp.text();
+      const retryResp = await fetch(`${cleanBase}/images/edits`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: buildMultipart({ useArrayField: false, includeExtraOpts: false }),
+      });
+      if (retryResp.ok) {
+        resp = retryResp;
+      } else {
+        let msg = errFirst;
+        try {
+          msg = JSON.parse(errFirst)?.error?.message || msg;
+        } catch {}
+        throw new Error(`GPT-Image 图像编辑失败 (HTTP 400): ${msg}`);
+      }
+    }
 
     if (!resp.ok) {
       const errRaw = await resp.text();
@@ -584,24 +1650,29 @@ export async function callOpenAiCompatibleImage({
       try {
         msg = JSON.parse(errRaw)?.error?.message || msg;
       } catch {}
-      throw new Error(`OpenAI 图像编辑失败 (HTTP ${resp.status}): ${msg}`);
+      throw new Error(`GPT-Image 图像编辑失败 (HTTP ${resp.status}): ${msg}`);
     }
 
-    const json = await resp.json();
-    const item = json?.data?.[0];
-    if (item?.b64_json) {
-      return { imageDataUrl: `data:image/png;base64,${item.b64_json}`, modelUsed: targetModel };
-    }
-    if (item?.url) {
-      return { imageDataUrl: await fetchUrlAsDataUri(item.url), modelUsed: targetModel };
-    }
-    throw new Error("OpenAI 未返回有效图片");
+    return extractOpenAiImageResult(await resp.json(), targetModel);
   }
 
-  // Generic JSON /images/generations or /images/edits (for xAI Grok, SiliconFlow, NewAPI, etc.)
-  const isXai = cleanBase.includes("api.x.ai") || /grok/i.test(targetModel);
-  const endpoint =
-    images.length > 0 && isXai
+  // 2. Generic JSON /images/edits or /images/generations (Grok Imagine / Qwen Image / Text-to-Image)
+  const normalizedImages = images.map((img) => parseDataUri(img).normalizedDataUri);
+
+  const callJsonEndpoint = async (endpoint, payload) => {
+    return fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  };
+
+  const isDirectXai = cleanBase.includes("api.x.ai");
+  const primaryEndpoint =
+    normalizedImages.length > 0 && isXai
       ? `${cleanBase}/images/edits`
       : `${cleanBase}/images/generations`;
 
@@ -610,23 +1681,73 @@ export async function callOpenAiCompatibleImage({
     prompt,
     response_format: "b64_json",
   };
-  if (images.length > 0) {
-    const normalized = images.map((img) => parseDataUri(img).normalizedDataUri);
-    payload.image = normalized.length === 1 ? normalized[0] : normalized;
-    if (isXai) {
-      payload.image_url = normalized[normalized.length - 1];
-      delete payload.image;
+  if (isQwen) {
+    payload.size = resolveQwenPixelSize(size, aspectRatio);
+  } else if (isXai) {
+    // xAI Grok Imagine natively supports aspect_ratio and resolution ("1k" | "2k")
+    const cleanAspect = String(aspectRatio || "").trim();
+    if (cleanAspect && /^\d{1,2}:\d{1,2}$/.test(cleanAspect)) {
+      payload.aspect_ratio = cleanAspect;
+    }
+    payload.resolution = String(size || "2K").toUpperCase() === "1K" ? "1k" : "2k";
+  } else if (isGptImage) {
+    payload.quality = String(size || "2K").toUpperCase() === "1K" ? "medium" : "high";
+    if (wantsTransparent) {
+      payload.background = "transparent";
+      payload.output_format = "png";
+    }
+  }
+  if (normalizedImages.length > 0) {
+    if (isDirectXai) {
+      payload.image_url = normalizedImages[0];
+    } else if (isXai) {
+      // Grok Imagine single-image edit works reliably on Target Model (Image 1); passing a 2nd Gundam reference causes model/subject blending
+      payload.image = normalizedImages[0];
+    } else if (isQwen) {
+      // Qwen Image 3.0 Pro supports up to 3 reference images via /v1/images/generations
+      const qwenRefs = normalizedImages.slice(0, 3);
+      payload.image = qwenRefs.length === 1 ? qwenRefs[0] : qwenRefs;
+    } else {
+      payload.image = normalizedImages.length === 1 ? normalizedImages[0] : normalizedImages;
     }
   }
 
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
+  let resp = await callJsonEndpoint(primaryEndpoint, payload);
+
+  // Graceful fallback for gateways that reject extra params, array images, or route to /images/edits
+  if (!resp.ok && (resp.status === 400 || resp.status === 404 || resp.status === 405)) {
+    const firstErr = await resp.text();
+    const fallbackEndpoint =
+      isQwen && (resp.status === 404 || resp.status === 405) && normalizedImages.length > 0
+        ? `${cleanBase}/images/edits`
+        : `${cleanBase}/images/generations`;
+    const fallbackPayload = {
+      model: targetModel,
+      prompt,
+    };
+    if (isQwen && payload.size) {
+      fallbackPayload.size = payload.size;
+    } else if (isXai && payload.aspect_ratio) {
+      fallbackPayload.aspect_ratio = payload.aspect_ratio;
+    }
+    if (normalizedImages.length > 0) {
+      if (isDirectXai) {
+        fallbackPayload.image_url = normalizedImages[0];
+      } else {
+        fallbackPayload.image = normalizedImages[0];
+      }
+    }
+    const retryResp = await callJsonEndpoint(fallbackEndpoint, fallbackPayload);
+    if (retryResp.ok) {
+      resp = retryResp;
+    } else {
+      let msg = firstErr;
+      try {
+        msg = JSON.parse(firstErr)?.error?.message || msg;
+      } catch {}
+      throw new Error(`图像接口错误 (HTTP ${resp.status}): ${msg}`);
+    }
+  }
 
   if (!resp.ok) {
     const errRaw = await resp.text();
@@ -634,19 +1755,62 @@ export async function callOpenAiCompatibleImage({
     try {
       msg = JSON.parse(errRaw)?.error?.message || msg;
     } catch {}
-    throw new Error(`自定义图像接口错误 (HTTP ${resp.status}): ${msg}`);
+    throw new Error(`图像接口错误 (HTTP ${resp.status}): ${msg}`);
   }
 
-  const json = await resp.json();
-  const item = json?.data?.[0];
-  if (item?.b64_json) {
-    const cleanB64 = String(item.b64_json).replace(/^data:image\/[^;]+;base64,/, "");
-    return { imageDataUrl: `data:image/png;base64,${cleanB64}`, modelUsed: targetModel };
+  return extractOpenAiImageResult(await resp.json(), targetModel);
+}
+
+// ==========================================
+// Provider 4: QuickRouter.AI Unified Multi-Engine Gateway
+// ==========================================
+export async function callQuickRouterImage({
+  apiKey,
+  baseUrl = DEFAULT_QUICKROUTER_BASE_URL,
+  model = DEFAULT_QUICKROUTER_MODEL,
+  protocol,
+  prompt,
+  images = [],
+  size = "2K",
+  aspectRatio,
+  preserveComposition = true,
+  background = "auto",
+  outputFormat,
+}) {
+  if (!apiKey) {
+    throw new Error("未配置 QuickRouter.AI API Key (QUICKROUTER_API_KEY)");
   }
-  if (item?.url) {
-    return { imageDataUrl: await fetchUrlAsDataUri(item.url), modelUsed: targetModel };
+  const cleanOrigin = String(baseUrl || DEFAULT_QUICKROUTER_BASE_URL)
+    .replace(/\/+$/, "")
+    .replace(/\/(v1beta|v1)$/i, "");
+  const targetModel = model || DEFAULT_QUICKROUTER_MODEL;
+  const useGemini =
+    protocol === "gemini-v1beta" || /^(?:gemini-|nano-banana)/i.test(targetModel);
+
+  if (useGemini) {
+    return callGeminiImageEdit({
+      apiKey,
+      baseUrl: `${cleanOrigin}/v1beta`,
+      model: targetModel,
+      prompt,
+      images,
+      size,
+      aspectRatio,
+      preserveComposition,
+    });
   }
-  throw new Error("接口未返回有效图片数据");
+
+  return callOpenAiCompatibleImage({
+    apiKey,
+    baseUrl: `${cleanOrigin}/v1`,
+    model: targetModel,
+    prompt,
+    images,
+    size,
+    aspectRatio,
+    background,
+    outputFormat,
+  });
 }
 
 // ==========================================
@@ -656,13 +1820,57 @@ const SAFE_PRESET_STYLE_REF_RE = /^\/ai-style-refs\/[a-zA-Z0-9._-]+\.(jpg|jpeg|p
 
 export function assemblePromptFromBlocks(promptBlocks, fallbackPrompt, styleRefAttached) {
   if (Array.isArray(promptBlocks) && promptBlocks.length > 0) {
-    const parts = [];
-    for (const block of promptBlocks) {
-      if (!block || typeof block.text !== "string") continue;
-      if (block.requiresStyleRef && !styleRefAttached) continue;
-      const trimmed = block.text.trim();
-      if (trimmed) parts.push(trimmed);
+    const activeBlocks = promptBlocks.filter((block) => {
+      if (!block || typeof block.text !== "string") return false;
+      if (block.requiresStyleRef && !styleRefAttached) return false;
+      return Boolean(block.text.trim());
+    });
+
+    const hasSections = activeBlocks.some(
+      (b) => b.section === "positive" || b.section === "ref" || b.section === "negative"
+    );
+
+    if (hasSections) {
+      const stripEndPunct = (s) => s.trim().replace(/[。；，、,\s]+$/g, "");
+      const refParts = [];
+      const posParts = [];
+      const ruleParts = [];
+
+      for (const b of activeBlocks) {
+        const clean = stripEndPunct(b.text);
+        if (!clean) continue;
+        if (b.section === "ref") {
+          refParts.push(clean);
+        } else if (b.section === "negative") {
+          ruleParts.push(clean);
+        } else {
+          const shortTag = b.label
+            ? String(b.label)
+                .replace(/^\d{2}(?:-[A-Z])?\s*/, "")
+                .replace(/\s*[（(].*?[)）]/g, "")
+                .trim()
+            : "";
+          posParts.push(shortTag && !clean.startsWith("【") ? `[${shortTag}] ${clean}` : clean);
+        }
+      }
+
+      // Structured LEGO Block formatting improves multimodal attention separation vs flat text
+      const lines = [];
+      if (refParts.length > 0) {
+        lines.push(`【01 主体结构与构图锁定 / Subject & Spatial Lock】\n${refParts.join("；")}。`);
+      }
+      if (posParts.length > 0) {
+        lines.push(`【02 涂装工艺与视觉表现 / Paint & Finish Recipe】\n${posParts.join("；")}。`);
+      }
+      if (ruleParts.length > 0) {
+        lines.push(`【03 严格避坑与禁止约束 / Strict Negative Guardrails】\n${ruleParts.join("；")}。`);
+      }
+      if (lines.length > 0) {
+        return lines.join("\n\n");
+      }
     }
+
+    const parts = activeBlocks.map((b) => b.text.trim()).filter(Boolean);
     if (parts.length > 0) {
       return parts.join(" ");
     }
@@ -673,20 +1881,25 @@ export function assemblePromptFromBlocks(promptBlocks, fallbackPrompt, styleRefA
 export async function processWalletAction(env, body, clientIp = "unknown", options = {}) {
   const action = body?.action || "status";
   const passkey = body?.passkey;
-  const officialReady = Boolean(env && env.ARK_API_KEY);
-  const kvReady = Boolean(env && env.AI_CREDITS_KV);
-  const pricingMatrix = {
-    "seedream-5.5": {
-      cost1k: OFFICIAL_ARK_MODELS["seedream-5.5"].cost1k,
-      cost2k: OFFICIAL_ARK_MODELS["seedream-5.5"].cost2k,
-      supportsTransparent: OFFICIAL_ARK_MODELS["seedream-5.5"].supportsTransparent,
-    },
-    "seedream-5.0-pro": {
-      cost1k: OFFICIAL_ARK_MODELS["seedream-5.0-pro"].cost1k,
-      cost2k: OFFICIAL_ARK_MODELS["seedream-5.0-pro"].cost2k,
-      supportsTransparent: OFFICIAL_ARK_MODELS["seedream-5.0-pro"].supportsTransparent,
-    },
+  const quickrouterReady = Boolean(env && env.QUICKROUTER_API_KEY);
+  const arkReady = Boolean(env && env.ARK_API_KEY);
+  const officialReady = quickrouterReady || arkReady;
+  const officialProviders = {
+    quickrouter: quickrouterReady,
+    ark: arkReady,
   };
+  const defaultOfficialModel = quickrouterReady ? DEFAULT_QUICKROUTER_MODEL : "seedream-5.5";
+  const kvReady = Boolean(env && env.AI_CREDITS_KV);
+  const afdianConfig = getAfdianRuntimeConfig(env);
+  const pricingMatrix = {};
+  for (const [key, meta] of Object.entries(OFFICIAL_MODELS)) {
+    pricingMatrix[key] = {
+      cost1k: meta.cost1k,
+      cost2k: meta.cost2k,
+      supportsTransparent: meta.supportsTransparent,
+      provider: meta.provider,
+    };
+  }
 
   if (action === "status") {
     const wallet = await getOrInitWallet(env, passkey, clientIp);
@@ -719,28 +1932,66 @@ export async function processWalletAction(env, body, clientIp = "unknown", optio
     return {
       ok: true,
       officialReady,
+      officialProviders,
+      defaultOfficialModel,
       kvReady,
       r2Ready: Boolean(env && env.STYLE_REFS_R2),
       availableStyleRefs: Array.from(refSet).sort(),
       costPerRender: COST_PER_RENDER_2K,
       costPerRender1k: COST_PER_RENDER_1K,
       costPerRender2k: COST_PER_RENDER_2K,
+      shareRewardCredits: SHARE_REWARD_CREDITS,
+      afdianConfig,
       pricingMatrix,
       wallet,
     };
   }
 
-  if (action === "redeem") {
-    const result = await redeemSignedCode(env, passkey, body?.code, clientIp);
+  if (action === "recover_by_order") {
+    const recovered = await recoverWalletByAfdianOrder(env, body?.orderNo || body?.code, passkey, clientIp);
     return {
       ok: true,
       officialReady,
+      officialProviders,
+      defaultOfficialModel,
       kvReady,
       costPerRender: COST_PER_RENDER_2K,
       costPerRender1k: COST_PER_RENDER_1K,
       costPerRender2k: COST_PER_RENDER_2K,
+      shareRewardCredits: SHARE_REWARD_CREDITS,
+      afdianConfig,
+      pricingMatrix,
+      recovered: recovered.recovered,
+      addedPoints: recovered.addedPoints,
+      boundPasskey: recovered.boundPasskey,
+      orderNo: recovered.orderNo,
+      wallet: recovered.wallet,
+    };
+  }
+
+  if (action === "redeem") {
+    const rawInput = String(body?.code || "").trim().replace(/\s+/g, "");
+    const isAfdianOrderNo = /^\d{16,36}$/.test(rawInput);
+    const result = isAfdianOrderNo
+      ? await redeemAfdianOrder(env, passkey, rawInput, clientIp)
+      : await redeemSignedCode(env, passkey, rawInput, clientIp);
+    return {
+      ok: true,
+      officialReady,
+      officialProviders,
+      defaultOfficialModel,
+      kvReady,
+      costPerRender: COST_PER_RENDER_2K,
+      costPerRender1k: COST_PER_RENDER_1K,
+      costPerRender2k: COST_PER_RENDER_2K,
+      shareRewardCredits: SHARE_REWARD_CREDITS,
+      afdianConfig,
       pricingMatrix,
       addedPoints: result.addedPoints,
+      alreadyOnCurrentPasskey: Boolean(result.alreadyOnCurrentPasskey),
+      recoveredFromOrder: Boolean(result.recoveredFromOrder),
+      boundPasskey: result.boundPasskey || result.wallet?.passkey,
+      redeemSource: isAfdianOrderNo ? "afdian_order" : "cdk",
       wallet: result.wallet,
     };
   }
@@ -760,15 +2011,28 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
       : undefined;
   const rawPrompt = String(body?.prompt || "").trim();
   const images = Array.isArray(body?.images) ? body.images.filter(Boolean) : [];
+  const preserveComposition = body?.preserveComposition !== false;
   const isConnectivityTest = Boolean(body?.testOnly);
 
+  const officialSpecPreview =
+    channel === "official" ? resolveOfficialRenderSpec(body?.officialModel, body?.size, env) : null;
+  const resolvedTargetModelId =
+    channel === "byok"
+      ? String(body?.byok?.model || "").trim()
+      : String(officialSpecPreview?.modelId || body?.officialModel || "").trim();
+  const isGrokTarget =
+    /grok/i.test(resolvedTargetModelId) ||
+    (channel === "byok" && String(body?.byok?.baseUrl || "").toLowerCase().includes("api.x.ai"));
+  const supportsMultiStyleRef = !isGrokTarget;
+
   // Server-side automatic attachment for preset style reference or user custom reference image
-  const styleRefMode =
-    body?.styleRefMode === "custom"
-      ? "custom"
-      : body?.styleRefMode === "preset"
-      ? "preset"
-      : "none";
+  const styleRefMode = !supportsMultiStyleRef
+    ? "none"
+    : body?.styleRefMode === "custom"
+    ? "custom"
+    : body?.styleRefMode === "preset"
+    ? "preset"
+    : "none";
   const MAX_PRESET_STYLE_REFS = 2;
   let styleRefAttached = false;
   let loadedRefPaths = [];
@@ -833,7 +2097,7 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
       }
     }
     styleRefAttached = loadedRefPaths.length > 0;
-  } else if (body?.hasStyleRefImage) {
+  } else if (supportsMultiStyleRef && body?.hasStyleRefImage) {
     // Backward compatibility if a client already included style ref in images[]
     styleRefAttached = true;
     loadedRefPaths = ["legacy"];
@@ -863,29 +2127,51 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
     }
 
     if (isConnectivityTest) {
-      // Lightweight 1x1 white pixel connectivity verification or minimal generation check
-      const tinyPixel =
-        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGP8//8/AzbAxIAXsAEA/38IA82t66cAAAAASUVORK5CYII=";
+      // Lightweight 64x64 solid PNG (>=15px minimum required by Volcengine Seedream)
+      const tinyTestImage =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAUUlEQVR42u3PMQ0AMAgAMJh/nRxcSJgKDpLWQbN64rIXxwkICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAjs+/MmA0Czug6eAAAAAElFTkSuQmCC";
       const testPrompt = "保持原图，极简灰白方块模型测试";
-      if (provider === "gemini") {
-        await callGeminiImageEdit({ apiKey, baseUrl, model, prompt: testPrompt, images: [tinyPixel] });
+      if (provider === "quickrouter") {
+        await callQuickRouterImage({
+          apiKey,
+          baseUrl: baseUrl || DEFAULT_QUICKROUTER_BASE_URL,
+          model: model || DEFAULT_QUICKROUTER_MODEL,
+          prompt: testPrompt,
+          images: [tinyTestImage],
+          size: "1K",
+        });
+      } else if (provider === "gemini") {
+        await callGeminiImageEdit({ apiKey, baseUrl, model, prompt: testPrompt, images: [tinyTestImage], size: "1K" });
       } else if (provider === "ark") {
         await callVolcengineSeedream({
           apiKey,
           baseUrl,
           model,
           prompt: testPrompt,
-          images: [tinyPixel],
+          images: [tinyTestImage],
           size: "1K",
         });
       } else {
-        await callOpenAiCompatibleImage({ apiKey, baseUrl, model, prompt: testPrompt, images: [] });
+        await callOpenAiCompatibleImage({ apiKey, baseUrl, model, prompt: testPrompt, images: [], size: "1K" });
       }
       return { ok: true, tested: true, message: "API 连通性测试成功！" };
     }
 
     let result;
-    if (provider === "ark") {
+    if (provider === "quickrouter") {
+      result = await callQuickRouterImage({
+        apiKey,
+        baseUrl: baseUrl || DEFAULT_QUICKROUTER_BASE_URL,
+        model: model || DEFAULT_QUICKROUTER_MODEL,
+        prompt: finalPrompt,
+        images: finalImages,
+        size: quality.size,
+        aspectRatio: body?.aspectRatio,
+        preserveComposition,
+        background,
+        outputFormat,
+      });
+    } else if (provider === "ark") {
       result = await callVolcengineSeedream({
         apiKey,
         baseUrl,
@@ -893,6 +2179,7 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
         prompt: finalPrompt,
         images: finalImages,
         size: quality.size,
+        aspectRatio: body?.aspectRatio,
         background,
         outputFormat,
       });
@@ -903,6 +2190,9 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
         model,
         prompt: finalPrompt,
         images: finalImages,
+        size: quality.size,
+        aspectRatio: body?.aspectRatio,
+        preserveComposition,
       });
     } else {
       result = await callOpenAiCompatibleImage({
@@ -911,6 +2201,10 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
         model,
         prompt: finalPrompt,
         images: finalImages,
+        size: quality.size,
+        aspectRatio: body?.aspectRatio,
+        background,
+        outputFormat,
       });
     }
 
@@ -925,18 +2219,32 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
   }
 
   // ------------------------------------------
-  // Track B: Official Seedream Channel (官方通道 — 扣减点数，失败自动退回)
+  // Track B: Official Channel (QuickRouter.AI 多引擎 + 火山豆包 Seedream 暂留 — 扣减点数，失败自动退回)
   // ------------------------------------------
-  const officialApiKey = env && env.ARK_API_KEY;
-  if (!officialApiKey) {
+  const spec = resolveOfficialRenderSpec(body?.officialModel, body?.size, env);
+  const quickrouterApiKey = env && env.QUICKROUTER_API_KEY;
+  const arkApiKey = env && env.ARK_API_KEY;
+
+  if (spec.provider === "quickrouter" && !quickrouterApiKey) {
     const err = new Error(
-      "官方 Seedream 通道尚未在服务端配置密钥（你可先切换到「自带 API 免费用」模式立即使用）"
+      arkApiKey
+        ? `当前所选引擎 (${spec.modelLabel}) 需要服务端配置 QUICKROUTER_API_KEY；请先在 Cloudflare 填写密钥，或临时切换至下方豆包 Seedream /「自带 API」。`
+        : "官方通道尚未在服务端配置 QUICKROUTER_API_KEY（或 ARK_API_KEY），请先在 Cloudflare 环境变量中填入密钥，或切换到「自带 API 免费用」模式。"
     );
     err.code = "OFFICIAL_NOT_CONFIGURED";
     throw err;
   }
 
-  const spec = resolveOfficialRenderSpec(body?.officialModel, body?.size, env);
+  if (spec.provider === "ark" && !arkApiKey) {
+    const err = new Error(
+      quickrouterApiKey
+        ? `豆包 ${spec.modelLabel} 尚未配置 ARK_API_KEY，请切换上方 QuickRouter.AI 引擎（如 Gemini 3.1 Flash / GPT Image 2.6）立即出图。`
+        : "官方通道尚未在服务端配置密钥（你可先切换到「自带 API 免费用」模式立即使用）"
+    );
+    err.code = "OFFICIAL_NOT_CONFIGURED";
+    throw err;
+  }
+
   const passkey = body?.passkey;
   const deduction = await deductWalletCredits(env, passkey, spec.cost, clientIp);
   if (!deduction.ok) {
@@ -952,16 +2260,32 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
   const effectiveFormat = spec.supportsTransparent ? outputFormat : undefined;
 
   try {
-    const result = await callVolcengineSeedream({
-      apiKey: officialApiKey,
-      baseUrl: (env && env.ARK_BASE_URL) || DEFAULT_ARK_BASE_URL,
-      model: spec.modelId,
-      prompt: finalPrompt,
-      images: finalImages,
-      size: spec.size,
-      background: effectiveBg,
-      outputFormat: effectiveFormat,
-    });
+    const result =
+      spec.provider === "quickrouter"
+        ? await callQuickRouterImage({
+            apiKey: quickrouterApiKey,
+            baseUrl: (env && env.QUICKROUTER_BASE_URL) || DEFAULT_QUICKROUTER_BASE_URL,
+            model: spec.modelId,
+            protocol: spec.protocol,
+            prompt: finalPrompt,
+            images: finalImages,
+            size: spec.size,
+            aspectRatio: body?.aspectRatio,
+            preserveComposition,
+            background: effectiveBg,
+            outputFormat: effectiveFormat,
+          })
+        : await callVolcengineSeedream({
+            apiKey: arkApiKey,
+            baseUrl: (env && env.ARK_BASE_URL) || DEFAULT_ARK_BASE_URL,
+            model: spec.modelId,
+            prompt: finalPrompt,
+            images: finalImages,
+            size: spec.size,
+            aspectRatio: body?.aspectRatio,
+            background: effectiveBg,
+            outputFormat: effectiveFormat,
+          });
 
     return {
       ok: true,
@@ -969,6 +2293,7 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
       imageDataUrl: result.imageDataUrl,
       modelUsed: result.modelUsed,
       officialModelUsed: spec.key,
+      officialProviderUsed: spec.provider,
       styleRefApplied: styleRefAttached,
       styleRefCount: loadedRefPaths.length,
       sizeUsed: spec.size,

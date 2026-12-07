@@ -1,29 +1,32 @@
 <!DOCTYPE html>
-<html lang="zh-CN" translate="no" class="notranslate">
+<html lang="zh-CN" translate="no" class="notranslate" data-overlayscrollbars-initialize>
   <head>
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>GK Paint Mixer - 模型喷涂调色模拟器</title>
-    <meta name="description" content="模型喷涂调色模拟工具 - 从图片提取颜色，智能生成调色配方。A simulation tool for mixing model spray paints. 模型塗装のための調色シミュレーションツールです。" />
+    <title>GK-Mixer - 模型喷涂调色 & AI 涂装实验室</title>
+    <meta name="description" content="模型喷涂调色与 AI 涂装工作台：真实物理颜料混色、全品牌油漆匹配、悬浮色卡标注、涂装工序与 AI 效果图预览。A studio for model spray paint mixing & AI painting preview." />
     
     <!-- Open Graph / Facebook / Telegram / Discord / 微信 -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://gk-colormixer.com.hdinever.top/" />
-    <meta property="og:title" content="GK Paint Mixer - 模型喷涂调色模拟器" />
-    <meta property="og:description" content="模型喷涂调色模拟工具 - 从图片提取颜色，智能生成调色配方。A simulation tool for mixing model spray paints. 模型塗装のための調色シミュレーションツールです。" />
+    <meta property="og:title" content="GK-Mixer - 模型喷涂调色 & AI 涂装实验室" />
+    <meta property="og:description" content="真实物理颜料混色、全品牌油漆库匹配、悬浮色卡标注、涂装工序管理与 AI 涂装效果图预览。" />
     <meta property="og:image" content="https://gk-colormixer.com.hdinever.top/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:site_name" content="GK Paint Mixer" />
+    <meta property="og:site_name" content="GK-Mixer" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:locale:alternate" content="ja_JP" />
+    <meta itemprop="name" content="GK-Mixer - 模型喷涂调色 & AI 涂装实验室" />
+    <meta itemprop="description" content="真实物理颜料混色、全品牌油漆库匹配、悬浮色卡标注、涂装工序管理与 AI 涂装效果图预览。" />
+    <meta itemprop="image" content="https://gk-colormixer.com.hdinever.top/og-image.png" />
     
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="GK Paint Mixer - 模型喷涂调色模拟器" />
-    <meta name="twitter:description" content="模型喷涂调色模拟工具 - A simulation tool for mixing model spray paints. 模型塗装のための調色シミュレーションツールです。" />
+    <meta name="twitter:title" content="GK-Mixer - 模型喷涂调色 & AI 涂装实验室" />
+    <meta name="twitter:description" content="真实物理颜料混色、全品牌油漆库匹配、悬浮色卡标注与 AI 涂装效果图预览。" />
     <meta name="twitter:image" content="https://gk-colormixer.com.hdinever.top/og-image.png" />
     
     <!-- Theme color for mobile browser chrome (address bar, status bar) -->
@@ -51,7 +54,7 @@
     <link rel="stylesheet" href="https://chinese-fonts-cdn.deno.dev/packages/zpix/dist/Zpix/result.css" media="print" onload="this.media='all'">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
   </head>
-  <body>
+  <body data-overlayscrollbars-initialize>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

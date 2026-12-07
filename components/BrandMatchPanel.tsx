@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CatalogPaint, Language, PaintBrand, PaintBrandGroup, PaintMatch } from "../types";
+import {
+  CatalogPaint,
+  Language,
+  PaintBrand,
+  PaintBrandGroup,
+  PaintMatch,
+  SwatchFormulaAdditive,
+} from "../types";
 import PaintBottleHover from "./PaintBottleHover";
 import IOSSearchBar from "./IOSSearchBar";
 import {
@@ -11,17 +18,29 @@ import {
   SquaresFour as SquaresFourIcon,
   ListIcon,
   SparkleIcon,
+  PlusIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import {
   FEATURED_BRANDS,
   PaintMatchEngine,
   catalogToPaintBrand,
+  getPaintSearchAliases,
   loadPaintCatalog,
   localizedBrand,
   matchQuality,
   matchQualityLabel,
 } from "../utils/paintCatalog";
 import { computeBrandTintRecipe } from "../utils/brandTintRecipe";
+import FormulaAmountPopover from "./FormulaAmountPopover";
+import {
+  QUICK_METALLIC_PRESETS,
+  QUICK_TOPCOAT_PRESETS,
+  catalogPaintToAdditive,
+  isClearOrTopcoatPaint,
+  isMetallicFinish,
+  presetToAdditive,
+} from "../utils/swatchFormulaPresets";
 
 function shiftHexLightness(hex: string, deltaLPct: number): string {
   if (deltaLPct === 0) return hex.toUpperCase();
@@ -83,8 +102,10 @@ export interface BrandMatchPanelProps {
   selectedId?: string | null;
   assignedId?: string | null;
   assignedPaint?: CatalogPaint | null;
+  assignedFormulaAdditives?: SwatchFormulaAdditive[] | null;
   onSelect?: (paint: PaintBrand) => void;
-  onAssignCatalog?: (paint: CatalogPaint) => void;
+  onAssignCatalog?: (paint: CatalogPaint, formulaAdditives?: SwatchFormulaAdditive[]) => void;
+  onUpdateFormulaAdditives?: (additives: SwatchFormulaAdditive[]) => void;
   compact?: boolean;
   disableInternalScroll?: boolean;
   hasSamplePoint?: boolean;
@@ -121,8 +142,10 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
   selectedId,
   assignedId,
   assignedPaint,
+  assignedFormulaAdditives,
   onSelect,
   onAssignCatalog,
+  onUpdateFormulaAdditives,
   compact = false,
   disableInternalScroll = false,
   hasSamplePoint = false,
@@ -146,6 +169,12 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
   const [tintDeltaL, setTintDeltaL] = useState<number>(0);
   const [selectedTintBasePaint, setSelectedTintBasePaint] = useState<CatalogPaint | null>(null);
   const [quickBrandFilter, setQuickBrandFilter] = useState<string>("all");
+  // Composite Formula Composer state (`主色 + 补正 + 金属漆 + 光油/辅色`)
+  const [customAdditives, setCustomAdditives] = useState<SwatchFormulaAdditive[]>([]);
+  const [includeTintModifier, setIncludeTintModifier] = useState<boolean>(true);
+  const [showAdditivePicker, setShowAdditivePicker] = useState<boolean>(false);
+  const [additiveCategory, setAdditiveCategory] = useState<"topcoat" | "metallic" | "all">("metallic");
+  const [additiveSearch, setAdditiveSearch] = useState<string>("");
 
   const isSameCatalogPaint = (a?: CatalogPaint | null, b?: CatalogPaint | null): boolean => {
     if (!a || !b) return false;
@@ -210,6 +239,16 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
     }
     setSelectedTintBasePaint(null);
   }, [assignedId, assignedPaint, paints, lang]);
+
+  // Sync custom additives from the active swatch's stored formulaAdditives when switching markers
+  useEffect(() => {
+    const incoming = assignedFormulaAdditives || [];
+    const nonTint = incoming.filter((item) => item.role !== "tint");
+    setCustomAdditives(nonTint);
+    if (incoming.some((item) => item.role === "tint")) {
+      setIncludeTintModifier(true);
+    }
+  }, [assignedId, assignedFormulaAdditives]);
 
   const engine = useMemo(
     () => (paints ? new PaintMatchEngine(paints, compact ? 2 : 4) : null),
@@ -301,6 +340,125 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
     if (!activeTintBasePaint || !tintedTargetHex) return null;
     return computeBrandTintRecipe(tintedTargetHex, activeTintBasePaint, lang);
   }, [activeTintBasePaint, tintedTargetHex, lang]);
+
+  const activeTintAdditive = useMemo<SwatchFormulaAdditive | null>(() => {
+    if (
+      !includeTintModifier ||
+      !activeTintRecipe ||
+      activeTintRecipe.isDirectMatch ||
+      !activeTintRecipe.modifier
+    ) {
+      return null;
+    }
+    const mod = activeTintRecipe.modifier;
+    const shortName = mod.name.split(" ")[0].trim() || mod.name;
+    return {
+      id: `tint-${shortName}-${mod.pct}`,
+      role: "tint",
+      label: `${mod.name} (${mod.pct}%)`,
+      shortLabel: shortName,
+      amount: `${mod.pct}%`,
+      hex: mod.hex,
+    };
+  }, [includeTintModifier, activeTintRecipe]);
+
+  const composedFormulaAdditives = useMemo<SwatchFormulaAdditive[]>(() => {
+    const list: SwatchFormulaAdditive[] = [];
+    if (activeTintAdditive) list.push(activeTintAdditive);
+    for (const item of customAdditives) {
+      if (list.length >= 5) break;
+      list.push(item);
+    }
+    return list;
+  }, [activeTintAdditive, customAdditives]);
+
+  const syncCompositeToActiveSwatch = (
+    nextCustom: SwatchFormulaAdditive[],
+    nextIncludeTint = includeTintModifier
+  ) => {
+    const merged: SwatchFormulaAdditive[] = [];
+    if (
+      nextIncludeTint &&
+      activeTintRecipe &&
+      !activeTintRecipe.isDirectMatch &&
+      activeTintRecipe.modifier
+    ) {
+      const mod = activeTintRecipe.modifier;
+      const shortName = mod.name.split(" ")[0].trim() || mod.name;
+      merged.push({
+        id: `tint-${shortName}-${mod.pct}`,
+        role: "tint",
+        label: `${mod.name} (${mod.pct}%)`,
+        shortLabel: shortName,
+        amount: `${mod.pct}%`,
+        hex: mod.hex,
+      });
+    }
+    for (const item of nextCustom) {
+      if (merged.length >= 5) break;
+      merged.push(item);
+    }
+    if (assignedPaint && onUpdateFormulaAdditives) {
+      onUpdateFormulaAdditives(merged);
+    } else if (activeTintBasePaint && onAssignCatalog) {
+      onAssignCatalog(activeTintBasePaint, merged);
+    }
+  };
+
+  const handleAddAdditive = (item: SwatchFormulaAdditive) => {
+    setCustomAdditives((prev) => {
+      if (prev.length >= 4) return prev;
+      const next = [...prev, item];
+      syncCompositeToActiveSwatch(next);
+      return next;
+    });
+  };
+
+  const handleRemoveAdditive = (id: string) => {
+    setCustomAdditives((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      syncCompositeToActiveSwatch(next);
+      return next;
+    });
+  };
+
+  const handleSetAdditiveAmount = (id: string, nextAmount: string) => {
+    setCustomAdditives((prev) => {
+      const next = prev.map((item) =>
+        item.id === id ? { ...item, amount: nextAmount } : item
+      );
+      syncCompositeToActiveSwatch(next);
+      return next;
+    });
+  };
+
+  const handleAddCatalogPaintAsAdditive = (paint: CatalogPaint) => {
+    handleAddAdditive(catalogPaintToAdditive(paint, lang));
+  };
+
+  const additiveSearchResults = useMemo<CatalogPaint[]>(() => {
+    if (!paints || !showAdditivePicker) return [];
+    const q = additiveSearch.trim().toLowerCase();
+    const priorityBrands = new Set(["Gaia", "Mr.Hobby", "Jumpwind", "Hobby Mio", "Tamiya", "Sunin7", "Night Works", "Vallejo"]);
+    const filtered = paints.filter((p) => {
+      if (additiveCategory === "metallic" && !isMetallicFinish(p.finish)) return false;
+      if (additiveCategory === "topcoat" && !isClearOrTopcoatPaint(p)) return false;
+      if (q) {
+        const hay = `${p.brand} ${localizedBrand(p.brand, lang)} ${p.code} ${getPaintSearchAliases(p)} ${p.name} ${p.set}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      } else {
+        if (!priorityBrands.has(p.brand)) return false;
+      }
+      return true;
+    });
+    filtered.sort((a, b) => {
+      const pa = priorityBrands.has(a.brand) ? 0 : 1;
+      const pb = priorityBrands.has(b.brand) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return a.code.localeCompare(b.code, undefined, { numeric: true });
+    });
+    return filtered.slice(0, 24);
+  }, [paints, showAdditivePicker, additiveCategory, additiveSearch, lang]);
 
   const toggleBrand = (brand: string) => {
     setSelectedBrands((prev) => {
@@ -546,7 +704,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
               activeTintBasePaint && onAssignCatalog && (
                 <button
                   type="button"
-                  onClick={() => onAssignCatalog(activeTintBasePaint)}
+                  onClick={() => onAssignCatalog(activeTintBasePaint, composedFormulaAdditives)}
                   className="bp-pill-active flex items-center gap-1 rounded-full bg-coral px-3 py-1.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95 active:scale-95 transition cursor-pointer whitespace-nowrap"
                   title="将当前选中基底品牌漆同步锁定至左侧试色台色卡预览图"
                 >
@@ -666,9 +824,9 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                 <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0">
                   ① 点选期望明暗变化
                 </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
+                <span className="bp-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
                   <span
-                    className="w-2.5 h-2.5 rounded-xs border border-black/20 shrink-0"
+                    className="bp-swatch w-2.5 h-2.5 rounded-xs border border-black/20 shrink-0"
                     style={{ backgroundColor: tintedTargetHex }}
                   />
                   <span>
@@ -713,7 +871,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                           {step.role}
                         </span>
                       </span>
-                      <span className="mt-1 w-full truncate font-mono text-[8px] font-extrabold tracking-tighter px-0.5 py-0.5 rounded bg-white/92 text-slate-900 leading-none">
+                      <span className="mt-1 w-full font-mono text-[7.5px] xl:text-[8.5px] font-extrabold tracking-tighter px-0.5 py-0.5 rounded bg-white/92 text-slate-900 leading-none whitespace-nowrap overflow-hidden">
                         {stepHex}
                       </span>
                     </button>
@@ -723,7 +881,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
             </div>
 
             {/* STEP ②: 选择并指派主基底品牌漆 (3 Equal-Width Cards) */}
-            <div className="lg:col-span-7 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-2.5 flex flex-col justify-between gap-2">
+            <div className="bp-subcard lg:col-span-7 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-2.5 flex flex-col justify-between gap-2 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
                   ② 点选并指派主基底品牌漆
@@ -749,41 +907,41 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                       onClick={() => {
                         setSelectedTintBasePaint(paint);
                         if (onAssignCatalog) {
-                          onAssignCatalog(paint);
+                          onAssignCatalog(paint, composedFormulaAdditives);
                         }
                       }}
                       title={`${brandZh} ${cleanCode} ${paint.name} (${paint.hex}) — 点击指派为主基底漆并计算补正滴数`}
-                      className={`bp-subcard bp-subcard-interactive flex flex-col justify-between gap-1.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+                      className={`bp-subcard bp-subcard-interactive flex flex-col justify-between gap-1.5 p-2 rounded-xl border text-left transition cursor-pointer min-w-0 ${
                         active
                           ? "bp-subcard-active border-accent bg-accent/10 dark:bg-accent/20 ring-1 ring-accent shadow-xs"
                           : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-accent"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1.5 w-full">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span
-                            className="w-4 h-4 rounded-md border border-black/20 shrink-0"
-                            style={{ backgroundColor: paint.hex }}
-                          />
-                          <span className="font-mono text-[10.5px] font-black text-slate-900 dark:text-white truncate">
-                            {brandZh} {cleanCode}
-                          </span>
-                        </div>
+                      <div className="flex items-center gap-1.5 w-full min-w-0">
                         <span
-                          className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold leading-none ${
+                          className="bp-swatch w-4 h-4 rounded-md border border-black/20 shrink-0"
+                          style={{ backgroundColor: paint.hex }}
+                        />
+                        <span className="font-mono text-[11px] font-black text-slate-900 dark:text-white truncate">
+                          {brandZh} {cleanCode}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
+                        <span
+                          className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 truncate min-w-0"
+                          title={paint.name}
+                        >
+                          {cleanName}
+                        </span>
+                        <span
+                          className={`bp-badge shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold leading-none whitespace-nowrap ${
                             active
                               ? "bg-accent text-white"
                               : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                           }`}
                         >
-                          {active ? "✓ 已指派" : idx === 0 ? "🎯 首推" : "点选指派"}
+                          {active ? "✓ 已指派" : idx === 0 ? "首推" : "指派"}
                         </span>
-                      </div>
-                      <div
-                        className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 truncate w-full"
-                        title={paint.name}
-                      >
-                        {cleanName}
                       </div>
                     </button>
                   );
@@ -793,12 +951,12 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
           </div>
 
           {/* Bottom Full-Width Row: STEP ③ 滴数微调补正实操方案 (Full width so paint names never truncate!) */}
-          <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/60 p-2.5 sm:p-3 space-y-2">
+          <div className="bp-subcard rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/60 p-2.5 sm:p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
                 ③ 实操调漆与黑白补正配方
                 {tintDeltaL !== 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono text-[10px]">
+                  <span className="bp-badge ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono text-[10px]">
                     针对 {tintDeltaL > 0 ? `+${tintDeltaL}%L 提亮` : `${tintDeltaL}%L 压暗`} 目标 {tintedTargetHex}
                   </span>
                 )}
@@ -807,13 +965,14 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
               {activeTintBasePaint && onAssignCatalog && (
                 <button
                   type="button"
-                  onClick={() => onAssignCatalog(activeTintBasePaint)}
+                  onClick={() => onAssignCatalog(activeTintBasePaint, composedFormulaAdditives)}
                   className="bp-pill-active inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[11px] font-extrabold text-white shadow-2xs hover:opacity-95 cursor-pointer transition"
-                  title="将当前基底主漆及微调配方指派绑定至试色台色卡"
+                  title="将当前基底主漆及补正/金属/光油复合配方写入色卡"
                 >
                   <CheckIcon className="h-3.5 w-3.5" weight="bold" />
                   <span>
-                    指派【{activeTintRecipe.basePaint.brandZh} {activeTintRecipe.basePaint.code}】至当前色卡
+                    指派【{activeTintRecipe.basePaint.brandZh} {activeTintRecipe.basePaint.code}
+                    {composedFormulaAdditives.length > 0 ? ` + ${composedFormulaAdditives.length}项` : ""}】至当前色卡
                   </span>
                 </button>
               )}
@@ -892,11 +1051,263 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                 </div>
 
                 {/* 口诀说明 */}
-                <div className="text-xs font-bold text-slate-700 dark:text-slate-200 leading-relaxed px-0.5">
-                  {activeTintRecipe.spokenTip}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-200 leading-relaxed">
+                    {activeTintRecipe.spokenTip}
+                  </div>
+                  {activeTintRecipe.modifier && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !includeTintModifier;
+                        setIncludeTintModifier(next);
+                        syncCompositeToActiveSwatch(customAdditives, next);
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-extrabold transition cursor-pointer shrink-0 ${
+                        includeTintModifier
+                          ? "bp-pill-active border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          : "bp-pill border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500"
+                      }`}
+                      title="开启后将当前黑白补正直接显示在色卡的「+」配方栏中"
+                    >
+                      {includeTintModifier ? <CheckIcon className="h-3 w-3" weight="bold" /> : <PlusIcon className="h-3 w-3" weight="bold" />}
+                      <span>{includeTintModifier ? "补正已写入色卡" : "将补正写入色卡"}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
+
+            {/* ④ 色卡复合配方组装器 (主色 + 补正 + 金属漆 / 光油 / 任意品牌辅色) */}
+            <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
+                    ④ 色卡叠喷 / 复合调色配方（主色 ＋ 金属 / 光油 / 辅色）
+                  </span>
+                  <span className="text-[10px] text-slate-400 hidden sm:inline">
+                    同步显示在模型标注色卡与导出海报上
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdditivePicker((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer shrink-0 ${
+                    showAdditivePicker
+                      ? "bp-pill-active border-accent bg-accent text-white"
+                      : "bp-pill border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-accent hover:text-accent"
+                  }`}
+                >
+                  <PlusIcon className="h-3 w-3" weight="bold" />
+                  <span>{showAdditivePicker ? "收起辅色库" : "添加金属漆 / 光油 / 辅色"}</span>
+                </button>
+              </div>
+
+              {/* Visual Formula Chain Preview (`主色 + 补正 + 金属 + 光油`) */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Base paint chip */}
+                <span className="bp-subcard inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-black text-slate-900 dark:text-white">
+                  <span
+                    className="w-3.5 h-3.5 rounded border border-black/15 shrink-0"
+                    style={{ backgroundColor: activeTintRecipe.basePaint.hex }}
+                  />
+                  <span>
+                    {activeTintRecipe.basePaint.brandZh} {activeTintRecipe.basePaint.code}
+                  </span>
+                  <span className="text-[9px] font-bold text-slate-400">主色</span>
+                </span>
+
+                {composedFormulaAdditives.map((item) => {
+                  const isTint = item.role === "tint";
+                  const isMetal = item.role === "metallic";
+                  const isClear = item.role === "topcoat" || item.role === "clear";
+                  const chipTone = isMetal
+                    ? "border-amber-400/70 bg-amber-50/90 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200"
+                    : isClear
+                    ? "border-sky-400/70 bg-sky-50/90 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200"
+                    : "border-rose-400/60 bg-rose-50/80 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200";
+                  return (
+                    <React.Fragment key={item.id}>
+                      <span className="font-mono text-xs font-black text-slate-400 select-none">＋</span>
+                      <span
+                        className={`bp-subcard inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-extrabold ${chipTone}`}
+                      >
+                        <span
+                          className="w-3 h-3 rounded-sm border border-black/20 shrink-0"
+                          style={{
+                            background: isMetal
+                              ? `linear-gradient(135deg, ${item.hex} 0%, #fff 50%, ${item.hex} 100%)`
+                              : isClear
+                              ? `linear-gradient(135deg, #fff 0%, ${item.hex} 100%)`
+                              : item.hex,
+                          }}
+                        />
+                        <span className="max-w-[140px] truncate">{item.shortLabel || item.label}</span>
+                        {isTint ? (
+                          <span className="font-mono text-[10px] font-black opacity-85">
+                            {item.amount}
+                          </span>
+                        ) : (
+                          <FormulaAmountPopover
+                            value={item.amount || "少量"}
+                            onChange={(nextVal) => handleSetAdditiveAmount(item.id, nextVal)}
+                            title="点击打开手动比例调节面板（支持 5%–200% 滑块 / 快捷比例 / 自定义输入）"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isTint) {
+                              setIncludeTintModifier(false);
+                              syncCompositeToActiveSwatch(customAdditives, false);
+                            } else {
+                              handleRemoveAdditive(item.id);
+                            }
+                          }}
+                          className="ml-0.5 rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                          title="从色卡配方中移除"
+                        >
+                          <XIcon className="h-2.5 w-2.5" weight="bold" />
+                        </button>
+                      </span>
+                    </React.Fragment>
+                  );
+                })}
+
+                {composedFormulaAdditives.length === 0 && (
+                  <span className="text-[11px] text-slate-400">
+                    （当前为单一主色，点击右侧添加金属漆 / 光油 / 补正辅色即可在色卡显示「主色 ＋ 辅色」）
+                  </span>
+                )}
+              </div>
+
+              {/* Expandable Additive Library Picker */}
+              {showAdditivePicker && (
+                <div className="bp-subcard rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="bp-segmented inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200/80 dark:border-slate-700">
+                      {(
+                        [
+                          { id: "metallic", label: "⚡ 金属 / 珠光" },
+                          { id: "topcoat", label: "✨ 光油 / 透明叠喷" },
+                          { id: "all", label: "🎨 任意品牌辅色" },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            setAdditiveCategory(tab.id);
+                            setAdditiveSearch("");
+                          }}
+                          className={`bp-segmented-item rounded-md px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap ${
+                            additiveCategory === tab.id
+                              ? "bp-segmented-item-active bg-accent text-white shadow-2xs"
+                              : "text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={additiveSearch}
+                      onChange={(e) => setAdditiveSearch(e.target.value)}
+                      placeholder={
+                        additiveCategory === "metallic"
+                          ? "搜索金属漆 (如 GX210 / 121 / 星光银 / 枪铁)..."
+                          : additiveCategory === "topcoat"
+                          ? "搜索光油/透明漆 (如 GX100 / EX-04 / 透明红)..."
+                          : "搜索任意品牌色号 (如 072 / 中性灰 / 375)..."
+                      }
+                      className="bp-input flex-1 min-w-[180px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-accent"
+                    />
+                  </div>
+
+                  {/* Quick 1-click Hobby Presets for Topcoat / Metallic */}
+                  {!additiveSearch.trim() && additiveCategory !== "all" && (
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-bold text-slate-400">
+                        {additiveCategory === "topcoat" ? "常用光油 / 保护漆 / 透明叠喷一键加入：" : "常用金属 / 珠光漆一键加入："}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(additiveCategory === "topcoat" ? QUICK_TOPCOAT_PRESETS : QUICK_METALLIC_PRESETS).map(
+                          (preset) => (
+                            <button
+                              key={preset.key}
+                              type="button"
+                              onClick={() => handleAddAdditive(presetToAdditive(preset))}
+                              disabled={customAdditives.length >= 4}
+                              className="bp-pill inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-accent hover:text-accent disabled:opacity-40 transition cursor-pointer"
+                            >
+                              <span
+                                className="w-3 h-3 rounded-sm border border-black/20 shrink-0"
+                                style={{
+                                  background:
+                                    preset.role === "metallic"
+                                      ? `linear-gradient(135deg, ${preset.hex} 0%, #fff 50%, ${preset.hex} 100%)`
+                                      : `linear-gradient(135deg, #fff 0%, ${preset.hex} 100%)`,
+                                }}
+                              />
+                              <span>{preset.shortLabel}</span>
+                              <span className="font-mono text-[9.5px] opacity-70">{preset.amount}</span>
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Live Catalog Results */}
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-slate-400">
+                      {additiveSearch.trim()
+                        ? `色库检索结果 (${additiveSearchResults.length})`
+                        : additiveCategory === "metallic"
+                        ? "色库热门金属 / 珠光漆（点击加入 ＋ 配方）："
+                        : additiveCategory === "topcoat"
+                        ? "色库透明漆 / 光油 / 保护漆（点击加入 ＋ 配方）："
+                        : "输入色号或名称检索全部 11,000+ 品牌漆（如 072 / 375 / 枪铁）："}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
+                      {additiveSearchResults.map((p) => {
+                        const isMetal = isMetallicFinish(p.finish);
+                        return (
+                          <button
+                            key={`add-cat-${p.id}`}
+                            type="button"
+                            disabled={customAdditives.length >= 4}
+                            onClick={() => handleAddCatalogPaintAsAdditive(p)}
+                            className="bp-subcard bp-subcard-interactive flex items-center gap-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-2 py-1.5 text-left hover:border-accent disabled:opacity-40 transition cursor-pointer min-w-0"
+                            title={`点击将 ${localizedBrand(p.brand, lang)} ${p.code} ${p.name} 加入色卡「+」配方`}
+                          >
+                            <span
+                              className="w-4 h-4 rounded border border-black/20 shrink-0"
+                              style={{
+                                background: isMetal
+                                  ? `linear-gradient(135deg, ${p.hex} 0%, #fff 50%, ${p.hex} 100%)`
+                                  : p.hex,
+                              }}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-mono text-[10px] font-black text-slate-900 dark:text-white leading-tight">
+                                {localizedBrand(p.brand, lang)} {p.code}
+                              </div>
+                              <div className="truncate text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                                {p.name.split("/")[0].trim()}
+                              </div>
+                            </div>
+                            <PlusIcon className="h-3 w-3 text-accent shrink-0" weight="bold" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1030,7 +1441,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
               const isInteractive = !!onAssignCatalog || selectable;
               const handleCardClick = () => {
                 setSelectedTintBasePaint(match.paint);
-                if (onAssignCatalog) onAssignCatalog(match.paint);
+                if (onAssignCatalog) onAssignCatalog(match.paint, composedFormulaAdditives);
                 else if (selectable) onSelect?.(catalogToPaintBrand(match.paint));
               };
 
@@ -1222,7 +1633,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                   const handleItemClick = () => {
                     setSelectedTintBasePaint(match.paint);
                     if (onAssignCatalog) {
-                      onAssignCatalog(match.paint);
+                      onAssignCatalog(match.paint, composedFormulaAdditives);
                     } else if (selectable) {
                       onSelect?.(catalogToPaintBrand(match.paint));
                     }
@@ -1262,21 +1673,35 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                               ΔE {match.deltaE.toFixed(1)}
                             </span>
                             {onAssignCatalog && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedTintBasePaint(match.paint);
-                                  onAssignCatalog(match.paint);
-                                }}
-                                className={`rounded-lg px-2 py-1 text-[11px] font-bold whitespace-nowrap ${
-                                  used
-                                    ? "bp-use-btn-used bg-emerald-600 text-white"
-                                    : "bp-use-btn bg-accent/10 dark:bg-accent/20 text-accent dark:text-accent-light"
-                                }`}
-                              >
-                                {useLabel}
-                              </button>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={customAdditives.length >= 4}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAddCatalogPaintAsAdditive(match.paint);
+                                  }}
+                                  className="bp-pill rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 py-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:border-accent hover:text-accent disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                                  title="追加为当前色卡的「+ 辅色/补正漆」"
+                                >
+                                  +辅色
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedTintBasePaint(match.paint);
+                                    onAssignCatalog(match.paint, composedFormulaAdditives);
+                                  }}
+                                  className={`rounded-lg px-2 py-1 text-[11px] font-bold whitespace-nowrap ${
+                                    used
+                                      ? "bp-use-btn-used bg-emerald-600 text-white"
+                                      : "bp-use-btn bg-accent/10 dark:bg-accent/20 text-accent dark:text-accent-light"
+                                  }`}
+                                >
+                                  {useLabel}
+                                </button>
+                              </div>
                             )}
                           </div>
                         </div>
@@ -1329,22 +1754,36 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                           </div>
                         </div>
                         {onAssignCatalog && (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setSelectedTintBasePaint(match.paint);
-                              onAssignCatalog(match.paint);
-                            }}
-                            className={`flex min-h-[34px] sm:min-h-[36px] min-w-[3.75rem] sm:min-w-[4.25rem] flex-shrink-0 items-center justify-center gap-1 rounded-xl px-2.5 sm:px-3 text-xs font-bold transition-all duration-150 active:scale-95 cursor-pointer shadow-xs whitespace-nowrap ${
-                              used
-                                ? "bp-use-btn-used bg-emerald-600 text-white shadow-emerald-500/25"
-                                : "bp-use-btn bg-accent/10 text-accent hover:bg-accent hover:text-white dark:bg-accent/20 dark:text-accent-light dark:hover:bg-accent dark:hover:text-white border border-accent/25 dark:border-accent/40"
-                            }`}
-                          >
-                            {used && <CheckIcon className="w-3.5 h-3.5" weight="bold" />}
-                            <span>{useLabel}</span>
-                          </button>
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <button
+                              type="button"
+                              disabled={customAdditives.length >= 4}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleAddCatalogPaintAsAdditive(match.paint);
+                              }}
+                              className="bp-pill flex min-h-[34px] sm:min-h-[36px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:border-accent hover:text-accent disabled:opacity-40 transition cursor-pointer whitespace-nowrap"
+                              title="追加为当前色卡的「+ 辅色/补正漆」"
+                            >
+                              +辅色
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedTintBasePaint(match.paint);
+                                onAssignCatalog(match.paint, composedFormulaAdditives);
+                              }}
+                              className={`flex min-h-[34px] sm:min-h-[36px] min-w-[3.75rem] sm:min-w-[4.25rem] flex-shrink-0 items-center justify-center gap-1 rounded-xl px-2.5 sm:px-3 text-xs font-bold transition-all duration-150 active:scale-95 cursor-pointer shadow-xs whitespace-nowrap ${
+                                used
+                                  ? "bp-use-btn-used bg-emerald-600 text-white shadow-emerald-500/25"
+                                  : "bp-use-btn bg-accent/10 text-accent hover:bg-accent hover:text-white dark:bg-accent/20 dark:text-accent-light dark:hover:bg-accent dark:hover:text-white border border-accent/25 dark:border-accent/40"
+                              }`}
+                            >
+                              {used && <CheckIcon className="w-3.5 h-3.5" weight="bold" />}
+                              <span>{useLabel}</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     </PaintBottleHover>

@@ -784,7 +784,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                 <Eyedropper className="w-3.5 h-3.5 text-white drop-shadow" />
               </span>
             </label>
-            <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 mr-1 sm:mr-1.5">基准色</span>
+            <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 mr-1.5">基准色</span>
             <input
               type="text"
               value={baseHex}
@@ -794,7 +794,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                   setBaseHex(val.toUpperCase());
                 }
               }}
-              className="w-16 sm:w-18 bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-slate-100 focus:outline-none"
+              className="w-[78px] sm:w-[84px] px-2 py-0.5 text-center bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-slate-100 tabular-nums focus:outline-none"
             />
           </div>
 
@@ -1049,27 +1049,36 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
           </button>
 
           {/* 衬底切换 */}
-          <div className="bp-segmented flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 whitespace-nowrap">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-0.5">衬底</span>
+          <div className="bp-backdrop-switcher flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 whitespace-nowrap">
+            <span className="text-[11px] font-bold leading-none text-slate-500 dark:text-slate-400 mr-0.5">衬底</span>
             <button
+              type="button"
               onClick={() => setBackdropTheme('dark')}
               title="暗黑底色"
-              className={`bp-dot w-4 h-4 rounded-full bg-[#0F1117] border border-slate-400/80 transition-all ${
-                backdropTheme === 'dark' ? 'ring-2 ring-accent ring-offset-1 dark:ring-offset-slate-900' : 'opacity-80 hover:opacity-100'
+              aria-label="暗黑底色"
+              data-active={backdropTheme === 'dark' ? 'true' : undefined}
+              className={`bp-dot w-4 h-4 rounded-full bg-[#0F1117] border border-slate-400/80 transition-all cursor-pointer shrink-0 ${
+                backdropTheme === 'dark' ? 'bp-dot-active ring-2 ring-accent ring-offset-1 dark:ring-offset-slate-900' : 'hover:scale-110'
               }`}
             />
             <button
+              type="button"
               onClick={() => setBackdropTheme('neutral')}
               title="50% 中性灰校色底色 (#808080)"
-              className={`bp-dot w-4 h-4 rounded-full bg-[#808080] border border-slate-300/80 transition-all ${
-                backdropTheme === 'neutral' ? 'ring-2 ring-accent ring-offset-1 dark:ring-offset-slate-900' : 'opacity-80 hover:opacity-100'
+              aria-label="50% 中性灰校色底色"
+              data-active={backdropTheme === 'neutral' ? 'true' : undefined}
+              className={`bp-dot w-4 h-4 rounded-full bg-[#808080] border border-slate-300/80 transition-all cursor-pointer shrink-0 ${
+                backdropTheme === 'neutral' ? 'bp-dot-active ring-2 ring-accent ring-offset-1 dark:ring-offset-slate-900' : 'hover:scale-110'
               }`}
             />
             <button
+              type="button"
               onClick={() => setBackdropTheme('light')}
               title="纯净浅色底色"
-              className={`bp-dot w-4 h-4 rounded-full bg-white border border-slate-300 shadow-xs transition-all ${
-                backdropTheme === 'light' ? 'ring-2 ring-accent ring-offset-1 dark:ring-offset-slate-900' : 'opacity-80 hover:opacity-100'
+              aria-label="纯净浅色底色"
+              data-active={backdropTheme === 'light' ? 'true' : undefined}
+              className={`bp-dot w-4 h-4 rounded-full bg-white border border-slate-300 shadow-xs transition-all cursor-pointer shrink-0 ${
+                backdropTheme === 'light' ? 'bp-dot-active ring-2 ring-accent ring-offset-1 dark:ring-offset-slate-900' : 'hover:scale-110'
               }`}
             />
           </div>
@@ -1077,16 +1086,16 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
       </div>
 
       {/* 模块三：主工作台布局（左侧色卡主画布 + 右侧双色零接缝与调色建议） */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pr-1.5 pb-1.5">
-        {/* 左侧 8 列：色卡主画布 */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start pr-1.5 pb-1.5">
+        {/* 左侧 7 列：色卡主画布 */}
         <div
           data-backdrop-theme={backdropTheme}
-          className={`bp-subcard-lg lg:col-span-8 rounded-2xl border p-3 sm:p-5 transition-colors duration-200 ${backdropClasses[backdropTheme]}`}
+          className={`bp-subcard-lg xl:col-span-7 rounded-2xl border p-3 sm:p-4 transition-colors duration-200 min-w-0 ${backdropClasses[backdropTheme]}`}
         >
           {/* 画布顶部坐标说明栏 */}
           <div className={`flex items-center justify-between text-xs mb-3 pb-2 border-b ${backdropTheme === 'light' ? 'border-slate-200' : 'border-white/10'}`}>
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className={`font-bold font-mono px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs ${backdropTheme === 'light' ? 'bg-slate-100 text-slate-800' : 'bg-black/25 text-white'}`}>
+              <span className={`bp-badge font-bold font-mono px-1.5 sm:px-2 py-0.5 rounded text-[11px] sm:text-xs ${backdropTheme === 'light' ? 'bg-slate-100 text-slate-800' : 'bg-black/25 text-white'}`}>
                 色相 H: {Math.round(baseColorInfo.hsl.h)}°
               </span>
               <span className="opacity-75 text-[10px] sm:text-[11px]">
@@ -1151,26 +1160,24 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                         } ${cIdx === 0 ? `border border-dashed ${backdropTheme === 'light' ? 'border-slate-400/50' : 'border-white/20'}` : ''}`}
                         style={{ backgroundColor: displayBg }}
                       >
-                        <div className="flex items-center justify-between w-full z-10 px-0 sm:px-0.5 pointer-events-none gap-0.5">
+                        <div className="flex items-center justify-start w-full z-10 pointer-events-none min-w-0 overflow-hidden">
                           {cell.isAnchor ? (
-                            <span className={`bp-badge text-[6px] sm:text-[7px] leading-none font-black px-0.5 sm:px-1 py-0.5 rounded uppercase whitespace-nowrap shrink-0 ${isLightText ? 'bg-white text-slate-900 shadow-xs' : 'bg-slate-950 text-white shadow-xs'}`}>
+                            <span className={`bp-badge text-[6.5px] sm:text-[7.5px] leading-none font-black px-1 py-0.5 rounded uppercase whitespace-nowrap truncate max-w-full ${isLightText ? 'bg-white text-slate-900 shadow-xs' : 'bg-slate-950 text-white shadow-xs'}`}>
                               BASE
                             </span>
                           ) : isSelected ? (
-                            <span className={`bp-badge text-[6px] sm:text-[7px] leading-none font-black px-0.5 sm:px-1 py-0.5 rounded whitespace-nowrap shrink-0 ${isLightText ? 'bg-white/40 text-white shadow-xs' : 'bg-black/30 text-white shadow-xs'}`}>
+                            <span className={`bp-badge text-[6.5px] sm:text-[7.5px] leading-none font-black px-1 py-0.5 rounded whitespace-nowrap truncate max-w-full ${isLightText ? 'bg-black/45 text-white shadow-xs' : 'bg-white/85 text-slate-900 shadow-xs'}`}>
                               PIN
                             </span>
-                          ) : <span />}
-
-                          {(isHovered || isSelected) && !cell.isAnchor && (
-                            <span className={`bp-badge text-[5.5px] sm:text-[7.5px] leading-none font-mono font-bold whitespace-nowrap shrink-0 px-0.5 sm:px-1 py-0.5 rounded ${isLightText ? 'bg-black/30 text-white' : 'bg-white/60 text-slate-900 shadow-2xs'}`}>
+                          ) : isHovered ? (
+                            <span className={`bp-badge text-[6.5px] sm:text-[7.5px] leading-none font-mono font-bold whitespace-nowrap truncate max-w-full px-1 py-0.5 rounded ${isLightText ? 'bg-black/35 text-white' : 'bg-white/75 text-slate-900 shadow-2xs'}`}>
                               {cell.deltaL > 0 ? `+${cell.deltaL}` : cell.deltaL}L
                             </span>
-                          )}
+                          ) : null}
                         </div>
 
-                        <div className="z-10 flex items-end justify-center sm:justify-between w-full">
-                          <span className={`font-mono text-[6px] sm:text-[9px] font-bold tracking-tighter sm:tracking-normal leading-none truncate w-full text-center sm:text-left ${cell.isAnchor || isSelected || isHovered ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} ${isLightText ? 'text-white' : 'text-slate-900'}`}>
+                        <div className="z-10 flex items-end justify-center sm:justify-between w-full min-w-0 overflow-hidden">
+                          <span className={`font-mono text-[6.5px] sm:text-[8px] font-bold tracking-tighter leading-none truncate w-full text-center sm:text-left ${cell.isAnchor || isSelected || isHovered ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} ${isLightText ? 'text-white' : 'text-slate-900'}`}>
                             {displayBg}
                           </span>
                         </div>
@@ -1342,7 +1349,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                 return (
                   <div
                     key={rIdx}
-                    className={`rounded-xl border transition-all duration-200 overflow-hidden ${
+                    className={`bp-subcard rounded-xl border transition-all duration-200 overflow-hidden ${
                       isExpanded
                         ? backdropTheme === 'light'
                           ? 'bg-slate-50 border-slate-200 p-3 shadow-sm'
@@ -1353,18 +1360,18 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                     }`}
                     onClick={() => !isExpanded && setExpandedFanRow(rIdx)}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-6 h-6 rounded-md border border-white/20 shadow-xs" style={{ backgroundColor: repCell.hex }} />
-                        <span className="text-xs font-bold font-mono">明度 L-{LIGHTNESS_STEPS[rIdx]}%</span>
-                        {isAnchorLayer && <span className="text-[9px] font-bold px-1.5 rounded-full bg-accent text-white whitespace-nowrap">基准层</span>}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="bp-swatch w-6 h-6 rounded-md border border-black/15 dark:border-white/20 shadow-xs shrink-0" style={{ backgroundColor: repCell.hex }} />
+                        <span className="text-xs font-bold font-mono whitespace-nowrap">明度 L-{LIGHTNESS_STEPS[rIdx]}%</span>
+                        {isAnchorLayer && <span className="bp-badge text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-accent text-white whitespace-nowrap">基准层</span>}
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {!isExpanded && (
-                          <div className="flex -space-x-1.5 mr-1">
+                          <div className="flex items-center gap-0.5 mr-1">
                             {row.map((c, idx) => (
-                              <span key={idx} className="w-4 h-4 rounded-full border border-white/20 shadow-xs" style={{ backgroundColor: c.hex }} />
+                              <span key={idx} className="bp-dot w-3.5 h-3.5 rounded-full border border-black/15 dark:border-white/20 shadow-xs" style={{ backgroundColor: c.hex }} />
                             ))}
                           </div>
                         )}
@@ -1385,19 +1392,23 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                                 e.stopPropagation();
                                 setSelectedCell({ rIdx, cIdx });
                               }}
-                              className={`bg-white text-slate-900 rounded-lg p-1.5 shadow-sm transition-all text-left flex flex-col ${
-                                cell.isAnchor ? 'ring-2 ring-accent' : isSelected ? 'ring-2 ring-slate-900' : ''
+                              className={`bp-subcard bp-subcard-interactive bg-white text-slate-900 rounded-lg p-1.5 shadow-sm transition-all text-left flex flex-col min-w-0 ${
+                                cell.isAnchor
+                                  ? 'bp-subcard-active ring-2 ring-accent'
+                                  : isSelected
+                                  ? 'bp-subcard-active ring-2 ring-slate-900'
+                                  : ''
                               }`}
                             >
-                              <div className="w-full aspect-square sm:aspect-auto sm:h-14 rounded mb-1.5 relative p-1 flex items-start justify-between" style={{ backgroundColor: displayBg }}>
+                              <div className="bp-swatch w-full aspect-square sm:aspect-auto sm:h-14 rounded mb-1.5 relative p-1 flex items-start justify-between overflow-hidden" style={{ backgroundColor: displayBg }}>
                                 {cell.isAnchor ? (
-                                  <span className="text-[7px] sm:text-[8px] leading-none font-bold px-1 py-0.5 rounded bg-white text-slate-900 shadow-2xs">BASE</span>
+                                  <span className="bp-badge text-[7px] sm:text-[8px] leading-none font-bold px-1 py-0.5 rounded bg-white text-slate-900 shadow-2xs">BASE</span>
                                 ) : isSelected ? (
-                                  <span className="text-[7px] sm:text-[8px] leading-none font-bold px-1 py-0.5 rounded bg-black/40 text-white shadow-2xs">PIN</span>
+                                  <span className="bp-badge text-[7px] sm:text-[8px] leading-none font-bold px-1 py-0.5 rounded bg-black/50 text-white shadow-2xs">PIN</span>
                                 ) : null}
                               </div>
-                              <div className="font-mono text-[9px] sm:text-[10px] font-bold text-slate-900 truncate">{displayBg}</div>
-                              <div className="text-[8px] sm:text-[9px] text-slate-500 flex justify-between">
+                              <div className="font-mono text-[9px] sm:text-[10px] font-bold text-slate-900 dark:text-slate-100 truncate w-full">{displayBg}</div>
+                              <div className="text-[8px] sm:text-[9px] text-slate-500 dark:text-slate-400 flex justify-between w-full">
                                 <span>S{cell.sStep}%</span>
                                 <span>L{cell.lStep}</span>
                               </div>
@@ -1413,51 +1424,51 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
           )}
         </div>
 
-        {/* 右侧 4 列：零接缝对比槽 + 实体颜料换算 + 灵感色板 */}
-        <div className="lg:col-span-4 space-y-4">
+        {/* 右侧 5 列：零接缝对比槽 + 实体颜料换算 + 灵感色板 */}
+        <div className="xl:col-span-5 space-y-4 min-w-0">
           {/* 卡片 1：零接缝对比槽 */}
           <div className="bp-subcard-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div className="flex items-center justify-between mb-2.5">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                <CircleHalf className="w-4 h-4 text-accent" />
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <h2 className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 whitespace-nowrap">
+                <CircleHalf className="w-4 h-4 text-accent shrink-0" />
                 <span>零接缝双色对比槽</span>
               </h2>
-              <span className="text-[10px] text-slate-400">消除间隙视错觉</span>
+              <span className="text-[10px] text-slate-400 whitespace-nowrap">消除间隙视错觉</span>
             </div>
 
             <div className="bp-swatch relative grid grid-cols-2 h-24 rounded-xl overflow-hidden border border-slate-200/60 dark:border-white/10 shadow-inner">
               {/* Blueprint center dashed divider */}
               <div className="bp-center-dashed-divider pointer-events-none absolute inset-y-0 left-1/2 z-10" />
               <div
-                className="p-2.5 flex flex-col justify-between"
+                className="p-2.5 flex flex-col justify-between min-w-0"
                 style={{
                   backgroundColor: fullGrayscaleMode ? matrixGrid[baseColorInfo.anchorRow][0].grayHex : baseColorInfo.hex,
                   color: baseColorInfo.refL <= 60 ? '#FFF' : '#0F172A'
                 }}
               >
-                <span className="bp-badge text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white w-fit">基准色</span>
-                <div>
-                  <div className="font-mono text-xs font-bold">{baseColorInfo.hex}</div>
-                  <div className="text-[10px] font-mono opacity-80">L{baseColorInfo.refL}% · S{baseColorInfo.refS}%</div>
+                <span className="bp-badge text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white w-fit whitespace-nowrap">基准色</span>
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-bold truncate">{baseColorInfo.hex}</div>
+                  <div className="text-[10px] font-mono opacity-85 truncate">L{baseColorInfo.refL}% · S{baseColorInfo.refS}%</div>
                 </div>
               </div>
 
               <div
-                className="p-2.5 flex flex-col justify-between transition-colors"
+                className="p-2.5 flex flex-col justify-between transition-colors min-w-0"
                 style={{
                   backgroundColor: fullGrayscaleMode ? activeInspectNode.grayHex : activeInspectNode.hex,
                   color: activeInspectNode.perceivedL <= 60 ? '#FFF' : '#0F172A'
                 }}
               >
-                <div className="flex items-center justify-between">
-                  <span className="bp-badge text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white">变体色</span>
-                  <span className="text-[10px] font-mono font-bold">
+                <div className="flex items-center justify-between gap-1 min-w-0">
+                  <span className="bp-badge text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white whitespace-nowrap shrink-0">变体色</span>
+                  <span className="text-[10px] font-mono font-bold whitespace-nowrap shrink-0">
                     {activeInspectNode.deltaL >= 0 ? `+${activeInspectNode.deltaL}%` : `${activeInspectNode.deltaL}%`}L
                   </span>
                 </div>
-                <div>
-                  <div className="font-mono text-xs font-bold">{activeInspectNode.hex}</div>
-                  <div className="text-[10px] font-mono opacity-80">L{activeInspectNode.lStep}% · S{activeInspectNode.sStep}%</div>
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-bold truncate">{activeInspectNode.hex}</div>
+                  <div className="text-[10px] font-mono opacity-85 truncate">L{activeInspectNode.lStep}% · S{activeInspectNode.sStep}%</div>
                 </div>
               </div>
             </div>

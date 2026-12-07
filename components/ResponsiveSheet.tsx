@@ -154,7 +154,7 @@ export const ResponsiveSheet: React.FC<ResponsiveSheetProps> = ({
       <div className="absolute inset-0 pointer-events-auto" onClick={onClose} />
       <div
         className={`bp-modal-shell pointer-events-auto absolute rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-5 shadow-[0_16px_48px_rgba(15,23,42,0.16)] max-h-[calc(100dvh-8rem)] overflow-y-auto ${
-          desktopPlacement === "fab" ? "bottom-24 right-6 origin-bottom-right" : "left-1/2 top-1/2"
+          desktopPlacement === "fab" ? "bottom-[94px] right-6 origin-bottom-right" : "left-1/2 top-1/2"
         }`}
         style={{
           width: desktopWidth,

@@ -19,6 +19,7 @@ import {
   SquaresFour as SquaresFourIcon,
 } from '@phosphor-icons/react';
 import { ColorSpace, Language } from '../types';
+import { AfdianSponsorWall } from './AfdianSponsorWall';
 import {
   ACCENT_THEMES,
   AccentThemeId,
@@ -899,6 +900,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
                   </div>
+                </div>
+
+                {/* Live Afdian Sponsor Wall (cached 1h in Cloudflare KV) */}
+                <div className="mt-2.5">
+                  <AfdianSponsorWall />
                 </div>
               </div>
 

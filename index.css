@@ -21,8 +21,6 @@ html {
   user-select: none;
   touch-action: pan-y pinch-zoom;
   overflow-x: clip;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
   max-width: 100%;
 }
 
@@ -34,7 +32,8 @@ body {
   user-select: none;
   touch-action: pan-y pinch-zoom;
   overflow-x: clip;
-  scrollbar-gutter: stable;
+  margin: 0;
+  padding: 0;
   max-width: 100%;
 }
 
@@ -163,43 +162,52 @@ body:has(.dark) {
  * (html.dark background-color) instead of white
  */
 
-/* Custom Macaron Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-.dark ::-webkit-scrollbar-track {
-  background: #1e293b;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Hide scrollbar for Chrome, Safari, Opera, Edge, Firefox */
+/* Zero-Layout-Shift Overlay Scrollbar System (Powered by OverlayScrollbars)
+ * Never define a global `::-webkit-scrollbar { width: 8px; }` — doing so forces Chrome/Safari
+ * out of floating overlay mode into layout-consuming classic scrollbars that cause horizontal jump!
+ */
+[data-overlayscrollbars-viewport~=scrollbarHidden]::-webkit-scrollbar,
+[data-overlayscrollbars-viewport~=scrollbarHidden]::-webkit-scrollbar-corner,
+html[data-overlayscrollbars-viewport~=scrollbarHidden] > body::-webkit-scrollbar,
+html[data-overlayscrollbars-viewport~=scrollbarHidden] > body::-webkit-scrollbar-corner,
+.custom-scrollbar::-webkit-scrollbar,
+.overflow-y-auto::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
 }
 
+.custom-scrollbar,
+.overflow-y-auto,
+.overflow-x-auto,
 .no-scrollbar {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
+}
+
+/* Custom GK-Mixer OverlayScrollbars Floating Theme (.os-theme-gk) — 0px layout footprint */
+.os-theme-gk {
+  box-sizing: border-box;
+  --os-size: 9px;
+  --os-padding-perpendicular: 2px;
+  --os-padding-axis: 3px;
+  --os-track-border-radius: 9999px;
+  --os-handle-interactive-area-offset: 6px;
+  --os-handle-border-radius: 9999px;
+  --os-handle-perpendicular-size: 5px;
+  --os-handle-perpendicular-size-hover: 7px;
+  --os-handle-perpendicular-size-active: 7px;
+  --os-handle-min-size: 36px;
+  --os-handle-bg: rgba(15, 23, 42, 0.28);
+  --os-handle-bg-hover: rgba(15, 23, 42, 0.5);
+  --os-handle-bg-active: var(--accent-color, #FF5D47);
+}
+html.dark .os-theme-gk {
+  --os-handle-bg: rgba(248, 250, 252, 0.28);
+  --os-handle-bg-hover: rgba(248, 250, 252, 0.52);
+  --os-handle-bg-active: var(--accent-color, #FF5D47);
 }
 
 /* Animation keyframes for HEX input */
@@ -417,6 +425,15 @@ html.dark[data-ui-style="blueprint"] .gk-header {
   background: rgba(17, 24, 39, 0.96) !important;
   border-bottom: 1px solid #1E293B !important;
   box-shadow: 0 1px 2px rgba(2, 6, 23, 0.28) !important;
+}
+
+html[data-ui-style="blueprint"] .bp-catalog-sticky-bar {
+  background-color: #F4F7FB !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-catalog-sticky-bar {
+  background-color: #0B1120 !important;
 }
 
 /* Main cards & panels in blueprint mode */
@@ -820,6 +837,37 @@ html.dark[data-ui-style="blueprint"] .bp-dot {
   border-color: #94A3B8 !important;
 }
 
+/* Blueprint Mechanical Toggle Switch (matches bp-pill / bp-btn ink border + hard shadow) */
+html[data-ui-style="blueprint"] .gk-switch-track {
+  border-radius: 5px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: #E2E8F0 !important;
+  box-shadow: 2px 2px 0px #0F172A !important;
+  align-items: center !important;
+}
+html.dark[data-ui-style="blueprint"] .gk-switch-track {
+  border-color: #64748B !important;
+  background-color: #1E293B !important;
+  box-shadow: 2px 2px 0px #020617 !important;
+}
+html[data-ui-style="blueprint"] .gk-switch-track.gk-switch-track-on {
+  background-color: var(--accent-color) !important;
+  border-color: #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .gk-switch-track.gk-switch-track-on {
+  border-color: #94A3B8 !important;
+}
+html[data-ui-style="blueprint"] .gk-switch-thumb {
+  border-radius: 3px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+html.dark[data-ui-style="blueprint"] .gk-switch-thumb {
+  border-color: #0F172A !important;
+  background-color: #F8FAFC !important;
+}
+
 /* 5. Action Buttons, Use Buttons, and Floating FAB */
 html[data-ui-style="blueprint"] .bp-btn {
   border-radius: 4px !important;
@@ -938,13 +986,13 @@ html.dark[data-ui-style="blueprint"] .bp-modal-header {
 html[data-ui-style="blueprint"] .bp-canvas-stage {
   border-radius: 6px !important;
   border: 1.5px solid #0F172A !important;
-  background-color: #0F172A !important;
-  box-shadow: 3px 3px 0px #0F172A !important;
+  background-color: #EEF2F7 !important;
+  box-shadow: none !important;
 }
 html.dark[data-ui-style="blueprint"] .bp-canvas-stage {
   border-color: #475569 !important;
-  background-color: #020617 !important;
-  box-shadow: 3px 3px 0px #020617 !important;
+  background-color: #141B29 !important;
+  box-shadow: none !important;
 }
 
 /* 8. Floating Swatch Tags & Sample Pin Dots on Canvas (ExtractMarkerOverlay) */
@@ -1313,6 +1361,96 @@ html.dark[data-ui-style="blueprint"]
   transition: transform 0.025s ease-out, box-shadow 0.025s ease-out !important;
 }
 
+/* De-nest double black hard shadows inside Blueprint steppers, segmented strips, slider rows, and framed swatches */
+html[data-ui-style="blueprint"] .bp-segmented.gk-drop-stepper {
+  padding: 0px !important;
+  gap: 0px !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+}
+html[data-ui-style="blueprint"] .gk-drop-stepper > * {
+  border: 0 !important;
+  border-right: 1px solid #CBD5E1 !important;
+  border-radius: 0px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  margin: 0px !important;
+  min-height: 24px !important;
+}
+html.dark[data-ui-style="blueprint"] .gk-drop-stepper > * {
+  border-right-color: #334155 !important;
+}
+html[data-ui-style="blueprint"] .gk-drop-stepper > :last-child {
+  border-right: 0 !important;
+}
+html[data-ui-style="blueprint"] .gk-drop-stepper > button:not(:disabled):hover {
+  background-color: var(--accent-soft) !important;
+  color: var(--accent-color) !important;
+}
+html.dark[data-ui-style="blueprint"] .gk-drop-stepper > button:not(:disabled):hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #F8FAFC !important;
+}
+html[data-ui-style="blueprint"] .gk-drop-stepper > button:is(:active, [data-bp-pressed="true"]),
+html.dark[data-ui-style="blueprint"] .gk-drop-stepper > button:is(:active, [data-bp-pressed="true"]) {
+  transform: none !important;
+  box-shadow: none !important;
+  background-color: rgba(15, 23, 42, 0.08) !important;
+}
+html.dark[data-ui-style="blueprint"] .gk-drop-stepper > button:is(:active, [data-bp-pressed="true"]) {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Segmented bars already cast one crisp outer Blueprint shadow; flatten inner active pills/buttons inside them */
+html[data-ui-style="blueprint"]
+  .bp-segmented
+  :is(.bp-segmented-item, .bp-segmented-item-active, .bp-pill, .bp-pill-active, .bp-btn, button),
+html.dark[data-ui-style="blueprint"]
+  .bp-segmented
+  :is(.bp-segmented-item, .bp-segmented-item-active, .bp-pill, .bp-pill-active, .bp-btn, button) {
+  box-shadow: none !important;
+}
+html[data-ui-style="blueprint"] .bp-segmented .bp-pill:not(.bp-pill-active) {
+  border: 1px solid #CBD5E1 !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-segmented .bp-pill:not(.bp-pill-active) {
+  border-color: #334155 !important;
+}
+html[data-ui-style="blueprint"]
+  .bp-segmented
+  :is(.bp-segmented-item, .bp-segmented-item-active, .bp-pill, .bp-pill-active, .bp-btn, button):is(
+    :active,
+    [data-bp-pressed="true"]
+  ),
+html.dark[data-ui-style="blueprint"]
+  .bp-segmented
+  :is(.bp-segmented-item, .bp-segmented-item-active, .bp-pill, .bp-pill-active, .bp-btn, button):is(
+    :active,
+    [data-bp-pressed="true"]
+  ) {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Framed swatch previews, modal headers, and active cards: flatten nested corner chips & icon micro-buttons */
+html[data-ui-style="blueprint"]
+  :is(.bp-mixed-preview, .bp-beaker-vessel, .bp-waterfall-band)
+  :is(.bp-pill, .bp-badge),
+html[data-ui-style="blueprint"]
+  :is(.bp-extracted-card, .bp-subcard-active, .bp-floating-swatch, .bp-modal-header)
+  .bp-delete-btn {
+  box-shadow: none !important;
+}
+html[data-ui-style="blueprint"]
+  :is(.bp-mixed-preview, .bp-beaker-vessel, .bp-waterfall-band)
+  .bp-pill:is(:active, [data-bp-pressed="true"]),
+html[data-ui-style="blueprint"]
+  :is(.bp-extracted-card, .bp-subcard-active, .bp-floating-swatch, .bp-modal-header)
+  .bp-delete-btn:is(:active, [data-bp-pressed="true"]) {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
 /* ==========================================================================
    12. Global UI Font Scale Switch (100% Default | 108% Medium | 115% Large)
    ========================================================================== */
@@ -1524,15 +1662,32 @@ html[data-ui-style="craft"] .font-mono {
   font-variant-numeric: tabular-nums !important;
 }
 
-/* 3. Floating Soft-Extruded Island Header */
+/* 3. Full-Width Soft-Extruded Header Bar (Aligned Flush with Main Studio Grid) */
 html[data-ui-style="craft"] header.gk-app-header,
 html[data-ui-style="craft"] .gk-header {
-  max-width: calc(100% - 24px);
-  margin: 10px auto 6px !important;
-  border-radius: 9999px !important;
+  width: calc(100% - 20px) !important;
+  max-width: calc(100% - 20px) !important;
+  margin: 10px auto 4px !important;
+  border-radius: 18px !important;
   border: 1px solid transparent !important;
   background: var(--neu-base) !important;
   box-shadow: var(--neu-subcard-shadow) !important;
+}
+
+/* Seamless Sticky Filter Bar & Target Banner in Paint Catalog (Zero Stark White Box) */
+html[data-ui-style="craft"] .bp-catalog-sticky-bar {
+  background-color: var(--neu-base) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 1px solid var(--neu-divider) !important;
+}
+
+html[data-ui-style="craft"] .bp-target-banner {
+  border-radius: 12px !important;
+  background-color: var(--neu-base) !important;
+  border: 1px solid color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
 }
 
 /* 4. Shape 0 (Flat Extruded): Outer Containers & Panels (24px Radius + Dual Opposing 145° Soft Shadows) */
@@ -1625,16 +1780,36 @@ html[data-ui-style="craft"] .bp-swatch-stage-btn {
 }
 
 /* 6. Shape 1 (Pressed Inset Wells): Segmented Switchers, Tab Bars, Search Inputs & Grooves */
-html[data-ui-style="craft"] .gk-tab-bar,
+html[data-ui-style="craft"] .gk-tab-bar {
+  border-radius: 18px !important;
+  padding: 6px !important;
+  gap: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--neu-base) !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
+}
+
 html[data-ui-style="craft"] .bp-segmented {
   border-radius: 14px !important;
   padding: 4px !important;
+  gap: 4px !important;
   border: 1px solid transparent !important;
   background-color: var(--neu-base) !important;
-  box-shadow: var(--neu-inset-shadow) !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
 }
 
-html[data-ui-style="craft"] .gk-tab-pill,
+html[data-ui-style="craft"] .gk-tab-divider {
+  background-color: var(--neu-divider) !important;
+}
+
+html[data-ui-style="craft"] .gk-tab-pill {
+  border-radius: 12px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--neu-muted) !important;
+}
+
 html[data-ui-style="craft"] .bp-segmented-item {
   border-radius: 10px !important;
   border: 1px solid transparent !important;
@@ -1643,14 +1818,25 @@ html[data-ui-style="craft"] .bp-segmented-item {
   color: var(--neu-muted) !important;
 }
 
-/* Active Tab / Segmented Item rises as a Convex 145° Extruded Pill inside the inset groove */
-html[data-ui-style="craft"] .gk-tab-pill-active,
+/* Active Tab / Segmented Item rises as a Concentric Convex 145° Pill floating cleanly inside the inset groove */
+html[data-ui-style="craft"] .gk-tab-pill-active {
+  border-radius: 12px !important;
+  border: 1px solid transparent !important;
+  background: var(--neu-grad-convex) !important;
+  color: var(--accent-color) !important;
+  box-shadow:
+    2px 2px 4px var(--neu-dark),
+    -2px -2px 4px var(--neu-light) !important;
+}
+
 html[data-ui-style="craft"] .bp-segmented-item-active {
   border-radius: 10px !important;
   border: 1px solid transparent !important;
   background: var(--neu-grad-convex) !important;
   color: var(--accent-color) !important;
-  box-shadow: var(--neu-btn-shadow) !important;
+  box-shadow:
+    2px 2px 4px var(--neu-dark),
+    -2px -2px 4px var(--neu-light) !important;
 }
 
 /* Recessed Search Bars & Text Inputs (neumorphism.io `inputs.scss`) */
@@ -1884,6 +2070,9 @@ html[data-ui-style="craft"] .gk-dashed-divider-b,
 html[data-ui-style="craft"] .bp-dashed-header,
 html[data-ui-style="craft"] .bp-bottom-divider {
   border-bottom: 1px solid var(--neu-divider) !important;
+}
+html[data-ui-style="craft"] .bp-dashed-header {
+  background-color: transparent !important;
 }
 html[data-ui-style="craft"] .gk-dashed-divider-t,
 html[data-ui-style="craft"] .bp-top-divider {
@@ -2247,10 +2436,34 @@ html[data-ui-style="ascii"] .bp-slider-row-active {
 }
 
 /* 6. Segmented Switchers, Tab Bar & Search Inputs */
+html[data-ui-style="ascii"] .bp-catalog-sticky-bar {
+  border-radius: 0px !important;
+  padding: 10px 12px !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  background-color: var(--tui-surface) !important;
+  border: 1.5px solid var(--tui-border) !important;
+  border-top: 3px solid var(--accent-color) !important;
+  box-shadow: 4px 4px 0px 0px var(--tui-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-ui-style="ascii"] .bp-target-banner {
+  border-radius: 0px !important;
+  background-color: var(--tui-subsurface) !important;
+  border: 1px dashed var(--tui-border) !important;
+}
+
+html[data-ui-style="ascii"] .gk-tab-divider {
+  background-color: var(--tui-border) !important;
+  opacity: 0.35;
+}
+
 html[data-ui-style="ascii"] .gk-tab-bar,
 html[data-ui-style="ascii"] .bp-segmented {
   border-radius: 0px !important;
-  padding: 3px !important;
+  padding: 4px 5px 5px 4px !important;
   border: 1.5px solid var(--tui-border) !important;
   background-color: var(--tui-well) !important;
   box-shadow: inset 2px 2px 0px rgba(0, 0, 0, 0.08) !important;
@@ -2261,6 +2474,17 @@ html[data-ui-style="ascii"] .bp-segmented-item {
   border-radius: 0px !important;
   border: 1px solid transparent !important;
   color: var(--tui-muted) !important;
+  box-shadow: 0px 0px 0px 0px transparent !important;
+}
+
+@media (hover: hover) {
+  html[data-ui-style="ascii"] .gk-tab-pill:not(.gk-tab-pill-active):not(:disabled):hover:not(:active):not([data-bp-pressed="true"]),
+  html[data-ui-style="ascii"] .bp-segmented-item:not(.bp-segmented-item-active):not(:disabled):hover:not(:active):not([data-bp-pressed="true"]) {
+    border-color: var(--tui-border) !important;
+    background-color: var(--tui-surface) !important;
+    color: var(--tui-ink) !important;
+    box-shadow: 2px 2px 0px 0px var(--tui-border) !important;
+  }
 }
 
 html[data-ui-style="ascii"] .gk-tab-pill-active,
@@ -2314,13 +2538,16 @@ html[data-ui-style="ascii"]
   box-shadow: 2.5px 2.5px 0px 0px var(--tui-shadow) !important;
 }
 
-/* Primary / Active TUI Buttons */
-html[data-ui-style="ascii"] .bp-pill-active,
-html[data-ui-style="ascii"] .gk-mech-primary,
-html[data-ui-style="ascii"] .gk-btn-primary,
-html[data-ui-style="ascii"] .bp-fab,
-html[data-ui-style="ascii"] button[class~="bg-accent"]:not(.bp-swatch-stage-btn):not(:disabled),
-html[data-ui-style="ascii"] button[class~="bg-[var(--accent-color)]"]:not(.bp-swatch-stage-btn):not(:disabled) {
+/* Primary / Active TUI Buttons (wrapped in :where so :active/[data-bp-pressed] always collapses shadow cleanly) */
+html[data-ui-style="ascii"]
+  :where(
+    .bp-pill-active,
+    .gk-mech-primary,
+    .gk-btn-primary,
+    .bp-fab,
+    button[class~="bg-accent"]:not(.bp-swatch-stage-btn):not(.bp-segmented-item):not(.gk-tab-pill):not(.gk-switch-track):not(:disabled),
+    button[class~="bg-[var(--accent-color)]"]:not(.bp-swatch-stage-btn):not(.bp-segmented-item):not(.gk-tab-pill):not(.gk-switch-track):not(:disabled)
+  ) {
   border-radius: 0px !important;
   border: 1.5px solid var(--tui-border) !important;
   background-color: var(--accent-color) !important;
@@ -2497,6 +2724,9 @@ html[data-ui-style="ascii"] .bp-dashed-header,
 html[data-ui-style="ascii"] .bp-bottom-divider {
   border-bottom: 1px dashed var(--tui-border) !important;
 }
+html[data-ui-style="ascii"] .bp-dashed-header {
+  background-color: transparent !important;
+}
 html[data-ui-style="ascii"] .gk-dashed-divider-t,
 html[data-ui-style="ascii"] .bp-top-divider {
   border-top: 1px dashed var(--tui-border) !important;
@@ -2542,9 +2772,13 @@ html[data-ui-style="ascii"] .bp-dashed-box {
     ) {
     transform: translate(0px, 0px);
     scale: 1 !important;
-    transition-property: transform, box-shadow, background-color, color, border-color !important;
-    transition-duration: 60ms !important;
-    transition-timing-function: steps(2, end) !important;
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 80ms ease,
+      color 80ms ease,
+      border-color 80ms ease !important;
+    will-change: transform, box-shadow;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -2619,7 +2853,31 @@ html[data-ui-style="ascii"] .bp-dashed-box {
     transform: translate(2px, 2px) !important;
     scale: 1 !important;
     box-shadow: 0px 0px 0px 0px transparent !important;
-    transition-duration: 0ms !important;
+    transition:
+      transform 35ms ease-out,
+      box-shadow 35ms ease-out !important;
+  }
+
+  /* Ensure both inactive & active TUI tabs visibly depress into their keycap shadow */
+  html[data-ui-style="ascii"] .gk-tab-pill:not(.gk-tab-pill-active):not(:disabled):is(:active, [data-bp-pressed="true"]),
+  html[data-ui-style="ascii"] .bp-segmented-item:not(.bp-segmented-item-active):not(:disabled):is(:active, [data-bp-pressed="true"]) {
+    border-color: var(--tui-border) !important;
+    background-color: var(--tui-surface) !important;
+    color: var(--tui-ink) !important;
+    transform: translate(2px, 2px) !important;
+    box-shadow: 0px 0px 0px 0px transparent !important;
+    transition:
+      transform 35ms ease-out,
+      box-shadow 35ms ease-out !important;
+  }
+
+  html[data-ui-style="ascii"] .gk-tab-pill-active:not(:disabled):is(:active, [data-bp-pressed="true"]),
+  html[data-ui-style="ascii"] .bp-segmented-item-active:not(:disabled):is(:active, [data-bp-pressed="true"]) {
+    transform: translate(2px, 2px) !important;
+    box-shadow: 0px 0px 0px 0px transparent !important;
+    transition:
+      transform 35ms ease-out,
+      box-shadow 35ms ease-out !important;
   }
 }
 
@@ -2863,10 +3121,30 @@ html.dark[data-ui-style="catalog"] .bp-slider-row-active * {
 }
 
 /* 6. Section Nav & Glyph Tabs (.section-nav & .glyph-tabs in fieldwork-style.css) */
+html[data-ui-style="catalog"] .bp-catalog-sticky-bar {
+  border-radius: 0px !important;
+  padding: 10px 12px !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  background-color: var(--ft-paper) !important;
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-ui-style="catalog"] .bp-target-banner {
+  border-radius: 0px !important;
+  background-color: var(--ft-subsurface) !important;
+  border: 1px solid var(--ft-line) !important;
+}
+
 html[data-ui-style="catalog"] .gk-tab-bar,
 html[data-ui-style="catalog"] .bp-segmented {
   border-radius: 0px !important;
   padding: 0px !important;
+  gap: 0px !important;
+  align-items: stretch !important;
   border-top: 1px solid var(--ft-ink) !important;
   border-bottom: 1px solid var(--ft-ink) !important;
   border-left: 1px solid var(--ft-ink) !important;
@@ -2875,11 +3153,41 @@ html[data-ui-style="catalog"] .bp-segmented {
   box-shadow: none !important;
 }
 
+html[data-ui-style="catalog"] .gk-tab-bar > .relative {
+  display: flex !important;
+  align-items: stretch !important;
+}
+
+html[data-ui-style="catalog"] .gk-tab-bar > .gk-tab-divider {
+  display: none !important;
+}
+
+/* Vertically center plain text labels inside stretched catalog segmented controls & unify stepper hairlines */
+html[data-ui-style="catalog"] .bp-segmented > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+html[data-ui-style="catalog"] .gk-drop-stepper > * {
+  border-radius: 0px !important;
+  border: 0 !important;
+  border-right: 1px solid var(--ft-line) !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+html[data-ui-style="catalog"] .gk-drop-stepper > :last-child {
+  border-right: 0 !important;
+}
+
 html[data-ui-style="catalog"] .gk-tab-pill,
 html[data-ui-style="catalog"] .bp-segmented-item {
   border-radius: 0px !important;
   border: 0 !important;
   border-right: 1px solid var(--ft-line) !important;
+  margin: 0 !important;
   color: var(--ft-muted) !important;
   font-family: var(--font-ft-display) !important;
   font-variation-settings: "wght" 480, "wdth" 102, "opsz" 24;
@@ -2887,8 +3195,9 @@ html[data-ui-style="catalog"] .bp-segmented-item {
   box-shadow: none !important;
 }
 
-html[data-ui-style="catalog"] .gk-tab-pill:last-child,
-html[data-ui-style="catalog"] .bp-segmented-item:last-child {
+html[data-ui-style="catalog"] .gk-tab-bar > .gk-tab-pill:last-child,
+html[data-ui-style="catalog"] .bp-segmented-item:last-child,
+html[data-ui-style="catalog"] .gk-tab-bar > :last-child > .gk-tab-pill {
   border-right: 0 !important;
 }
 
@@ -2954,9 +3263,8 @@ html[data-ui-style="catalog"]
 html[data-ui-style="catalog"] .bp-pill-active,
 html[data-ui-style="catalog"] .gk-mech-primary,
 html[data-ui-style="catalog"] .gk-btn-primary,
-html[data-ui-style="catalog"] .bp-fab,
-html[data-ui-style="catalog"] button[class~="bg-accent"]:not(.bp-swatch-stage-btn):not(:disabled),
-html[data-ui-style="catalog"] button[class~="bg-[var(--accent-color)]"]:not(.bp-swatch-stage-btn):not(:disabled) {
+html[data-ui-style="catalog"] button[class~="bg-accent"]:not(.bp-swatch-stage-btn):not(.bp-fab):not(.gk-switch-track):not(:disabled),
+html[data-ui-style="catalog"] button[class~="bg-[var(--accent-color)]"]:not(.bp-swatch-stage-btn):not(.bp-fab):not(.gk-switch-track):not(:disabled) {
   border-radius: 0px !important;
   border: 1px solid var(--ft-ink) !important;
   background-color: var(--ft-ink) !important;
@@ -2966,8 +3274,21 @@ html[data-ui-style="catalog"] button[class~="bg-[var(--accent-color)]"]:not(.bp-
   box-shadow: none !important;
 }
 
+/* Floating Action Button (FAB) in Fieldwork Type: High-contrast Accent Stage + Paper Knockout Halo so it never blends into dark solid buttons or dark previews */
+html[data-ui-style="catalog"] .bp-fab {
+  border-radius: 0px !important;
+  border: 2px solid var(--ft-ink) !important;
+  background-color: var(--ft-acid) !important;
+  color: var(--ft-stage-ink) !important;
+  outline: 2px solid var(--ft-paper) !important;
+  outline-offset: 0px !important;
+  box-shadow: 4px 4px 0 0 var(--ft-ink) !important;
+}
+
 html[data-ui-style="catalog"] .bp-use-btn-used,
-html[data-ui-style="catalog"] .bp-modal-shell button[aria-pressed="true"]:not(:disabled) {
+html[data-ui-style="catalog"] .bp-modal-shell button[aria-pressed="true"]:not(:disabled),
+html[data-ui-style="catalog"] .bp-modal-shell button[aria-pressed="true"][class~="bg-accent"]:not(.bp-swatch-stage-btn):not(.bp-fab):not(.gk-switch-track):not(:disabled),
+html[data-ui-style="catalog"] .bp-modal-shell button[aria-pressed="true"][class~="bg-[var(--accent-color)]"]:not(.bp-swatch-stage-btn):not(.bp-fab):not(.gk-switch-track):not(:disabled) {
   border-radius: 0px !important;
   border: 1px solid var(--ft-stage-ink) !important;
   background-color: var(--ft-acid) !important;
@@ -3041,8 +3362,10 @@ html[data-ui-style="catalog"] input[type="range"].bp-range-slider::-moz-range-th
 /* Toggle Switches, Specimen Badges & Checkboxes (.license-check > input in fieldwork-style.css) */
 html[data-ui-style="catalog"] .gk-switch-track {
   border-radius: 0px !important;
-  border: 1px solid var(--ft-ink) !important;
-  background-color: transparent !important;
+  border: 1.5px solid var(--ft-ink) !important;
+  background-color: var(--ft-surface) !important;
+  padding: 2px !important;
+  align-items: center !important;
 }
 html[data-ui-style="catalog"] .gk-switch-track.gk-switch-track-on {
   background-color: var(--ft-acid) !important;
@@ -3051,6 +3374,8 @@ html[data-ui-style="catalog"] .gk-switch-track.gk-switch-track-on {
 html[data-ui-style="catalog"] .gk-switch-thumb {
   border-radius: 0px !important;
   border: 0 !important;
+  height: 16px !important;
+  width: 16px !important;
   background-color: var(--ft-ink) !important;
   box-shadow: none !important;
 }
@@ -3105,6 +3430,12 @@ html[data-ui-style="catalog"] .bp-modal-header {
 }
 html[data-ui-style="catalog"] .bp-modal-header * {
   color: var(--ft-stage-ink) !important;
+}
+html[data-ui-style="catalog"] .bp-modal-header .bp-pill-active,
+html[data-ui-style="catalog"] .bp-modal-header .bp-pill-active *,
+html[data-ui-style="catalog"] .bp-modal-header .gk-btn-primary,
+html[data-ui-style="catalog"] .bp-modal-header .gk-btn-primary * {
+  color: var(--ft-solid-fg) !important;
 }
 html[data-ui-style="catalog"] .bp-modal-header .bp-modal-grabber {
   background-color: var(--ft-stage-ink) !important;
@@ -3165,6 +3496,9 @@ html[data-ui-style="catalog"] .gk-dashed-divider-b,
 html[data-ui-style="catalog"] .bp-dashed-header,
 html[data-ui-style="catalog"] .bp-bottom-divider {
   border-bottom: 1px solid var(--ft-line) !important;
+}
+html[data-ui-style="catalog"] .bp-dashed-header {
+  background-color: transparent !important;
 }
 html[data-ui-style="catalog"] .gk-dashed-divider-t,
 html[data-ui-style="catalog"] .bp-top-divider {
@@ -3234,7 +3568,7 @@ html[data-ui-style="catalog"] .bp-dashed-box {
           .bp-segmented-item
         ):not(.gk-tab-pill):not(.bp-gray-step-btn):not(.bp-pill-active):not(
           .gk-mech-primary
-        ):not(.gk-btn-primary):not(.bp-subcard):not(.bp-subcard-active):not(
+        ):not(.gk-btn-primary):not(.bp-fab):not(.bp-subcard):not(.bp-subcard-active):not(
           .bp-swatch
         ):not(.bp-matrix-cell):not(.bp-dot):not(:disabled)
       ):hover:not(:active) {
@@ -3249,12 +3583,20 @@ html[data-ui-style="catalog"] .bp-dashed-box {
       :where(
         .bp-pill-active:not(:disabled),
         .gk-mech-primary:not(:disabled),
-        .gk-btn-primary:not(:disabled),
-        .bp-fab:not(:disabled)
+        .gk-btn-primary:not(:disabled)
       ):hover:not(:active) {
       background-color: var(--ft-ink-hover) !important;
       color: var(--ft-solid-fg) !important;
       box-shadow: none !important;
+    }
+
+    html[data-ui-style="catalog"] .bp-fab:not(:disabled):hover:not(:active) {
+      background-color: var(--ft-ink) !important;
+      color: var(--ft-acid) !important;
+      border-color: var(--ft-ink) !important;
+      outline: 2px solid var(--ft-paper) !important;
+      box-shadow: 2px 2px 0 0 var(--ft-ink) !important;
+      transform: translate(1px, 1px) !important;
     }
 
     /* Weight-Row Style Hover on Interactive Subcards (.weight-row:hover in fieldwork-style.css) */
@@ -4527,4 +4869,1054 @@ html[data-ui-style="catalog"] .bp-paint-assign-card:active {
     color: #FFFFFF !important;
     border-color: var(--ft-ink) !important;
   }
+}
+
+/* ==========================================================================
+   18. Complete Multi-Style Coverage: Floating Canvas Overlays, Swatch Windows,
+       Overlay Micro-Badges, Bottle Hover Popovers, Gradient Sliders,
+       Checkboxes & Theme-Matched Scrollbars (All 5 UI Styles)
+   ========================================================================== */
+
+/* --- 18.1 Theme-Matched Floating OverlayScrollbars (.os-theme-gk) --- */
+html[data-ui-style="catalog"] .os-theme-gk {
+  --os-track-border-radius: 0px;
+  --os-handle-border-radius: 0px;
+  --os-handle-bg: color-mix(in srgb, var(--ft-ink) 36%, transparent);
+  --os-handle-bg-hover: color-mix(in srgb, var(--ft-ink) 62%, transparent);
+  --os-handle-bg-active: var(--accent-color, #FF5D47);
+}
+html[data-ui-style="ascii"] .os-theme-gk {
+  --os-track-border-radius: 0px;
+  --os-handle-border-radius: 0px;
+  --os-handle-bg: color-mix(in srgb, var(--tui-border) 55%, transparent);
+  --os-handle-bg-hover: var(--accent-color, #16A34A);
+  --os-handle-bg-active: var(--accent-color, #16A34A);
+}
+html[data-ui-style="craft"] .os-theme-gk {
+  --os-handle-border-radius: 9999px;
+  --os-handle-bg: color-mix(in srgb, var(--neu-text) 28%, transparent);
+  --os-handle-bg-hover: color-mix(in srgb, var(--neu-text) 48%, transparent);
+  --os-handle-bg-active: var(--accent-color, #FF5D47);
+}
+html[data-ui-style="blueprint"] .os-theme-gk {
+  --os-handle-border-radius: 2px;
+  --os-handle-bg: rgba(15, 23, 42, 0.36);
+  --os-handle-bg-hover: rgba(15, 23, 42, 0.65);
+  --os-handle-bg-active: var(--accent-color, #2563EB);
+}
+html.dark[data-ui-style="blueprint"] .os-theme-gk {
+  --os-handle-bg: rgba(148, 163, 184, 0.42);
+  --os-handle-bg-hover: rgba(226, 232, 240, 0.72);
+}
+
+/* --- 18.2 Sharp Architectural 0px Checkboxes for Catalog & ASCII --- */
+html[data-ui-style="catalog"] input[type="checkbox"],
+html[data-ui-style="ascii"] input[type="checkbox"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  position: relative !important;
+  display: inline-grid !important;
+  place-content: center !important;
+  border-radius: 0px !important;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+html[data-ui-style="catalog"] input[type="checkbox"] {
+  border: 1.5px solid var(--ft-ink) !important;
+  background-color: var(--ft-paper) !important;
+}
+html[data-ui-style="catalog"] input[type="checkbox"]:checked {
+  background-color: var(--ft-ink) !important;
+  border-color: var(--ft-ink) !important;
+}
+html[data-ui-style="catalog"] input[type="checkbox"]:checked::after {
+  content: "";
+  width: 0.42em;
+  height: 0.72em;
+  border-right: 2px solid var(--ft-solid-fg);
+  border-bottom: 2px solid var(--ft-solid-fg);
+  transform: translateY(-1px) rotate(42deg);
+}
+html[data-ui-style="ascii"] input[type="checkbox"] {
+  border: 1.5px solid var(--tui-border) !important;
+  background-color: var(--tui-well) !important;
+}
+html[data-ui-style="ascii"] input[type="checkbox"]:checked {
+  background-color: var(--accent-color) !important;
+  border-color: var(--tui-border) !important;
+}
+html[data-ui-style="ascii"] input[type="checkbox"]:checked::after {
+  content: "";
+  width: 0.42em;
+  height: 0.72em;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  transform: translateY(-1px) rotate(42deg);
+}
+
+/* --- 18.3 Floating Canvas Tool Dock, Staging Window & Resize Bar --- */
+/* Blueprint */
+html[data-ui-style="blueprint"] .bp-floating-panel {
+  border-radius: 6px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: #FFFFFF !important;
+  box-shadow: 3px 3px 0px #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-floating-panel {
+  border-color: #475569 !important;
+  background-color: #111827 !important;
+  box-shadow: 3px 3px 0px #020617 !important;
+}
+html[data-ui-style="blueprint"] .bp-floating-dock-cube {
+  border-radius: 5px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+  box-shadow: 2px 2px 0px #0F172A !important;
+}
+html[data-ui-style="blueprint"] .bp-floating-resize-bar {
+  border-top: 1px dashed #94A3B8 !important;
+  background-color: #F1F5F9 !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-floating-resize-bar {
+  border-top-color: #475569 !important;
+  background-color: #1E293B !important;
+}
+
+/* Craft / Neumorphism */
+html[data-ui-style="craft"] .bp-floating-panel {
+  border-radius: 20px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--neu-base) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--neu-card-shadow) !important;
+}
+html[data-ui-style="craft"] .bp-floating-dock-cube {
+  border-radius: 12px !important;
+  border: 1px solid transparent !important;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent-color) 88%, #ffffff),
+    color-mix(in srgb, var(--accent-color) 88%, #000000)
+  ) !important;
+  color: #FFFFFF !important;
+  box-shadow: var(--neu-btn-shadow) !important;
+}
+html[data-ui-style="craft"] .bp-floating-dock-divider {
+  border-color: var(--neu-divider) !important;
+}
+html[data-ui-style="craft"] .bp-floating-resize-bar {
+  border-top: 1px solid var(--neu-divider) !important;
+  background-color: var(--neu-base) !important;
+}
+html[data-ui-style="craft"] .bp-floating-resize-handle {
+  color: var(--neu-muted) !important;
+}
+
+/* ASCII / TUI Terminal */
+html[data-ui-style="ascii"] .bp-floating-panel {
+  border-radius: 0px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  background-color: var(--tui-surface) !important;
+  box-shadow: 4px 4px 0px 0px var(--tui-shadow) !important;
+}
+html[data-ui-style="ascii"] .bp-floating-dock-cube {
+  border-radius: 0px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+  box-shadow: 2px 2px 0px 0px var(--tui-border) !important;
+}
+html[data-ui-style="ascii"] .bp-floating-dock-divider {
+  border-color: var(--tui-border) !important;
+}
+html[data-ui-style="ascii"] .bp-floating-resize-bar {
+  border-top: 1px dashed var(--tui-border) !important;
+  background-color: var(--tui-well) !important;
+}
+html[data-ui-style="ascii"] .bp-floating-resize-handle {
+  color: var(--tui-muted) !important;
+}
+
+/* Catalog / Fieldwork Type */
+html[data-ui-style="catalog"] .bp-floating-panel {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  background-color: var(--ft-paper) !important;
+  color: var(--ft-ink) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-floating-dock-cube {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  background-color: var(--ft-ink) !important;
+  color: var(--ft-solid-fg) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-floating-dock-handle,
+html[data-ui-style="catalog"] .bp-floating-dock-collapse {
+  border-radius: 0px !important;
+  color: var(--ft-muted) !important;
+}
+html[data-ui-style="catalog"] .bp-floating-dock-divider {
+  border-style: solid !important;
+  border-color: var(--ft-line) !important;
+}
+html[data-ui-style="catalog"] .bp-floating-resize-bar {
+  border-top: 1px solid var(--ft-line) !important;
+  background-color: var(--ft-subsurface) !important;
+}
+html[data-ui-style="catalog"] .bp-floating-resize-handle {
+  color: var(--ft-muted) !important;
+}
+
+/* --- 18.4 Brand Paint Swatch Window & Overlay Micro-Badges (`实色`, `+备`, `★`, `指定`, `×`) --- */
+/* Blueprint */
+html[data-ui-style="blueprint"] .bp-paint-card-window {
+  border-radius: 3px !important;
+  border: 1.5px solid #0F172A !important;
+  box-shadow: none !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-paint-card-window {
+  border-color: #64748B !important;
+}
+html[data-ui-style="blueprint"] .bp-swatch-overlay-badge {
+  border-radius: 2px !important;
+  border: 1px solid #0F172A !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-swatch-overlay-badge {
+  border-color: #64748B !important;
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  color: #F8FAFC !important;
+}
+html[data-ui-style="blueprint"] .bp-swatch-stage-btn {
+  border-radius: 3px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  color: #0F172A !important;
+  box-shadow: 1px 1px 0px #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-swatch-stage-btn {
+  border-color: #64748B !important;
+  background-color: rgba(15, 23, 42, 0.92) !important;
+  color: #F8FAFC !important;
+  box-shadow: 1px 1px 0px #020617 !important;
+}
+
+/* Craft */
+html[data-ui-style="craft"] .bp-swatch-overlay-badge {
+  border-radius: 5px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
+}
+
+/* ASCII */
+html[data-ui-style="ascii"] .bp-paint-card-window {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="ascii"] .bp-swatch-overlay-badge,
+html[data-ui-style="ascii"] .bp-swatch-stage-btn {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  background-color: var(--tui-ink) !important;
+  color: var(--tui-surface) !important;
+  box-shadow: none !important;
+}
+
+/* Catalog / Fieldwork Type */
+html[data-ui-style="catalog"] .bp-paint-card-window {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-swatch-overlay-badge,
+html[data-ui-style="catalog"] .bp-swatch-stage-btn {
+  border-radius: 0px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background-color: var(--ft-stage-ink) !important;
+  color: var(--ft-light-paper, #FAF6F2) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  font-family: var(--font-ft-mono) !important;
+}
+
+/* --- 18.5 Paint Bottle Hover Preview Popover (PaintBottleHover & PaintCatalogBrowser) --- */
+/* Blueprint */
+html[data-ui-style="blueprint"] .bp-hover-popover {
+  border-radius: 6px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: #FFFFFF !important;
+  box-shadow: 4px 4px 0px #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-hover-popover {
+  border-color: #475569 !important;
+  background-color: #111827 !important;
+  box-shadow: 4px 4px 0px #020617 !important;
+}
+html[data-ui-style="blueprint"] .bp-hover-popover-meta {
+  border-top: 1.5px dashed #94A3B8 !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-hover-popover-meta {
+  border-top-color: #475569 !important;
+}
+html[data-ui-style="blueprint"] .bp-hover-popover-hex {
+  border-radius: 3px !important;
+  border: 1px solid #0F172A !important;
+  box-shadow: none !important;
+}
+
+/* Craft / Neumorphism */
+html[data-ui-style="craft"] .bp-hover-popover {
+  border-radius: 18px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--neu-base) !important;
+  box-shadow: var(--neu-card-shadow) !important;
+}
+html[data-ui-style="craft"] .bp-hover-popover-stage {
+  background-color: var(--neu-base) !important;
+}
+html[data-ui-style="craft"] .bp-hover-popover-meta {
+  border-top: 1px solid var(--neu-divider) !important;
+}
+html[data-ui-style="craft"] .bp-hover-popover-hex {
+  border-radius: 6px !important;
+}
+
+/* ASCII */
+html[data-ui-style="ascii"] .bp-hover-popover {
+  border-radius: 0px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  background-color: var(--tui-surface) !important;
+  box-shadow: 4px 4px 0px 0px var(--tui-shadow) !important;
+}
+html[data-ui-style="ascii"] .bp-hover-popover-stage {
+  background-color: var(--tui-well) !important;
+}
+html[data-ui-style="ascii"] .bp-hover-popover-meta {
+  border-top: 1px dashed var(--tui-border) !important;
+  color: var(--tui-ink) !important;
+}
+html[data-ui-style="ascii"] .bp-hover-popover-hex {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  box-shadow: none !important;
+}
+
+/* Catalog / Fieldwork Type */
+html[data-ui-style="catalog"] .bp-hover-popover {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  background-color: var(--ft-paper) !important;
+  color: var(--ft-ink) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-hover-popover-stage {
+  background-color: var(--ft-subsurface) !important;
+}
+html[data-ui-style="catalog"] .bp-hover-popover-meta {
+  border-top: 1px solid var(--ft-ink) !important;
+  background-color: var(--ft-paper) !important;
+}
+html[data-ui-style="catalog"] .bp-hover-popover-hex {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: none !important;
+}
+
+/* --- 18.6 Live Gradient Sliders (Mixbox Ratio Slider & 360° Hue Slider) --- */
+html[data-ui-style="blueprint"] .bp-gradient-slider-track {
+  border-radius: 3px !important;
+  border: 1.5px solid #0F172A !important;
+  box-shadow: 1.5px 1.5px 0px #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-gradient-slider-track {
+  border-color: #64748B !important;
+  box-shadow: 1.5px 1.5px 0px #020617 !important;
+}
+html[data-ui-style="blueprint"] .bp-gradient-slider-thumb {
+  border-radius: 3px !important;
+  border: 2px solid #0F172A !important;
+  box-shadow: 1.5px 1.5px 0px #0F172A !important;
+}
+
+html[data-ui-style="craft"] .bp-gradient-slider-track {
+  border-radius: 9999px !important;
+  border: 1.5px solid var(--neu-base) !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
+}
+html[data-ui-style="craft"] .bp-gradient-slider-thumb {
+  border-radius: 9999px !important;
+  border: 2px solid var(--neu-base) !important;
+  box-shadow: 2px 2px 4px var(--neu-dark), -2px -2px 4px var(--neu-light) !important;
+}
+
+html[data-ui-style="ascii"] .bp-gradient-slider-track {
+  border-radius: 0px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="ascii"] .bp-gradient-slider-thumb {
+  border-radius: 0px !important;
+  width: 12px !important;
+  height: 18px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  outline: 1.5px solid var(--tui-surface) !important;
+  box-shadow: 2px 2px 0px 0px var(--tui-shadow) !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+html[data-ui-style="catalog"] .bp-gradient-slider-track {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-gradient-slider-thumb {
+  border-radius: 0px !important;
+  width: 12px !important;
+  height: 20px !important;
+  border: 1.5px solid var(--ft-ink) !important;
+  outline: 1.5px solid var(--ft-paper) !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+/* --- 18.7 Media Preview Frames, Thumbnails & Grayscale Swatches --- */
+html[data-ui-style="blueprint"] .bp-media-frame {
+  border-radius: 4px !important;
+  border: 1.5px solid #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-media-frame {
+  border-color: #475569 !important;
+}
+html[data-ui-style="craft"] .bp-media-frame {
+  border-radius: 12px !important;
+  border: 1px solid transparent !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
+}
+html[data-ui-style="ascii"] .bp-media-frame {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  background-color: var(--tui-well) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-media-frame {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-line) !important;
+  background-color: var(--ft-paper) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-media-thumb {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-line) !important;
+  background-color: var(--ft-surface) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="ascii"] .bp-media-thumb {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  background-color: var(--tui-well) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="blueprint"] .bp-media-thumb {
+  border-radius: 3px !important;
+  border: 1px solid #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-media-thumb {
+  border-color: #475569 !important;
+}
+html[data-ui-style="craft"] .bp-media-thumb {
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
+}
+
+/* Active thumbnail ring/frame synced with theme */
+html[data-ui-style="blueprint"] .bp-media-thumb-active {
+  border-radius: 3px !important;
+  border: 2px solid var(--accent-color) !important;
+  box-shadow: 2px 2px 0px #0F172A !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-media-thumb-active {
+  box-shadow: 2px 2px 0px #020617 !important;
+}
+html[data-ui-style="craft"] .bp-media-thumb-active {
+  border-radius: 10px !important;
+  border: 2px solid var(--accent-color) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 22%, transparent) !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+html[data-ui-style="ascii"] .bp-media-thumb-active {
+  border-radius: 0px !important;
+  border: 2px solid var(--accent-color) !important;
+  box-shadow: 2px 2px 0px 0px var(--accent-color) !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+html[data-ui-style="catalog"] .bp-media-thumb-active {
+  border-radius: 0px !important;
+  border: 2px solid var(--ft-stage-ink) !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+html.dark[data-ui-style="catalog"] .bp-media-thumb-active {
+  border-color: var(--ft-acid) !important;
+}
+
+/* Active accent badge variant (e.g. active preset/substyle checkmarks & primer codes) */
+html[data-ui-style="blueprint"] .bp-badge.bp-badge-accent {
+  border-radius: 3px !important;
+  border: 1px solid #0F172A !important;
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+}
+html[data-ui-style="craft"] .bp-badge.bp-badge-accent {
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+}
+html[data-ui-style="ascii"] .bp-badge.bp-badge-accent {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-badge.bp-badge-accent {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-stage-ink) !important;
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+/* Synced radius/shadow for semantic notice & alert strips */
+html[data-ui-style="blueprint"] .bp-status-banner {
+  border-radius: 4px !important;
+}
+html[data-ui-style="craft"] .bp-status-banner {
+  border-radius: 12px !important;
+}
+html[data-ui-style="ascii"] .bp-status-banner,
+html[data-ui-style="catalog"] .bp-status-banner {
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+
+/* Stage image framing */
+html[data-ui-style="blueprint"] .bp-stage-img {
+  border-radius: 4px !important;
+}
+html[data-ui-style="craft"] .bp-stage-img {
+  border-radius: 10px !important;
+}
+html[data-ui-style="ascii"] .bp-stage-img,
+html[data-ui-style="catalog"] .bp-stage-img {
+  border-radius: 0px !important;
+}
+
+/* Backdrop swatch switcher (ChromaStudioPanel 衬底 dark/neutral/light) */
+html[data-ui-style="blueprint"] .bp-backdrop-switcher {
+  border-radius: 6px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: #F8FAFC !important;
+  box-shadow: 2px 2px 0px #0F172A !important;
+  padding: 5px 10px !important;
+  gap: 7px !important;
+  align-items: center !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-backdrop-switcher {
+  border-color: #475569 !important;
+  background-color: #0F172A !important;
+  box-shadow: 2px 2px 0px #020617 !important;
+}
+html[data-ui-style="craft"] .bp-backdrop-switcher {
+  border-radius: 12px !important;
+  border: 1px solid var(--neu-border-subtle) !important;
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
+  padding: 5px 10px !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+html[data-ui-style="ascii"] .bp-backdrop-switcher {
+  border-radius: 0px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  background-color: var(--tui-well) !important;
+  box-shadow: inset 2px 2px 0px rgba(0, 0, 0, 0.08) !important;
+  padding: 5px 10px !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+html[data-ui-style="catalog"] .bp-backdrop-switcher {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  background-color: var(--ft-paper) !important;
+  box-shadow: none !important;
+  padding: 5px 10px !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+html[data-ui-style="catalog"] .bp-backdrop-switcher > span {
+  color: var(--ft-muted) !important;
+  line-height: 1 !important;
+}
+
+/* Active state for clickable .bp-dot swatches (uses outline so themed box-shadow overrides never hide selection) */
+html[data-ui-style="blueprint"] .bp-dot.bp-dot-active,
+html[data-ui-style="craft"] .bp-dot.bp-dot-active,
+html[data-ui-style="ascii"] .bp-dot.bp-dot-active {
+  outline: 2px solid var(--accent-color) !important;
+  outline-offset: 1px !important;
+}
+html[data-ui-style="catalog"] .bp-dot.bp-dot-active {
+  border: 1.5px solid var(--ft-ink) !important;
+  outline: 2px solid var(--ft-acid) !important;
+  outline-offset: 1px !important;
+}
+
+/* Top-bar inline action buttons (e.g. ProTabConfigPopover ⇆) matched to .gk-tab-bar & inline Settings ☰ radii */
+html[data-ui-style="blueprint"] .bp-btn.gk-top-action-btn {
+  border-radius: 6px !important;
+}
+html[data-ui-style="craft"] .bp-btn.gk-top-action-btn {
+  border-radius: 12px !important;
+}
+html[data-ui-style="ascii"] .bp-btn.gk-top-action-btn,
+html[data-ui-style="catalog"] .bp-btn.gk-top-action-btn {
+  border-radius: 0px !important;
+}
+
+/* Concentric inset mini-swatch inside .bp-swatch (e.g. PaintProjectDetailView base-paint corner chip) */
+html[data-ui-style="blueprint"] .bp-inset-swatch {
+  border-radius: 2px !important;
+  border: 1px solid #0F172A !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9) !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-inset-swatch {
+  border-color: #94A3B8 !important;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.85) !important;
+}
+html[data-ui-style="craft"] .bp-inset-swatch {
+  border-radius: 6px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22) !important;
+}
+html[data-ui-style="ascii"] .bp-inset-swatch {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85) !important;
+}
+html[data-ui-style="catalog"] .bp-inset-swatch {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: 0 0 0 1px var(--ft-paper) !important;
+}
+
+html[data-ui-style="catalog"] .bp-gray-step-swatch {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-line) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="ascii"] .bp-gray-step-swatch {
+  border-radius: 0px !important;
+  border: 1px solid var(--tui-border) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="craft"] .bp-gray-step-swatch {
+  border-radius: 8px !important;
+  border: 1.5px solid var(--neu-base) !important;
+  box-shadow: 2px 2px 4px var(--neu-dark), -2px -2px 4px var(--neu-light) !important;
+}
+
+/* Hover feedback for new semantic classes (hover-capable pointers only) */
+@media (hover: hover) {
+  html[data-ui-style="catalog"] .bp-swatch-stage-btn:hover {
+    background-color: var(--ft-acid) !important;
+    color: var(--ft-stage-ink) !important;
+    border-color: var(--ft-stage-ink) !important;
+  }
+  html[data-ui-style="catalog"] .bp-floating-dock-handle:hover,
+  html[data-ui-style="catalog"] .bp-floating-dock-collapse:hover,
+  html[data-ui-style="catalog"] .bp-floating-resize-handle:hover {
+    background-color: var(--ft-acid) !important;
+    color: var(--ft-stage-ink) !important;
+  }
+  html[data-ui-style="ascii"] .bp-swatch-stage-btn:hover {
+    background-color: var(--accent-color) !important;
+    color: #FFFFFF !important;
+  }
+  html[data-ui-style="ascii"] .bp-floating-resize-handle:hover {
+    background-color: var(--tui-ink) !important;
+    color: var(--tui-surface) !important;
+  }
+  html[data-ui-style="blueprint"] .bp-swatch-stage-btn:hover {
+    background-color: var(--accent-color) !important;
+    color: #FFFFFF !important;
+  }
+}
+
+/* Studio Preview Canvas 3-Mode Backdrop Switcher (overrides per-theme .bp-canvas-stage defaults) */
+html[data-ui-style="catalog"] .bp-canvas-stage[data-stage-backdrop="light"] {
+  background-color: var(--ft-subsurface, #EFECE6) !important;
+  border-color: var(--ft-line, #D6CFC3) !important;
+}
+html[data-ui-style="ascii"] .bp-canvas-stage[data-stage-backdrop="light"] {
+  background-color: var(--tui-surface, #F4F4F1) !important;
+}
+html[data-ui-style] .bp-canvas-stage[data-stage-backdrop="neutral"],
+html.dark[data-ui-style] .bp-canvas-stage[data-stage-backdrop="neutral"] {
+  background-color: #808080 !important;
+  background-image: none !important;
+}
+html[data-ui-style] .bp-canvas-stage[data-stage-backdrop="dark"],
+html.dark[data-ui-style] .bp-canvas-stage[data-stage-backdrop="dark"] {
+  background-color: #121620 !important;
+  background-image: none !important;
+}
+
+/* Studio Backdrop 3-Dot Picker container theme sync */
+html[data-ui-style="catalog"] .bp-stage-backdrop-picker {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  background-color: var(--ft-surface) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="ascii"] .bp-stage-backdrop-picker {
+  border-radius: 0px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  background-color: var(--tui-surface) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="blueprint"] .bp-stage-backdrop-picker {
+  border-radius: 4px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-stage-backdrop-picker {
+  border-color: #475569 !important;
+  background-color: #111827 !important;
+}
+html[data-ui-style="craft"] .bp-stage-backdrop-picker {
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--neu-base) !important;
+  box-shadow: var(--neu-inset-shadow) !important;
+}
+
+/* Arc-style Pinned / Resizable / Hover-Peek Floating Source Sidebar (Desktop lg+ only) */
+@media (min-width: 1024px) {
+  .gk-arc-sidebar-docked {
+    width: var(--gk-pro-sidebar-w, 360px);
+    top: var(--gk-docked-sidebar-top, 64px);
+    transition: top 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .gk-arc-sidebar-docked > .gk-panel-card {
+    max-height: calc(100dvh - var(--gk-docked-sidebar-top, 64px) - 10px);
+    transition:
+      max-height 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 260ms ease;
+  }
+  .gk-arc-sidebar-docked.gk-arc-sidebar-scrolled > .gk-panel-card {
+    box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+  html.dark .gk-arc-sidebar-docked.gk-arc-sidebar-scrolled > .gk-panel-card {
+    box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.45);
+  }
+  .gk-arc-sidebar-floating {
+    position: fixed !important;
+    left: 10px;
+    top: var(--gk-pro-sidebar-top, 106px);
+    bottom: 10px;
+    z-index: 60;
+    width: var(--gk-pro-sidebar-w, 360px);
+    max-width: calc(100vw - 24px);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease,
+      top 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+  .gk-arc-sidebar-floating.gk-arc-sidebar-resizing {
+    transition: none !important;
+  }
+  .gk-arc-sidebar-floating-hidden {
+    transform: translate3d(calc(-100% - 24px), 0, 0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .gk-arc-sidebar-floating-open {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .gk-arc-sidebar-floating .gk-panel-card {
+    box-shadow: 0 22px 54px -10px rgba(15, 23, 42, 0.34), 0 4px 16px rgba(15, 23, 42, 0.14) !important;
+  }
+  html.dark .gk-arc-sidebar-floating .gk-panel-card {
+    box-shadow: 0 22px 54px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+  }
+}
+
+/* High-contrast inline badge inside active segmented/accent buttons across all UI themes & accent palettes */
+.gk-active-inline-badge {
+  color: currentColor !important;
+  background-color: color-mix(in srgb, currentColor 16%, transparent) !important;
+  border-color: color-mix(in srgb, currentColor 38%, transparent) !important;
+}
+
+/* AI Studio Sticky Bottom Generate Dock — clear floating separation across all 5 UI themes */
+html[data-ui-style="blueprint"] .gk-ai-sticky-dock {
+  border: 2px solid #0F172A !important;
+  background-color: #FFFFFF !important;
+  box-shadow: 3px 3px 0px #0F172A, 0 -6px 20px -8px rgba(15, 23, 42, 0.14) !important;
+}
+html.dark[data-ui-style="blueprint"] .gk-ai-sticky-dock {
+  border-color: #64748B !important;
+  background-color: #0F172A !important;
+  box-shadow: 3px 3px 0px #020617, 0 -6px 24px -6px rgba(0, 0, 0, 0.55) !important;
+}
+html[data-ui-style="craft"] .gk-ai-sticky-dock {
+  border: 1.5px solid color-mix(in srgb, var(--accent-color) 24%, var(--neu-dark)) !important;
+  background-color: var(--neu-base) !important;
+  box-shadow:
+    6px 6px 14px var(--neu-dark),
+    -4px -4px 12px var(--neu-light),
+    0 -8px 22px -10px rgba(15, 23, 42, 0.16) !important;
+}
+html[data-ui-style="ascii"] .gk-ai-sticky-dock {
+  border: 1.5px solid var(--tui-border) !important;
+  background-color: var(--tui-surface) !important;
+  box-shadow: 3px 3px 0px 0px var(--tui-shadow) !important;
+}
+html[data-ui-style="catalog"] .gk-ai-sticky-dock {
+  border: 1.5px solid var(--ft-ink) !important;
+  background-color: var(--ft-surface) !important;
+  box-shadow: 0 -4px 18px -6px rgba(15, 23, 42, 0.14), 0 10px 24px -10px rgba(15, 23, 42, 0.18) !important;
+}
+
+/* Basic Color Mixer: Plan A (Flow Cup) & Plan B (Ribbon Cascade) animations + 5-theme chrome sync */
+@keyframes gk-flow-dash {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.gk-flow-stream-dash {
+  animation: gk-flow-dash 0.75s linear infinite;
+}
+
+@keyframes gk-beaker-drift {
+  0% {
+    transform: translate3d(-2%, 0px, 0) scaleY(0.96);
+  }
+  50% {
+    transform: translate3d(2%, 3px, 0) scaleY(1.06);
+  }
+  100% {
+    transform: translate3d(-2%, 0px, 0) scaleY(0.96);
+  }
+}
+.gk-beaker-drift-layer {
+  animation: gk-beaker-drift 2.8s ease-in-out infinite;
+}
+
+@keyframes gk-beaker-wave {
+  0% {
+    transform: translate3d(-4%, 0, 0) scaleX(0.92);
+  }
+  50% {
+    transform: translate3d(4%, 0, 0) scaleX(1.08);
+  }
+  100% {
+    transform: translate3d(-4%, 0, 0) scaleX(0.92);
+  }
+}
+.gk-beaker-surface-wave {
+  animation: gk-beaker-wave 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-flow-stream-dash,
+  .gk-beaker-drift-layer,
+  .gk-beaker-surface-wave {
+    animation: none !important;
+  }
+  .gk-arc-sidebar-docked,
+  .gk-arc-sidebar-docked > .gk-panel-card,
+  .gk-arc-sidebar-floating {
+    transition: none !important;
+  }
+}
+
+html[data-ui-style="blueprint"] .bp-fader-track,
+html[data-ui-style="blueprint"] .bp-ribbon-track,
+html[data-ui-style="blueprint"] .bp-waterfall-band {
+  border-radius: 4px !important;
+  border: 1.5px solid #0F172A !important;
+}
+html[data-ui-style="blueprint"] .bp-beaker-vessel {
+  border-radius: 6px !important;
+  border: 2px solid #0F172A !important;
+  box-shadow: 3px 3px 0px #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-fader-track,
+html.dark[data-ui-style="blueprint"] .bp-ribbon-track,
+html.dark[data-ui-style="blueprint"] .bp-waterfall-band,
+html.dark[data-ui-style="blueprint"] .bp-beaker-vessel {
+  border-color: #64748B !important;
+}
+
+html[data-ui-style="craft"] .bp-fader-track,
+html[data-ui-style="craft"] .bp-ribbon-track,
+html[data-ui-style="craft"] .bp-beaker-vessel {
+  border-radius: 12px !important;
+  border: 1px solid var(--neu-border-subtle) !important;
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
+}
+html[data-ui-style="craft"] .bp-waterfall-band {
+  border-radius: 10px !important;
+  border: 1px solid var(--neu-border-subtle) !important;
+}
+
+html[data-ui-style="ascii"] .bp-fader-track,
+html[data-ui-style="ascii"] .bp-ribbon-track,
+html[data-ui-style="ascii"] .bp-beaker-vessel,
+html[data-ui-style="ascii"] .bp-waterfall-band {
+  border-radius: 0px !important;
+  border: 1.5px solid var(--tui-border) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-style="catalog"] .bp-fader-track,
+html[data-ui-style="catalog"] .bp-ribbon-track,
+html[data-ui-style="catalog"] .bp-beaker-vessel,
+html[data-ui-style="catalog"] .bp-waterfall-band {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: none !important;
+}
+
+/* AI Paint Studio non-blocking generation progress card + animated track */
+@keyframes gk-ai-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(270%);
+  }
+}
+.gk-ai-indeterminate-bar {
+  animation: gk-ai-indeterminate 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-ai-indeterminate-bar {
+    animation: none !important;
+    transform: none !important;
+    width: 60% !important;
+  }
+}
+
+html[data-ui-style="blueprint"] .bp-ai-progress {
+  border-radius: 6px !important;
+  border: 1.5px solid #0F172A !important;
+  box-shadow: 2px 2px 0px #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-ai-progress {
+  border-color: #64748B !important;
+  box-shadow: 2px 2px 0px #020617 !important;
+}
+html[data-ui-style="blueprint"] .bp-ai-progress-track,
+html[data-ui-style="blueprint"] .gk-ai-indeterminate-bar {
+  border-radius: 2px !important;
+}
+html[data-ui-style="craft"] .bp-ai-progress {
+  border-radius: 14px !important;
+}
+html[data-ui-style="craft"] .bp-ai-progress-track {
+  border-radius: 9999px !important;
+  box-shadow: var(--neu-inset-shadow-sm) !important;
+}
+html[data-ui-style="ascii"] .bp-ai-progress,
+html[data-ui-style="ascii"] .bp-ai-progress-track,
+html[data-ui-style="ascii"] .gk-ai-indeterminate-bar {
+  border-radius: 0px !important;
+}
+html[data-ui-style="catalog"] .bp-ai-progress {
+  border-radius: 0px !important;
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-ai-progress-track,
+html[data-ui-style="catalog"] .gk-ai-indeterminate-bar {
+  border-radius: 0px !important;
+}
+
+/* AI Paint Studio before/after split compare handle & HUD badges */
+html[data-ui-style="blueprint"] .bp-compare-handle {
+  border-radius: 6px !important;
+  border: 1.5px solid #0F172A !important;
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  box-shadow: 2px 2px 0px #0F172A !important;
+}
+html.dark[data-ui-style="blueprint"] .bp-compare-handle {
+  border-color: #94A3B8 !important;
+  background-color: #1E293B !important;
+  color: #F8FAFC !important;
+  box-shadow: 2px 2px 0px #020617 !important;
+}
+html[data-ui-style="blueprint"] .peer:hover ~ .bp-compare-divider .bp-compare-handle,
+html[data-ui-style="blueprint"] .peer:active ~ .bp-compare-divider .bp-compare-handle {
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+}
+html[data-ui-style="blueprint"] .peer:hover ~ .bp-compare-divider .bp-compare-handle svg,
+html[data-ui-style="blueprint"] .peer:active ~ .bp-compare-divider .bp-compare-handle svg {
+  color: #FFFFFF !important;
+}
+html[data-ui-style="blueprint"] .bp-compare-badge,
+html[data-ui-style="blueprint"] .bp-compare-readout {
+  border-radius: 4px !important;
+  border: 1.5px solid #0F172A !important;
+  box-shadow: 1.5px 1.5px 0px #0F172A !important;
+  font-family: "Chakra Petch", "Smiley Sans", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important;
+}
+html[data-ui-style="blueprint"] .bp-compare-badge-accent {
+  background-color: var(--accent-color) !important;
+  color: #FFFFFF !important;
+}
+html[data-ui-style="craft"] .bp-compare-handle {
+  border-radius: 9999px !important;
+  border: 1px solid var(--neu-border-subtle) !important;
+  background: var(--neu-base) !important;
+  box-shadow: var(--neu-shadow-sm) !important;
+}
+html[data-ui-style="craft"] .bp-compare-badge,
+html[data-ui-style="craft"] .bp-compare-readout {
+  border-radius: 9999px !important;
+}
+html[data-ui-style="ascii"] .bp-compare-handle,
+html[data-ui-style="ascii"] .bp-compare-badge,
+html[data-ui-style="ascii"] .bp-compare-readout,
+html[data-ui-style="catalog"] .bp-compare-handle,
+html[data-ui-style="catalog"] .bp-compare-badge,
+html[data-ui-style="catalog"] .bp-compare-readout {
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+html[data-ui-style="catalog"] .bp-compare-handle {
+  border: 1px solid var(--ft-ink) !important;
 }

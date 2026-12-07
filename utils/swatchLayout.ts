@@ -1,4 +1,4 @@
-import { CatalogPaint } from '../types';
+import { CatalogPaint, SwatchFormulaAdditive } from '../types';
 import { localizedBrand } from './paintCatalog';
 import {
   composeExpandedStageCanvas,
@@ -71,16 +71,33 @@ export function getCardBaseDimensions(cardBaseWidth = BASE_CARD_W): { baseW: num
 }
 
 /**
+ * Returns the unscaled vertical height (at 1x card scale) added by the multi-paint
+ * `A + B + C` formula strip beneath the main swatch card body.
+ */
+export const FORMULA_ROW_H = 20;
+export const FORMULA_STRIP_PAD_Y = 0;
+
+export function getFormulaStripHeight(
+  formulaAdditives?: SwatchFormulaAdditive[] | null
+): number {
+  if (!formulaAdditives || formulaAdditives.length === 0) return 0;
+  return formulaAdditives.length * FORMULA_ROW_H + FORMULA_STRIP_PAD_Y;
+}
+
+/**
  * Dynamically computes the base width & height for a floating swatch card so that
- * longer paint names (`paint.name`) and localized brand + code (`localizedBrand(brand) + code`)
- * automatically widen the card in both the editor preview AND high-res canvas export.
+ * longer paint names (`paint.name`), localized brand + code (`localizedBrand(brand) + code`),
+ * and optional composite formula rows (`+ 辅色/金属漆/光油`) automatically widen the card
+ * in both the editor preview AND high-res canvas export.
  */
 export function getMarkerCardDimensions(
   paint?: { brand?: string; code?: string; name?: string } | null,
-  cardBaseWidth = BASE_CARD_W
-): { baseW: number; baseH: number } {
+  cardBaseWidth = BASE_CARD_W,
+  formulaAdditives?: SwatchFormulaAdditive[] | null
+): { baseW: number; baseH: number; formulaH: number } {
   const { baseW, baseH } = getCardBaseDimensions(cardBaseWidth);
-  if (!paint) return { baseW, baseH };
+  const formulaH = getFormulaStripHeight(formulaAdditives);
+  if (!paint) return { baseW, baseH, formulaH };
 
   const widthRatio = baseH / BASE_CARD_H; // 1.0 when cardBaseWidth == 160 (baseH == 72)
   const titleText = cleanPaintCardName(paint.name || paint.code || '');
@@ -98,15 +115,41 @@ export function getMarkerCardDimensions(
     10.6
   );
 
+  // Measure widest composite formula row (`+ [dot] shortLabel [amount]`)
+  let maxFormulaRowW = 0;
+  if (formulaAdditives && formulaAdditives.length > 0) {
+    for (const item of formulaAdditives) {
+      const labelW = measureTextWidthAtFont(
+        item.shortLabel || item.label,
+        '800 9.5px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+        10
+      );
+      const amountW = item.amount
+        ? measureTextWidthAtFont(
+            item.amount,
+            '800 8.5px ui-monospace, SFMono-Regular, Menlo, monospace',
+            8.5
+          ) + 14
+        : 0;
+      // Aligned with upper 46px left swatch column + 7px left/right text padding + gap(6) + amount
+      const rowTotal = 68 + Math.ceil(labelW * 1.06) + Math.ceil(amountW);
+      if (rowTotal > maxFormulaRowW) maxFormulaRowW = rowTotal;
+    }
+  }
+
   // At 1x base scale (baseH = 72): left swatch square (46) + borders (3) + text horizontal padding (16) = 65px chrome + safety buffer
   const chromeWAt1x = 68;
   const neededTextWAt1x = Math.ceil(Math.max(titleW * 1.06, subW * 1.06, 58)) + 16;
-  const dynamicWAt1x = Math.min(320, Math.max(BASE_CARD_W, chromeWAt1x + neededTextWAt1x));
+  const dynamicWAt1x = Math.min(
+    340,
+    Math.max(BASE_CARD_W, chromeWAt1x + neededTextWAt1x, maxFormulaRowW)
+  );
   const resolvedW = Math.max(baseW, Math.round(dynamicWAt1x * widthRatio));
 
   return {
     baseW: resolvedW,
     baseH,
+    formulaH,
   };
 }
 
@@ -497,8 +540,12 @@ export function autoArrangeLeftRight<T extends { id: string; nx: number; ny: num
     }
 
     for (let i = 0; i < count; i++) {
-      const sample = group[i];
-      const { baseW: sampleBaseW } = getMarkerCardDimensions(sample.paint, cardBaseWidth);
+      const sample = group[i] as T & { formulaAdditives?: SwatchFormulaAdditive[] };
+      const { baseW: sampleBaseW } = getMarkerCardDimensions(
+        sample.paint,
+        cardBaseWidth,
+        sample.formulaAdditives
+      );
       const sampleCardW = sampleBaseW * totalScale;
       const cardWNorm = sampleCardW / width;
       const padNorm = resolvedEdgePadding / width;
@@ -1046,7 +1093,11 @@ export function arrangeCardsIntoMarginZone<
     );
     const ys = distribute1D(desired, cardHNorm, 0.016, minY, maxY);
     sorted.forEach((c, idx) => {
-      const { baseW: itemBaseW } = getMarkerCardDimensions(c.assignedPaint, cardBaseWidth);
+      const { baseW: itemBaseW } = getMarkerCardDimensions(
+        c.assignedPaint,
+        cardBaseWidth,
+        (c as T & { formulaAdditives?: SwatchFormulaAdditive[] }).formulaAdditives
+      );
       const itemWNorm = Math.min(0.46, (itemBaseW * totalScale) / Math.max(100, newW));
       const nx = Math.max(
         0.008,

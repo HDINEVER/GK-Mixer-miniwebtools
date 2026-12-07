@@ -141,6 +141,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
       <PaintProjectDetailView
         project={activeProject}
         categories={categories}
+        onChangeCategories={onChangeCategories}
         catalogPaints={catalogPaints}
         swatchSettings={swatchSettings}
         onUpdateSwatchSettings={onUpdateSwatchSettings}
@@ -735,66 +736,72 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
         </div>
       )}
 
-      {/* 3. Bottom-Right Floating Circular + Button (52x52 clean white FAB) */}
-      <div className="fixed bottom-24 lg:bottom-8 right-5 z-30 overflow-visible">
+      {/* 3. Bottom-Right Floating Circular + Button (Unified 58x58 FAB, symmetric 24px bottom-right inset on desktop) */}
+      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-40 overflow-visible">
         {showFabMenu && (
-          <div className="bp-subcard-lg absolute bottom-[64px] right-0 w-56 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.14)] space-y-0.5 animate-fadeIn">
-            <button
-              type="button"
-              onClick={() => {
-                setShowFabMenu(false);
-                setShowNewProjectModal(true);
-              }}
-              className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap"
-            >
-              <FolderPlusIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-              <span>新建涂装工程</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowFabMenu(false);
-                setShowScanPosterModal(true);
-              }}
-              className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap"
-            >
-              <QrCodeIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-              <span>海报扫码还原</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowFabMenu(false);
-                gkmixInputRef.current?.click();
-              }}
-              className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap"
-            >
-              <DownloadSimpleIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-              <span>导入 .gkmix 工程</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowFabMenu(false);
-                setShowCategoryManager(true);
-              }}
-              className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap"
-            >
-              <TagIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-              <span>新建/管理分类...</span>
-            </button>
-          </div>
+          <>
+            <div
+              className="fixed inset-0 z-30"
+              onClick={() => setShowFabMenu(false)}
+            />
+            <div className="bp-subcard-lg absolute bottom-[70px] right-0 z-40 w-56 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.14)] space-y-0.5 animate-fadeIn">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFabMenu(false);
+                  setShowNewProjectModal(true);
+                }}
+                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+              >
+                <FolderPlusIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
+                <span>新建涂装工程</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFabMenu(false);
+                  setShowScanPosterModal(true);
+                }}
+                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+              >
+                <QrCodeIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
+                <span>海报扫码还原</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFabMenu(false);
+                  gkmixInputRef.current?.click();
+                }}
+                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+              >
+                <DownloadSimpleIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
+                <span>导入 .gkmix 工程</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFabMenu(false);
+                  setShowCategoryManager(true);
+                }}
+                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+              >
+                <TagIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
+                <span>新建/管理分类...</span>
+              </button>
+            </div>
+          </>
         )}
 
         <button
           type="button"
           onClick={() => setShowFabMenu((v) => !v)}
-          style={{ width: "52px", height: "52px" }}
+          style={{ width: "58px", height: "58px" }}
           className="bp-fab flex items-center justify-center rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-accent shadow-[0_4px_16px_rgba(15,23,42,0.10)] hover:scale-105 active:scale-95 transition cursor-pointer"
           title="新建或导入涂装工程"
         >
           <PlusIcon
-            className={`h-6 w-6 transition-transform duration-200 ${
+            className={`h-[26px] w-[26px] transition-transform duration-200 ${
               showFabMenu ? "rotate-45" : ""
             }`}
             weight="bold"
@@ -827,21 +834,21 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   value={newProjectTitle}
                   onChange={(e) => setNewProjectTitle(e.target.value)}
                   placeholder="例如：MG 卡牛 Ver.Ka 外甲涂装"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition"
+                  className="bp-input mt-1.5 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition"
                 />
               </div>
               <div>
                 <label className="text-xs font-bold text-[#334155] dark:text-slate-300">
                   所属分类
                 </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <div className="mt-1.5 flex flex-wrap gap-1.5 pb-1 pr-1">
                   <button
                     type="button"
                     onClick={() => setNewProjectCatId(null)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    className={`inline-flex h-[29px] items-center justify-center rounded-full px-3 text-xs font-bold transition cursor-pointer ${
                       newProjectCatId === null
-                        ? "bg-accent text-white"
-                        : "bg-[#EEF1F5] dark:bg-slate-800 text-[#334155] dark:text-slate-300 hover:bg-slate-200"
+                        ? "bp-pill-active bg-accent text-white"
+                        : "bp-pill bg-[#EEF1F5] dark:bg-slate-800 text-[#334155] dark:text-slate-300 hover:bg-slate-200"
                     }`}
                   >
                     未分类
@@ -851,10 +858,10 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                       key={c.id}
                       type="button"
                       onClick={() => setNewProjectCatId(c.id)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                      className={`inline-flex h-[29px] items-center justify-center rounded-full px-3 text-xs font-bold transition cursor-pointer ${
                         newProjectCatId === c.id
-                          ? "bg-accent text-white"
-                          : "bg-[#EEF1F5] dark:bg-slate-800 text-[#334155] dark:text-slate-300 hover:bg-slate-200"
+                          ? "bp-pill-active bg-accent text-white"
+                          : "bp-pill bg-[#EEF1F5] dark:bg-slate-800 text-[#334155] dark:text-slate-300 hover:bg-slate-200"
                       }`}
                     >
                       {c.name}
@@ -874,11 +881,11 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   className="hidden"
                 />
                 {newProjectCover ? (
-                  <div className="mt-1.5 flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5">
+                  <div className="bp-subcard mt-1.5 flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5">
                     <img
                       src={newProjectCover}
                       alt="零件图预览"
-                      className="h-16 w-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 shadow-xs"
+                      className="bp-swatch h-16 w-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 shadow-xs"
                     />
                     <div className="flex flex-col gap-1.5 flex-1 min-w-0">
                       <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
@@ -888,14 +895,14 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                         <button
                           type="button"
                           onClick={() => coverInputRef.current?.click()}
-                          className="rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-accent transition"
+                          className="bp-pill rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-accent transition cursor-pointer"
                         >
                           重新选择
                         </button>
                         <button
                           type="button"
                           onClick={() => setNewProjectCover("")}
-                          className="rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 px-2.5 py-1 text-xs font-bold hover:bg-rose-100 transition"
+                          className="bp-delete-btn rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 px-2.5 py-1 text-xs font-bold hover:bg-rose-100 transition cursor-pointer"
                         >
                           删除底图
                         </button>
@@ -906,16 +913,21 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   <button
                     type="button"
                     onClick={() => coverInputRef.current?.click()}
-                    className="mt-1.5 w-full flex items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 py-4 text-xs font-bold text-slate-500 hover:border-accent hover:text-accent transition cursor-pointer"
+                    className="bp-btn mt-1.5 w-full flex flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 px-4 py-3.5 text-center text-slate-600 dark:text-slate-300 hover:border-accent hover:text-accent transition cursor-pointer"
                   >
-                    <UploadSimpleIcon className="h-4 w-4" />
-                    <span>点击上传零件参考图（自动设为工程封面与首个零件底图）</span>
+                    <span className="inline-flex items-center justify-center gap-1.5 text-xs font-bold leading-snug">
+                      <UploadSimpleIcon className="h-4 w-4 shrink-0" weight="bold" />
+                      <span>点击上传零件参考图</span>
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-400 leading-snug">
+                      自动设为工程封面与首个零件底图
+                    </span>
                   </button>
                 )}
               </div>
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-accent hover:bg-accent-hover active:scale-[0.98] py-3 text-sm font-semibold text-white shadow-sm transition"
+                className="bp-btn gk-btn-primary w-full rounded-2xl bg-accent hover:bg-accent-hover active:scale-[0.98] py-3 text-sm font-semibold text-white shadow-sm transition cursor-pointer"
               >
                 创建工程
               </button>
@@ -981,11 +993,11 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                 value={newCatInput}
                 onChange={(e) => setNewCatInput(e.target.value)}
                 placeholder="输入新分类名称…"
-                className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold outline-none focus:border-accent"
+                className="bp-input flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold outline-none focus:border-accent"
               />
               <button
                 type="submit"
-                className="rounded-xl bg-accent hover:bg-accent-hover px-4 py-2 text-xs font-semibold text-white transition"
+                className="gk-btn-primary rounded-xl bg-accent hover:bg-accent-hover px-4 py-2 text-xs font-semibold text-white transition cursor-pointer"
               >
                 新建
               </button>
@@ -998,43 +1010,43 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   className="flex items-center justify-between gap-2 py-2.5"
                 >
                   {editingCatId === cat.id ? (
-                    <input
-                      type="text"
-                      value={editingCatName}
-                      onChange={(e) => setEditingCatName(e.target.value)}
-                      onBlur={() => handleRenameCategory(cat.id, editingCatName)}
-                      onKeyDown={(e) =>
-                        e.key === "Enter" && handleRenameCategory(cat.id, editingCatName)
-                      }
-                      autoFocus
-                      className="flex-1 rounded-lg border border-accent px-2.5 py-1 text-xs font-bold outline-none"
-                    />
-                  ) : (
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                      {cat.name}
-                    </span>
-                  )}
+                      <input
+                        type="text"
+                        value={editingCatName}
+                        onChange={(e) => setEditingCatName(e.target.value)}
+                        onBlur={() => handleRenameCategory(cat.id, editingCatName)}
+                        onKeyDown={(e) =>
+                          e.key === "Enter" && handleRenameCategory(cat.id, editingCatName)
+                        }
+                        autoFocus
+                        className="bp-input flex-1 rounded-lg border border-accent px-2.5 py-1 text-xs font-bold outline-none"
+                      />
+                    ) : (
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                        {cat.name}
+                      </span>
+                    )}
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingCatId(cat.id);
-                        setEditingCatName(cat.name);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-accent"
-                    >
-                      <PencilSimpleIcon className="h-3 w-3" />
-                      <span>重命名</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCategory(cat.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
-                    >
-                      <TrashIcon className="h-3 w-3" />
-                      <span>删除</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCatId(cat.id);
+                          setEditingCatName(cat.name);
+                        }}
+                        className="bp-pill inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-accent transition cursor-pointer"
+                      >
+                        <PencilSimpleIcon className="h-3 w-3" />
+                        <span>重命名</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCategory(cat.id)}
+                        className="bp-delete-btn inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100 transition cursor-pointer"
+                      >
+                        <TrashIcon className="h-3 w-3" />
+                        <span>删除</span>
+                      </button>
                   </div>
                 </div>
               ))}
@@ -1062,7 +1074,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   type="text"
                   value={newColorHex}
                   onChange={(e) => setNewColorHex(e.target.value.toUpperCase())}
-                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono text-xs font-bold outline-none focus:border-accent"
+                  className="bp-input flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono text-xs font-bold outline-none focus:border-accent"
                 />
               </div>
               <input
@@ -1070,11 +1082,11 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                 value={newColorName}
                 onChange={(e) => setNewColorName(e.target.value)}
                 placeholder="色卡备注名称 (如：卡牛外甲深蓝)"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold outline-none focus:border-accent"
+                className="bp-input w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold outline-none focus:border-accent"
               />
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-accent hover:bg-accent-hover py-3 text-sm font-semibold text-white shadow-sm transition"
+                className="gk-btn-primary w-full rounded-2xl bg-accent hover:bg-accent-hover py-3 text-sm font-semibold text-white shadow-sm transition cursor-pointer"
               >
                 保存单色色卡
               </button>

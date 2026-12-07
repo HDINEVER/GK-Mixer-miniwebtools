@@ -6,8 +6,11 @@ import {
   calculateLeaderLine,
   cleanPaintCardName,
   DEFAULT_SWATCH_SETTINGS,
+  FORMULA_ROW_H,
+  FORMULA_STRIP_PAD_Y,
   getCanvasScale,
   getCardBaseDimensions,
+  getFormulaStripHeight,
   getMarkerCardDimensions,
   REFERENCE_CANVAS_DIM,
   SwatchSettings,
@@ -255,9 +258,10 @@ export const ExtractMarkerOverlay: React.FC<ExtractMarkerOverlayProps> = ({
     for (const marker of markers) {
       if (!marker.paint || marker.labelNx != null) continue;
       const mScale = (marker.labelScale ?? cardScale) * canvasScale * ui;
-      const { baseW: mBaseW, baseH: mBaseH } = getMarkerCardDimensions(
+      const { baseW: mBaseW, baseH: mBaseH, formulaH } = getMarkerCardDimensions(
         marker.paint,
-        settings.cardBaseWidth
+        settings.cardBaseWidth,
+        marker.formulaAdditives
       );
       const fallback = defaultLabel(
         marker.nx,
@@ -265,7 +269,7 @@ export const ExtractMarkerOverlay: React.FC<ExtractMarkerOverlayProps> = ({
         refW,
         refH,
         mBaseW * mScale,
-        mBaseH * mScale
+        (mBaseH + formulaH) * mScale
       );
       move(marker.id, fallback.left, fallback.top);
     }
@@ -276,13 +280,14 @@ export const ExtractMarkerOverlay: React.FC<ExtractMarkerOverlayProps> = ({
       .filter((marker) => Number.isFinite(marker.nx) && Number.isFinite(marker.ny))
       .map((marker) => {
         const mScale = (marker.labelScale ?? cardScale) * canvasScale * ui;
-        const { baseW: mBaseW, baseH: mBaseH } = getMarkerCardDimensions(
+        const { baseW: mBaseW, baseH: mBaseH, formulaH } = getMarkerCardDimensions(
           marker.paint,
-          settings.cardBaseWidth
+          settings.cardBaseWidth,
+          marker.formulaAdditives
         );
         const hasTonal = marker.tonalGradient && marker.tonalGradient.length > 0;
         const cW = mBaseW * mScale;
-        const cH = (mBaseH + (hasTonal ? 12 : 0)) * mScale;
+        const cH = (mBaseH + formulaH + (hasTonal ? 12 : 0)) * mScale;
         const fallback = defaultLabel(marker.nx, marker.ny, refW, refH, cW, cH);
         const isBeingDragged = dragRef.current?.id === marker.id;
         const rawLeft = isBeingDragged ? dragRef.current!.latestNx : (marker.labelNx ?? fallback.left);
@@ -296,6 +301,7 @@ export const ExtractMarkerOverlay: React.FC<ExtractMarkerOverlayProps> = ({
           mScale,
           mBaseW,
           mBaseH,
+          formulaH,
           cW,
           cH,
         };
@@ -377,13 +383,14 @@ export const ExtractMarkerOverlay: React.FC<ExtractMarkerOverlayProps> = ({
 
     const liveCanvasScale = getCanvasScale(liveRefW, liveRefH, baseW);
     const liveMScale = (marker.labelScale ?? cardScale) * liveCanvasScale * ui;
-    const { baseW: mBaseW, baseH: mBaseH } = getMarkerCardDimensions(
+    const { baseW: mBaseW, baseH: mBaseH, formulaH } = getMarkerCardDimensions(
       marker.paint,
-      settings.cardBaseWidth
+      settings.cardBaseWidth,
+      marker.formulaAdditives
     );
     const hasTonal = Boolean(marker.tonalGradient && marker.tonalGradient.length > 0);
     const liveCW = mBaseW * liveMScale || cW;
-    const liveCH = (mBaseH + (hasTonal ? 12 : 0)) * liveMScale || cH;
+    const liveCH = (mBaseH + formulaH + (hasTonal ? 12 : 0)) * liveMScale || cH;
 
     const normX = (event.clientX - rect.left) / rectW;
     const normY = (event.clientY - rect.top) / rectH;
@@ -564,13 +571,13 @@ export const ExtractMarkerOverlay: React.FC<ExtractMarkerOverlayProps> = ({
             })}
           </svg>
 
-          {positions.map(({ marker, left, top, mScale, mBaseW, mBaseH, cW, cH }) => {
+          {positions.map(({ marker, left, top, mScale, mBaseW, mBaseH, formulaH, cW, cH }) => {
             const active = marker.id === selectedId;
             const paint = marker.paint;
             const paintHex = paint ? paint.hex.toUpperCase() : marker.hex.toUpperCase();
             const pinScale = canvasScale * ui;
             const hasTonal = marker.tonalGradient && marker.tonalGradient.length > 0;
-            const cardH = mBaseH + (hasTonal ? 12 : 0);
+            const cardH = mBaseH + formulaH + (hasTonal ? 12 : 0);
 
             return (
               <div key={marker.id}>
@@ -672,8 +679,10 @@ const SwatchCard = React.memo<{
   const paintHex = paint.hex.toUpperCase();
   const sampleHex = marker.hex.toUpperCase();
   const showSample = sampleHex !== paintHex;
+  const additives = marker.formulaAdditives && marker.formulaAdditives.length > 0 ? marker.formulaAdditives : [];
+  const formulaH = getFormulaStripHeight(additives);
   const hasTonal = marker.tonalGradient && marker.tonalGradient.length > 0;
-  const totalH = baseH + (hasTonal ? 12 : 0);
+  const totalH = baseH + formulaH + (hasTonal ? 12 : 0);
   const swatchW = 46;
   const titleText = cleanPaintCardName(paint.name || paint.code);
   const brandCodeText = `${localizedBrand(paint.brand, "zh")} ${paint.code}`.trim();
@@ -720,7 +729,7 @@ const SwatchCard = React.memo<{
             glassEffect
               ? "border-black/15 dark:border-white/15"
               : "border-slate-900/85 dark:border-slate-600"
-          } ${!hasTonal ? "rounded-bl-[8.5px]" : ""}`}
+          } ${!hasTonal && additives.length === 0 ? "rounded-bl-[8.5px]" : ""}`}
         >
           {/* Inner subtle highlight sheen */}
           <div
@@ -798,6 +807,100 @@ const SwatchCard = React.memo<{
           </div>
         </div>
       </div>
+
+      {/* Optional Multi-Paint Composite Formula Strip (`+ 辅色 / 金属漆 / 光油`, aligned to 46px left column, 1:1 matching exportAnnotatedImage.ts) */}
+      {additives.length > 0 && (
+        <div
+          className={`flex w-full shrink-0 flex-col overflow-hidden border-t ${
+            glassEffect
+              ? "border-black/15 dark:border-white/15"
+              : "border-slate-900/75 dark:border-slate-600"
+          } ${!hasTonal ? "rounded-b-[8.5px]" : ""}`}
+          style={{
+            height: `${formulaH}px`,
+            backgroundColor: "rgba(15, 23, 42, 0.035)",
+          }}
+        >
+          {additives.map((item, idx) => {
+            const isMetal = item.role === "metallic";
+            const isClear = item.role === "topcoat" || item.role === "clear";
+            const swatchBg = isMetal
+              ? `linear-gradient(135deg, ${item.hex || "#94A3B8"} 0%, #FFFFFF 48%, ${item.hex || "#64748B"} 100%)`
+              : isClear
+              ? `linear-gradient(135deg, rgba(255,255,255,0.96) 0%, ${item.hex || "#E2E8F0"} 60%, rgba(255,255,255,0.85) 100%)`
+              : item.hex || "#64748B";
+
+            return (
+              <div
+                key={item.id}
+                className={`flex items-stretch min-w-0 ${
+                  idx > 0
+                    ? glassEffect
+                      ? "border-t border-black/10 dark:border-white/10"
+                      : "border-t border-slate-900/12 dark:border-slate-700/70"
+                    : ""
+                }`}
+                style={{ height: `${FORMULA_ROW_H}px` }}
+                title={`${item.label}${item.amount ? ` (${item.amount})` : ""}`}
+              >
+                {/* Left 46px column aligned cleanly under main color block: typographic "+" + crisp mini swatch */}
+                <div
+                  className={`flex shrink-0 items-center justify-center border-r-[1.5px] ${
+                    glassEffect
+                      ? "border-black/15 dark:border-white/15"
+                      : "border-slate-900/85 dark:border-slate-600"
+                  }`}
+                  style={{ width: `${swatchW}px`, gap: "5px" }}
+                >
+                  <span
+                    className="font-mono font-bold leading-none text-slate-500 dark:text-slate-400 select-none"
+                    style={{ fontSize: "10px" }}
+                  >
+                    +
+                  </span>
+                  <span
+                    className="shrink-0"
+                    style={{
+                      width: "11px",
+                      height: "11px",
+                      borderRadius: "2px",
+                      background: swatchBg,
+                      border: "1px solid rgba(15,23,42,0.32)",
+                    }}
+                  />
+                </div>
+
+                {/* Right text column aligned with paint name & HEX pill above */}
+                <div
+                  className="flex min-w-0 flex-1 items-center justify-between"
+                  style={{ paddingLeft: "7px", paddingRight: "7px", gap: "5px" }}
+                >
+                  <span
+                    className="min-w-0 flex-1 truncate font-extrabold text-slate-900 dark:text-slate-100"
+                    style={{ fontSize: "9.5px", lineHeight: 1.15 }}
+                  >
+                    {item.shortLabel || item.label}
+                  </span>
+                  {item.amount && (
+                    <span
+                      className="shrink-0 font-mono font-extrabold leading-none tabular-nums text-slate-800 dark:text-slate-100"
+                      style={{
+                        fontSize: "8.5px",
+                        padding: "2px 4.5px",
+                        borderRadius: "2.5px",
+                        border: "0.8px solid rgba(15,23,42,0.24)",
+                        backgroundColor: "rgba(255,255,255,0.68)",
+                      }}
+                    >
+                      {item.amount}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Optional 3-Step Tonal Gradient Bar at bottom */}
       {hasTonal && marker.tonalGradient && (

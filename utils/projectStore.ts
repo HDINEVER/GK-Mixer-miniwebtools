@@ -307,6 +307,7 @@ export function colorsToFloatingNodes(colors: ColorData[]): FloatingSwatchNode[]
         paintCode: p.code,
         paintName: p.name,
         hex: (p.hex || c.hex).toUpperCase(),
+        formulaAdditives: c.formulaAdditives && c.formulaAdditives.length > 0 ? c.formulaAdditives : undefined,
         tonalGradient: c.tonalGradient,
         labelScale: c.labelScale,
       };
@@ -351,6 +352,7 @@ export function floatingNodesToColors(
       labelNy: node.offsetY,
       labelScale: node.labelScale,
       assignedPaint: matchedCatalog,
+      formulaAdditives: node.formulaAdditives && node.formulaAdditives.length > 0 ? node.formulaAdditives : undefined,
       tonalGradient: node.tonalGradient,
     };
   });

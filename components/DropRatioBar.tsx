@@ -36,7 +36,7 @@ const DropRatioBar: React.FC<DropRatioBarProps> = ({
 
   return (
     <div
-      className={`bp-subcard w-full max-w-full overflow-hidden min-w-0 p-2.5 sm:p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/95 dark:bg-slate-900/90 shadow-xs backdrop-blur-sm ${className}`}
+      className={`bp-subcard-lg w-full max-w-full overflow-hidden min-w-0 p-2.5 sm:p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/95 dark:bg-slate-900/90 shadow-xs backdrop-blur-sm ${className}`}
     >
       {/* Header: Title + Multiplier Stepper */}
       <div className="bp-dashed-header flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
@@ -66,27 +66,27 @@ const DropRatioBar: React.FC<DropRatioBarProps> = ({
         </div>
 
         {!isPure && (
-          <div className="bp-segmented flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 p-0.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1">
+          <div className="bp-segmented gk-drop-stepper flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 p-0.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
+            <span className="inline-flex items-center justify-center h-6 text-[10px] font-bold leading-none text-slate-500 dark:text-slate-400 px-1.5 whitespace-nowrap select-none">
               {t.dropMultiplier || (lang === 'zh' ? '倍数' : 'Multiplier')}
             </span>
             <button
               type="button"
               onClick={() => onMultiplierChange(clamped - 1)}
               disabled={clamped <= 1}
-              className="bp-btn flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-2xs border border-slate-200/80 dark:border-slate-600 disabled:opacity-30 active:scale-95 transition-transform cursor-pointer"
+              className="bp-btn flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-2xs border border-slate-200/80 dark:border-slate-600 disabled:opacity-35 active:scale-95 transition-transform cursor-pointer"
               aria-label="减少倍率"
             >
               <MinusIcon className="w-3 h-3" weight="bold" />
             </button>
-            <span className="w-5 text-center font-mono text-[11px] font-black text-slate-800 dark:text-slate-100">
+            <span className="inline-flex items-center justify-center h-6 min-w-[26px] px-1 text-center font-mono text-[11px] font-black leading-none tabular-nums text-slate-800 dark:text-slate-100 select-none">
               {clamped}x
             </span>
             <button
               type="button"
               onClick={() => onMultiplierChange(clamped + 1)}
               disabled={clamped >= 8}
-              className="bp-btn flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-2xs border border-slate-200/80 dark:border-slate-600 disabled:opacity-30 active:scale-95 transition-transform cursor-pointer"
+              className="bp-btn flex h-6 w-6 items-center justify-center rounded-md bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-2xs border border-slate-200/80 dark:border-slate-600 disabled:opacity-35 active:scale-95 transition-transform cursor-pointer"
               aria-label="增加倍率"
             >
               <PlusIcon className="w-3 h-3" weight="bold" />

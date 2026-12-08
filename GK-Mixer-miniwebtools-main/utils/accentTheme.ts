@@ -732,8 +732,8 @@ export const ACCENT_THEMES: AccentTheme[] = [
 export const DEFAULT_ACCENT_THEME: AccentThemeId = 'classic';
 const STORAGE_KEY = 'gk-accent-theme';
 
-export type UIStyle = 'glass' | 'blueprint' | 'craft' | 'ascii' | 'catalog';
-export const DEFAULT_UI_STYLE: UIStyle = IS_NIGHTWORKS_EDITION ? 'blueprint' : 'glass';
+export type UIStyle = 'glass' | 'blueprint' | 'craft' | 'ascii' | 'catalog' | 'glisse';
+export const DEFAULT_UI_STYLE: UIStyle = 'glisse';
 const UI_STYLE_STORAGE_KEY = IS_NIGHTWORKS_EDITION ? 'gk-ui-style-nw' : 'gk-ui-style';
 
 export type WorkflowMode = 'pro' | 'beginner';
@@ -874,6 +874,8 @@ export const applyAccentTheme = (id: AccentThemeId) => {
   style.setProperty('--accent-hover-rgb', hoverRgb);
   style.setProperty('--accent-soft', `rgb(${accentRgb} / ${isAscii || isCatalog ? '0.16' : '0.12'})`);
   style.setProperty('--accent-dark-text-rgb', darkTextRgb);
+  // Sync Glisse Liquid Glass accent variable so Glisse controls match active GK-Mixer theme
+  style.setProperty('--lg-fill', activeAccentHex);
 
   applyAsciiSurfaceVariables(style, theme.ascii);
   applyFieldworkSurfaceVariables(style, theme.fieldwork);
@@ -918,7 +920,7 @@ export const applyUIStyle = (uiStyle: UIStyle) => {
 export const loadUIStyle = (): UIStyle => {
   try {
     const raw = localStorage.getItem(UI_STYLE_STORAGE_KEY);
-    return raw === 'blueprint' || raw === 'glass' || raw === 'craft' || raw === 'ascii' || raw === 'catalog'
+    return raw === 'blueprint' || raw === 'glass' || raw === 'craft' || raw === 'ascii' || raw === 'catalog' || raw === 'glisse'
       ? raw
       : DEFAULT_UI_STYLE;
   } catch {

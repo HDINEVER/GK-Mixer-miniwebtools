@@ -17,6 +17,13 @@ import {
   CaretRight as CaretRightIcon,
   CaretUp as CaretUpIcon,
   CaretDown as CaretDownIcon,
+  SplitHorizontal as SplitHorizontalIcon,
+  ArrowCounterClockwise as ArrowCounterClockwiseIcon,
+  ArrowClockwise as ArrowClockwiseIcon,
+  ArrowLineRight as ArrowLineRightIcon,
+  ArrowLineLeft as ArrowLineLeftIcon,
+  ArrowsOut as ArrowsOutIcon,
+  ArrowsIn as ArrowsInIcon,
 } from "@phosphor-icons/react";
 import {
   CatalogPaint,
@@ -4440,7 +4447,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     : ""
                 } — 点击直接取用该明暗阶梯色`}
                 style={{ backgroundColor: stepHex }}
-                className={`bp-swatch min-h-[78px] min-w-0 overflow-hidden flex flex-col items-center justify-between p-1 text-center transition cursor-pointer ${
+                className={`bp-swatch gk-shade-step-card min-h-[78px] min-w-0 overflow-hidden flex flex-col items-center justify-between p-1 text-center transition cursor-pointer ${
                   isBlueprint
                     ? `rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-400 ${
                         isStepActive
@@ -4454,13 +4461,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       }`
                 }`}
               >
-                <span className="w-full truncate px-0.5 py-0.5 rounded bg-black/65 text-white font-mono text-[8px] font-black leading-none tracking-tight">
+                <span className="gk-shade-step-pill w-full truncate px-0.5 py-0.5 rounded bg-black/65 text-white font-mono text-[8px] font-black leading-none tracking-tight">
                   {step.label}
                 </span>
-                <span className="my-0.5 w-full truncate font-mono text-[8px] font-black tracking-tighter px-0.5 py-0.5 rounded bg-white/92 text-slate-900 leading-none shadow-2xs">
+                <span className="gk-shade-step-hex my-0.5 w-full truncate font-mono text-[8px] font-black tracking-tighter px-0.5 py-0.5 rounded bg-white/92 text-slate-900 leading-none shadow-2xs">
                   {stepHex}
                 </span>
-                <span className="w-full px-0.5 py-0.5 rounded-[3px] bg-slate-950/70 flex flex-col items-center justify-center leading-none">
+                <span className="gk-shade-step-footer w-full px-0.5 py-0.5 rounded-[3px] bg-slate-950/70 flex flex-col items-center justify-center leading-none">
                   {shortBrand && (
                     <span className="text-[7px] font-medium text-slate-200/90 truncate max-w-full leading-tight">
                       {shortBrand}
@@ -7897,9 +7904,11 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
     <div
       className={
         isFullscreen
-          ? `fixed inset-0 z-[100] w-full h-full overflow-hidden p-2.5 sm:p-3.5 flex flex-col select-none notranslate ${
+          ? `fixed inset-0 z-[100] w-screen h-[100dvh] overflow-hidden p-2.5 sm:p-3.5 flex flex-col select-none notranslate ${
               isBlueprint
                 ? "bg-[#F8FAFC] dark:bg-[#0B0F19]"
+                : uiStyle === "glisse"
+                ? "bg-white dark:bg-[#09090b]"
                 : "bg-slate-100/95 dark:bg-slate-950/95 backdrop-blur-xl"
             }`
           : "w-full select-none notranslate"
@@ -7912,14 +7921,20 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               left: 0,
               right: 0,
               bottom: 0,
-              width: "100%",
-              height: "100%",
+              width: "100vw",
+              height: "100dvh",
               zIndex: 100,
               ...(isBlueprint
                 ? {
                     backgroundImage:
                       "linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px)",
                     backgroundSize: "24px 24px",
+                  }
+                : uiStyle === "glisse"
+                ? {
+                    backgroundImage:
+                      "radial-gradient(circle, var(--gl-dot-color, rgba(0,0,0,0.095)) 1px, transparent 1px)",
+                    backgroundSize: "20px 20px",
                   }
                 : {}),
             }
@@ -7984,40 +7999,45 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     onPointerUp={() => setIsComparingOriginal(false)}
                     onPointerLeave={() => setIsComparingOriginal(false)}
                     onClick={() => setIsComparingOriginal((v) => !v)}
-                    className={`px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition ${
                       imageToken === 0
-                        ? "rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 cursor-not-allowed"
+                        ? `${secondaryActionBtnClass} opacity-45 cursor-not-allowed`
                         : isComparingOriginal
                         ? `${primaryActionBtnClass} cursor-pointer`
                         : `${secondaryActionBtnClass} cursor-pointer`
                     }`}
                     title="按住或点击对比未上色原图"
                   >
-                    👁️ 对比<span className="hidden sm:inline">原图</span>
+                    <SplitHorizontalIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                    <span>
+                      对比<span className="hidden sm:inline">原图</span>
+                    </span>
                   </button>
                   <button
                     type="button"
                     disabled={undoCount === 0}
                     onClick={handleUndo}
-                    className={`px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition ${
                       undoCount > 0
                         ? `${secondaryActionBtnClass} cursor-pointer`
-                        : "rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 cursor-not-allowed"
+                        : `${secondaryActionBtnClass} opacity-45 cursor-not-allowed`
                     }`}
                   >
-                    ↶ 撤销 ({undoCount})
+                    <ArrowCounterClockwiseIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                    <span>撤销 ({undoCount})</span>
                   </button>
                   <button
                     type="button"
                     disabled={redoCount === 0}
                     onClick={handleRedo}
-                    className={`px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition ${
                       redoCount > 0
                         ? `${secondaryActionBtnClass} cursor-pointer`
-                        : "rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 cursor-not-allowed"
+                        : `${secondaryActionBtnClass} opacity-45 cursor-not-allowed`
                     }`}
                   >
-                    ↷ 重做 ({redoCount})
+                    <ArrowClockwiseIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                    <span>重做 ({redoCount})</span>
                   </button>
                 </>
               )}
@@ -8031,23 +8051,31 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 }`}
                 title={isDesktopPaletteCollapsed ? "展开右侧四维调色引擎面板" : "收起右侧调色面板，画布 100% 满宽显示"}
               >
-                <span>{isDesktopPaletteCollapsed ? "⇤ 展开色板" : "⇥ 收起色板"}</span>
+                {isDesktopPaletteCollapsed ? (
+                  <ArrowLineLeftIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                ) : (
+                  <ArrowLineRightIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                )}
+                <span>{isDesktopPaletteCollapsed ? "展开色板" : "收起色板"}</span>
               </button>
 
               {/* Fullscreen Immersion Studio Toggle */}
               <button
                 type="button"
                 onClick={() => setIsFullscreen((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
                   isFullscreen
                     ? primaryActionBtnClass
-                    : isBlueprint
-                    ? "gk-mech-btn rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-[var(--accent-soft)] text-[var(--accent-color)] dark:text-white shadow-[2px_2px_0px_#0F172A]"
-                    : "rounded-xl border border-[var(--accent-color)]/40 bg-[var(--accent-soft)] text-[var(--accent-color)] dark:text-white hover:bg-[var(--accent-color)] hover:text-white shadow-xs"
+                    : `${secondaryActionBtnClass} !text-[var(--accent-color)]`
                 }`}
                 title={isFullscreen ? "退出全屏沉浸模式 (快捷键 Esc / F)" : "进入全屏沉浸操作模式，彻底消除顶栏与边缘遮挡 (快捷键 F)"}
               >
-                <span>{isFullscreen ? "🗗 退出全屏" : "⛶ 全屏"}</span>
+                {isFullscreen ? (
+                  <ArrowsInIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                ) : (
+                  <ArrowsOutIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                )}
+                <span>{isFullscreen ? "退出全屏" : "全屏"}</span>
               </button>
             </div>
           </div>

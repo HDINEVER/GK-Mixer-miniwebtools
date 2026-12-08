@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, startTransition } from 'react';
 import { Reorder } from 'motion/react';
 import { App as KonstaApp } from 'konsta/react';
+import { Glass } from 'glisse';
 import {
   SunIcon,
   MoonIcon,
@@ -500,18 +501,19 @@ const App: React.FC = () => {
     }
   }, []);
 
+  const handleCloseSettings = useCallback(() => setIsSettingsOpen(false), []);
+
   const handleSwitchMobileTab = useCallback((tab: MobileMainTab) => {
     resetPageScrollInstant();
     // If re-tapping the active workbench tab while on mixer/chroma, cycle back to extract (iOS UX pattern)
     if (tab === mobileMainTab && tab === 'workbench' && workbenchSubpage !== 'extract') {
       setTabTransitionDir('backward');
-      setWorkbenchSubpage('extract');
+      startTransition(() => setWorkbenchSubpage('extract'));
       return;
     }
     const prevIdx = MOBILE_TAB_ORDER.indexOf(mobileMainTab);
     const nextIdx = MOBILE_TAB_ORDER.indexOf(tab);
     setTabTransitionDir(nextIdx >= prevIdx ? 'forward' : 'backward');
-    setMobileMainTab(tab);
     const nextDesktop: DesktopPanelTab =
       tab === 'workbench'
         ? workbenchSubpage === 'extract'
@@ -524,8 +526,11 @@ const App: React.FC = () => {
         : tab === 'studio'
         ? 'studio'
         : 'catalog';
+    setMobileMainTab(tab);
     setDesktopTabUI(nextDesktop);
-    setDesktopTab(nextDesktop);
+    startTransition(() => {
+      setDesktopTab(nextDesktop);
+    });
   }, [mobileMainTab, workbenchSubpage, tuningSubpage, resetPageScrollInstant]);
 
   const handleSwitchWorkbenchSubpage = useCallback((sub: WorkbenchSubpage) => {
@@ -536,7 +541,7 @@ const App: React.FC = () => {
     setWorkbenchSubpage(sub);
     if (sub !== 'extract') {
       setDesktopTabUI(sub);
-      setDesktopTab(sub);
+      startTransition(() => setDesktopTab(sub));
     }
   }, [workbenchSubpage, resetPageScrollInstant]);
 
@@ -547,30 +552,37 @@ const App: React.FC = () => {
     setMobileMainTab('tuning');
     setTuningSubpage(sub);
     setDesktopTabUI(sub);
-    setDesktopTab(sub);
+    startTransition(() => setDesktopTab(sub));
   }, [tuningSubpage, resetPageScrollInstant]);
 
   const handleSwitchDesktopTab = useCallback((tab: DesktopPanelTab) => {
+    if (tab === desktopTabUI) {
+      setShowAdvancedNavMenu(false);
+      return;
+    }
     resetPageScrollInstant();
     setShowAdvancedNavMenu(false);
     const prevIdx = DESKTOP_TAB_ORDER.indexOf(desktopTabUI);
     const nextIdx = DESKTOP_TAB_ORDER.indexOf(tab);
     setTabTransitionDir(nextIdx >= prevIdx ? 'forward' : 'backward');
+    // Immediate tab pill response on frame 0; defer heavy panel reveal via React transition
     setDesktopTabUI(tab);
-    setDesktopTab(tab);
-    if (tab === 'mixer' || tab === 'chroma') {
-      setMobileMainTab('workbench');
-      setWorkbenchSubpage(tab);
-    } else if (tab === 'custom' || tab === 'basic' || tab === 'brands') {
-      setMobileMainTab('tuning');
-      setTuningSubpage(tab);
-    } else if (tab === 'coloring') {
-      setMobileMainTab('coloring');
-    } else if (tab === 'studio') {
-      setMobileMainTab('studio');
-    } else if (tab === 'catalog') {
-      setMobileMainTab('catalog');
-    }
+    startTransition(() => {
+      setDesktopTab(tab);
+      if (tab === 'mixer' || tab === 'chroma') {
+        setMobileMainTab('workbench');
+        setWorkbenchSubpage(tab);
+      } else if (tab === 'custom' || tab === 'basic' || tab === 'brands') {
+        setMobileMainTab('tuning');
+        setTuningSubpage(tab);
+      } else if (tab === 'coloring') {
+        setMobileMainTab('coloring');
+      } else if (tab === 'studio') {
+        setMobileMainTab('studio');
+      } else if (tab === 'catalog') {
+        setMobileMainTab('catalog');
+      }
+    });
   }, [desktopTabUI, resetPageScrollInstant]);
 
   const handleSelectWorkflowMode = useCallback(
@@ -1011,6 +1023,7 @@ const App: React.FC = () => {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    document.documentElement.dataset.theme = theme;
     void document.body?.offsetHeight;
     const raf1 = requestAnimationFrame(() => {
       requestAnimationFrame(() => style.remove());
@@ -2223,19 +2236,50 @@ const App: React.FC = () => {
           ? 'rounded-none border-[1.5px] border-[var(--tui-border)] bg-[var(--tui-surface)] text-[var(--tui-ink)] shadow-[2.5px_2.5px_0px_var(--tui-shadow)] dark:shadow-[2.5px_2.5px_0px_var(--accent-color)]'
           : uiStyle === 'catalog'
             ? 'rounded-none border border-[var(--ft-stage-ink)] bg-[var(--ft-acid)] text-[var(--ft-stage-ink)] shadow-none hover:bg-[var(--ft-ink)] hover:text-[var(--ft-solid-fg)]'
-            : 'rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl text-slate-700 dark:text-slate-200 shadow-sm hover:bg-white dark:hover:bg-slate-800';
+            : uiStyle === 'glisse'
+              ? 'rounded-full border-[0.5px] border-black/10 dark:border-white/15 bg-white/80 dark:bg-zinc-800/70 backdrop-blur-xl text-slate-900 dark:text-white shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.95),0_2px_8px_rgba(0,0,0,0.07)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16),0_4px_14px_rgba(0,0,0,0.42)]'
+              : 'rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl text-slate-700 dark:text-slate-200 shadow-sm hover:bg-white dark:hover:bg-slate-800';
 
-  const renderMobileInlineSettingsBtn = () => (
-    <button
-      type="button"
-      onClick={() => setIsSettingsOpen(true)}
-      className={`h-9 w-9 aspect-square shrink-0 flex items-center justify-center transition-all active:scale-[0.96] cursor-pointer ${mobileSettingsBtnStyleClass}`}
-      title={lang === 'zh' ? '打开软件设置 (当前已隐藏顶部栏)' : 'Open Settings'}
-      aria-label="Open Settings"
-    >
-      <ListIcon className="w-4 h-4" weight="bold" />
-    </button>
-  );
+  const renderMobileInlineSettingsBtn = () =>
+    uiStyle === 'glisse' ? (
+      <Glass
+        variant="clear"
+        interactive
+        className="gk-glisse-circle-btn h-9 w-9 aspect-square shrink-0 rounded-full flex items-center justify-center"
+      >
+        <button
+          type="button"
+          onClick={() => setIsSettingsOpen(true)}
+          className="h-full w-full flex items-center justify-center rounded-full text-slate-900 dark:text-white cursor-pointer"
+          title={lang === 'zh' ? '打开软件设置 (当前已隐藏顶部栏)' : 'Open Settings'}
+          aria-label="Open Settings"
+        >
+          <ListIcon className="w-4 h-4" weight="bold" />
+        </button>
+      </Glass>
+    ) : (
+      <button
+        type="button"
+        onClick={() => setIsSettingsOpen(true)}
+        className={`h-9 w-9 aspect-square shrink-0 flex items-center justify-center transition-all active:scale-[0.96] cursor-pointer ${mobileSettingsBtnStyleClass}`}
+        title={lang === 'zh' ? '打开软件设置 (当前已隐藏顶部栏)' : 'Open Settings'}
+        aria-label="Open Settings"
+      >
+        <ListIcon className="w-4 h-4" weight="bold" />
+      </button>
+    );
+
+  const wrapGlisseChrome = (
+    children: React.ReactNode,
+    className = 'flex-1 min-w-0 rounded-full'
+  ) =>
+    uiStyle === 'glisse' ? (
+      <Glass variant="clear" className={`gk-glisse-chrome ${className}`}>
+        {children}
+      </Glass>
+    ) : (
+      <>{children}</>
+    );
 
   return (
     <KonstaApp
@@ -2340,6 +2384,18 @@ const App: React.FC = () => {
                   <span className="hidden md:inline-block text-[11px] text-[var(--ft-muted)]">
                     {lang === 'zh' ? '模型涂装调色工坊 · Fieldwork' : 'Model Paint Color Lab · Fieldwork'}
                   </span>
+                </div>
+              ) : uiStyle === 'glisse' ? (
+                <div className="flex items-center gap-2">
+                  <h1 className="font-semibold text-slate-900 dark:text-white tracking-tight text-base sm:text-lg">
+                    GK-Mixer
+                  </h1>
+                  <Glass
+                    variant="clear"
+                    className="hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-tight text-slate-700 dark:text-white/85"
+                  >
+                    Liquid Glass
+                  </Glass>
                 </div>
               ) : (
                 <>
@@ -3167,8 +3223,16 @@ const App: React.FC = () => {
                 )}
 
                 {/* Desktop Top Navigation Row: Compact 100% Default Tabs Bar + Inline [☰] Menu Button on Same Row (when hideTopBar is active) */}
-                <div ref={desktopTabBarRef} className="hidden lg:flex items-center gap-2 w-full shrink-0 relative z-40" translate="no">
+                <div
+                  ref={desktopTabBarRef}
+                  style={uiStyle === 'glisse' ? { top: hideTopBar ? '10px' : '56px' } : undefined}
+                  className={`hidden lg:flex items-center gap-2 w-full shrink-0 z-40 ${
+                    uiStyle === 'glisse' ? 'lg:sticky' : 'relative'
+                  }`}
+                  translate="no"
+                >
                   {workflowMode === 'beginner' ? (
+                    wrapGlisseChrome(
                     <div className="gk-tab-bar flex-1 min-w-0 flex items-center flex-nowrap bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-full p-1 gap-1 border border-slate-200/60 dark:border-slate-700/60">
                       <button
                         type="button"
@@ -3333,12 +3397,13 @@ const App: React.FC = () => {
                         )}
                       </div>
                     </div>
+                    )
                   ) : (
                     <>
                       {(() => {
                         const hiddenSet = new Set<ProTabId>(proTabsConfig.hidden);
                         const visibleTabs = proTabsConfig.order.filter((id) => !hiddenSet.has(id));
-                        return (
+                        return wrapGlisseChrome(
                           <Reorder.Group
                             as="div"
                             ref={proTabBarRef}
@@ -3418,6 +3483,23 @@ const App: React.FC = () => {
 
                   {/* Inline Right-Aligned [☰] Menu Button (shown when top header bar is hidden so there's no duplicate button) */}
                   {hideTopBar && (
+                    uiStyle === 'glisse' ? (
+                      <Glass
+                        variant="clear"
+                        interactive
+                        className="gk-glisse-circle-btn h-9 w-9 aspect-square shrink-0 rounded-full flex items-center justify-center"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setIsSettingsOpen(true)}
+                          className="h-full w-full flex items-center justify-center rounded-full text-slate-900 dark:text-white cursor-pointer"
+                          title={lang === 'zh' ? '打开软件设置与工作流切换' : 'Open Settings'}
+                          aria-label="Open Settings"
+                        >
+                          <ListIcon className="w-4 h-4" weight="bold" />
+                        </button>
+                      </Glass>
+                    ) : (
                     <button
                       type="button"
                       onClick={() => setIsSettingsOpen(true)}
@@ -3437,6 +3519,7 @@ const App: React.FC = () => {
                     >
                       <ListIcon className="w-4 h-4" weight="bold" />
                     </button>
+                    )
                   )}
                 </div>
 
@@ -4042,7 +4125,7 @@ const App: React.FC = () => {
       {/* Settings Modal Drawer (iOS-style floating sheet containing all consolidated developer info) */}
       <SettingsModal
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={handleCloseSettings}
         lang={lang}
         setLang={setLang}
         colorSpace={colorSpace}
@@ -4132,18 +4215,132 @@ const App: React.FC = () => {
 
       {/* Floating Action Toast */}
       {actionToast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full border-2 border-accent bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <CheckCircleIcon className="w-4 h-4 text-accent flex-shrink-0" weight="fill" />
-          <span>{actionToast}</span>
-        </div>
+        uiStyle === 'glisse' ? (
+          <Glass
+            variant="clear"
+            className="gk-glisse-toast fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-slate-900 dark:text-white text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200"
+          >
+            <CheckCircleIcon className="w-4 h-4 text-accent flex-shrink-0" weight="fill" />
+            <span>{actionToast}</span>
+          </Glass>
+        ) : (
+          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full border-2 border-accent bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+            <CheckCircleIcon className="w-4 h-4 text-accent flex-shrink-0" weight="fill" />
+            <span>{actionToast}</span>
+          </div>
+        )
       )}
 
       {/* 底部悬浮快捷 Dock (Mobile Floating Dock: 5 Core Tabs) */}
       <nav
         aria-label="Mobile Navigation Dock"
-        className="gk-mobile-dock lg:hidden fixed left-3 right-3 max-w-md mx-auto z-40 bg-white/94 dark:bg-[#1c1c1e]/94 backdrop-blur-2xl rounded-full border border-slate-200/80 dark:border-slate-700/80 shadow-[0_12px_36px_rgba(0,0,0,0.14),0_1px_3px_rgba(0,0,0,0.06)] select-none px-1.5 py-1"
+        className={`gk-mobile-dock lg:hidden fixed left-3 right-3 max-w-md mx-auto z-40 rounded-full select-none ${
+          uiStyle === 'glisse'
+            ? ''
+            : 'bg-white/94 dark:bg-[#1c1c1e]/94 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-[0_12px_36px_rgba(0,0,0,0.14),0_1px_3px_rgba(0,0,0,0.06)] px-1.5 py-1'
+        }`}
         style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))' }}
       >
+        {uiStyle === 'glisse' ? (
+          <Glass variant="clear" className="gk-glisse-dock w-full rounded-full px-1.5 py-1">
+            <div className="grid grid-cols-5 w-full items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => handleSwitchMobileTab('workbench')}
+                className={`min-w-0 relative flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 active:scale-95 whitespace-nowrap ${
+                  mobileMainTab === 'workbench'
+                    ? 'bg-accent/15 dark:bg-accent/25 text-accent dark:text-accent-light font-semibold shadow-xs ring-1 ring-accent/25 dark:ring-accent/35'
+                    : 'text-slate-700 dark:text-white/75 font-medium hover:text-accent dark:hover:text-white'
+                }`}
+              >
+                <div className="relative flex items-center justify-center mb-0.5">
+                  <FlaskIcon className="w-5 h-5 flex-shrink-0" />
+                  {selectedColor ? (
+                    <span
+                      className="absolute -top-0.5 -right-1.5 w-2.5 h-2.5 rounded-full border border-white dark:border-slate-900 shadow-sm"
+                      style={{ backgroundColor: selectedColor.hex }}
+                    />
+                  ) : colors.length > 0 ? (
+                    <span className="absolute -top-1 -right-2 px-1 min-w-[14px] h-3.5 bg-accent text-white rounded-full text-[9px] font-bold flex items-center justify-center leading-none shadow-sm tabular-nums">
+                      {colors.length}
+                    </span>
+                  ) : null}
+                </div>
+                <span className="text-[10px] tracking-tight whitespace-nowrap text-center leading-none">
+                  {t.dockWorkbench || (lang === 'zh' ? '混色台' : lang === 'ja' ? '混色台' : 'Workbench')}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSwitchMobileTab('tuning')}
+                className={`min-w-0 relative flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 active:scale-95 whitespace-nowrap ${
+                  mobileMainTab === 'tuning'
+                    ? 'bg-accent/15 dark:bg-accent/25 text-accent dark:text-accent-light font-semibold shadow-xs ring-1 ring-accent/25 dark:ring-accent/35'
+                    : 'text-slate-700 dark:text-white/75 font-medium hover:text-accent dark:hover:text-white'
+                }`}
+              >
+                <div className="relative flex items-center justify-center mb-0.5">
+                  <SlidersHorizontalIcon className="w-5 h-5 flex-shrink-0" />
+                </div>
+                <span className="text-[10px] tracking-tight whitespace-nowrap text-center leading-none">
+                  {t.dockTuning || (lang === 'zh' ? '调色' : lang === 'ja' ? '調色' : 'Tuning')}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSwitchMobileTab('coloring')}
+                className={`min-w-0 relative flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 active:scale-95 whitespace-nowrap ${
+                  mobileMainTab === 'coloring'
+                    ? 'bg-accent/15 dark:bg-accent/25 text-accent dark:text-accent-light font-semibold shadow-xs ring-1 ring-accent/25 dark:ring-accent/35'
+                    : 'text-slate-700 dark:text-white/75 font-medium hover:text-accent dark:hover:text-white'
+                }`}
+              >
+                <div className="relative flex items-center justify-center mb-0.5">
+                  <PaletteIcon className="w-5 h-5 flex-shrink-0" />
+                </div>
+                <span className="text-[10px] tracking-tight whitespace-nowrap text-center leading-none">
+                  {lang === 'zh' ? '试色台' : lang === 'ja' ? '試色台' : 'Studio'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSwitchMobileTab('studio')}
+                className={`min-w-0 relative flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 active:scale-95 whitespace-nowrap ${
+                  mobileMainTab === 'studio'
+                    ? 'bg-accent/15 dark:bg-accent/25 text-accent dark:text-accent-light font-semibold shadow-xs ring-1 ring-accent/25 dark:ring-accent/35'
+                    : 'text-slate-700 dark:text-white/75 font-medium hover:text-accent dark:hover:text-white'
+                }`}
+              >
+                <div className="relative flex items-center justify-center mb-0.5">
+                  <StackIcon className="w-5 h-5 flex-shrink-0" />
+                </div>
+                <span className="text-[10px] tracking-tight whitespace-nowrap text-center leading-none">
+                  {lang === 'zh' ? '涂装库' : lang === 'ja' ? '塗装庫' : 'Library'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSwitchMobileTab('catalog')}
+                className={`min-w-0 relative flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 active:scale-95 whitespace-nowrap ${
+                  mobileMainTab === 'catalog'
+                    ? 'bg-accent/15 dark:bg-accent/25 text-accent dark:text-accent-light font-semibold shadow-xs ring-1 ring-accent/25 dark:ring-accent/35'
+                    : 'text-slate-700 dark:text-white/75 font-medium hover:text-accent dark:hover:text-white'
+                }`}
+              >
+                <div className="relative flex items-center justify-center mb-0.5">
+                  <DatabaseIcon className="w-5 h-5 flex-shrink-0" />
+                </div>
+                <span className="text-[10px] tracking-tight whitespace-nowrap text-center leading-none">
+                  {t.dockCatalog || (lang === 'zh' ? '数据库' : lang === 'ja' ? '色庫' : 'Catalog')}
+                </span>
+              </button>
+            </div>
+          </Glass>
+        ) : (
         <div className="grid grid-cols-5 w-full items-center gap-0.5">
           {/* 1. 混色台 (Workbench: 拾色 | 调色分解 | 明度色卡) */}
           <button
@@ -4245,6 +4442,7 @@ const App: React.FC = () => {
             </span>
           </button>
         </div>
+        )}
       </nav>
 
       <ColorLoupe

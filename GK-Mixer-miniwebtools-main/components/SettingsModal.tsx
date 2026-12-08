@@ -52,7 +52,7 @@ interface SettingsModalProps {
   t: any;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({
+export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
   isOpen,
   onClose,
   lang,
@@ -116,8 +116,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   return (
     <Drawer.Root open={isOpen} onOpenChange={(open) => !open && onClose()} shouldScaleBackground={false}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm transition-opacity" />
-        <Drawer.Content className="bp-modal-shell fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[90dvh] max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-slate-200/70 bg-white/95 text-slate-800 shadow-2xl backdrop-blur-2xl outline-none transition-colors duration-200 dark:border-slate-800/80 dark:bg-slate-900/95 dark:text-slate-100">
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/35 transition-opacity" />
+        <Drawer.Content
+          style={{ willChange: 'transform', contain: 'layout style' }}
+          className="bp-modal-shell fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[90dvh] max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-slate-200/70 bg-white/95 text-slate-800 shadow-2xl backdrop-blur-md outline-none transition-colors duration-200 dark:border-slate-800/80 dark:bg-slate-900/95 dark:text-slate-100"
+        >
           
           {/* Modal Header (includes grabber handle so header background & z-index cover the full top cap) */}
           <div className="bp-modal-header relative z-20 shrink-0 border-b border-slate-100 px-5 pt-2.5 pb-3 dark:border-slate-800">
@@ -661,66 +664,96 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   onClick={() => handleUiStyleChange('catalog')}
                   aria-pressed={uiStyle === 'catalog'}
-                  className={`sm:col-span-2 relative flex flex-col items-start gap-1.5 rounded-none border p-3.5 text-left transition-colors duration-200 ${
+                  className={`relative flex flex-col items-start gap-1 rounded-none border p-3 text-left transition-colors duration-200 ${
                     uiStyle === 'catalog'
                       ? 'border-[var(--ft-light-stage-ink,#24352b)] bg-[var(--ft-light-acid,#e5ed85)] text-[var(--ft-light-stage-ink,#24352b)] shadow-none dark:border-[var(--ft-dark-acid,#e5ed85)] dark:bg-[var(--ft-dark-surface,#24352b)] dark:text-[var(--ft-dark-ink,#f7f8f2)]'
                       : 'border-[var(--ft-light-line,rgba(36,53,43,0.35))] bg-[var(--ft-light-paper,#f7f8f2)] text-[var(--ft-light-ink,#24352b)] shadow-none hover:bg-[var(--ft-light-acid,#e5ed85)] hover:border-[var(--ft-light-stage-ink,#24352b)] dark:border-[var(--ft-dark-line,rgba(247,248,242,0.28))] dark:bg-[var(--ft-dark-paper,#1b2820)] dark:text-[var(--ft-dark-ink,#f7f8f2)] dark:hover:bg-[var(--ft-dark-surface,#24352b)]'
                   }`}
                 >
-                  <div className="flex w-full items-baseline justify-between gap-2 border-b border-current/25 pb-1.5">
-                    <div className="flex items-baseline gap-2.5">
-                      <span
-                        className="text-base leading-none text-current"
-                        style={{
-                          fontFamily: '"FT", "Roboto Flex", sans-serif',
-                          fontVariationSettings: "'wght' 760, 'wdth' 110, 'opsz' 50",
-                          letterSpacing: '-0.04em',
-                        }}
-                      >
-                        fieldwork<sup className="text-[9px] ml-0.5 font-sans">®</sup>
-                      </span>
-                      <span
-                        className="text-xs font-medium tracking-tight"
-                        style={{
-                          fontFamily: '"FT", "Roboto Flex", "Noto Sans SC", sans-serif',
-                          fontVariationSettings: "'wght' 550, 'wdth' 102, 'opsz' 32",
-                        }}
-                      >
-                        {lang === 'zh'
-                          ? 'Fieldwork Type 铸字厂样本风 (FT System)'
-                          : lang === 'ja'
-                            ? 'Fieldwork Type 活字見本帳 (FT System)'
-                            : 'Fieldwork Type · FT System Specimen'}
-                      </span>
-                    </div>
-                    {uiStyle === 'catalog' ? (
-                      <span
-                        className="inline-flex h-5 px-2 shrink-0 items-center justify-center text-[10px] font-medium tracking-tight bg-[var(--ft-light-stage-ink,#24352b)] text-[var(--ft-light-acid,#e5ed85)] dark:bg-[var(--ft-dark-acid,#e5ed85)] dark:text-[var(--ft-dark-stage-ink,#24352b)]"
-                        style={{ fontFamily: '"FT", Arial, sans-serif' }}
-                      >
-                        No. 05 · Active →
-                      </span>
-                    ) : (
-                      <span className="text-[11px] opacity-70 tabular-nums">No. 05 / Variable sans</span>
-                    )}
-                  </div>
-                  <span className="text-[10.5px] leading-relaxed opacity-85">
-                    {lang === 'zh'
-                      ? 'Oil UI 独立铸字厂样本美学 · 随 7 套主题色联动切换专属三色印刷样本板 (高明度舞台块 × 深色铸字油墨 × 温润样本纸) · 零阴影 1px 标尺线'
-                      : 'Oil UI independent type foundry specimen: 7 adaptive foundry color triads (luminous specimen stage × deep chromatic ink × warm paper), zero offset shadows & 1px axis rules'}
-                  </span>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <div className="flex w-full items-baseline justify-between gap-2 border-b border-current/25 pb-1">
                     <span
-                      className="inline-block border border-current/35 bg-[var(--ft-light-paper,#f7f8f2)] px-2 py-0.5 text-[10px] text-[var(--ft-light-ink,#24352b)] dark:bg-[var(--ft-dark-paper,#1b2820)] dark:text-[var(--ft-dark-acid,#e5ed85)]"
+                      className="text-xs font-semibold tracking-tight text-current"
                       style={{
                         fontFamily: '"FT", "Roboto Flex", "Noto Sans SC", sans-serif',
-                        fontVariationSettings: "'wght' 520, 'wdth' 105, 'opsz' 24",
+                        fontVariationSettings: "'wght' 700, 'wdth' 106, 'opsz' 36",
                       }}
                     >
-                      Aa 字体：FT System (Roboto Flex 可变三轴 wght 100–900 · wdth 50–151 · opsz 8–144) + Arial + 思源黑体
+                      fieldwork<sup className="text-[8px] ml-0.5 font-sans">®</sup>{' '}
+                      {lang === 'zh' ? '铸字样本风' : lang === 'ja' ? '活字見本帳' : 'FT System'}
                     </span>
-                    <span className="inline-flex items-center gap-1 border border-current/35 bg-[var(--ft-light-plate,#ced9f0)] px-2 py-0.5 text-[10px] text-[var(--ft-light-stage-ink,#24352b)] tabular-nums">
-                      <span>GK-Mixer · Specimen Edition</span>
+                    {uiStyle === 'catalog' && (
+                      <span
+                        className="inline-flex h-4 px-1.5 shrink-0 items-center justify-center text-[9.5px] font-medium bg-[var(--ft-light-stage-ink,#24352b)] text-[var(--ft-light-acid,#e5ed85)] dark:bg-[var(--ft-dark-acid,#e5ed85)] dark:text-[var(--ft-dark-stage-ink,#24352b)]"
+                        style={{ fontFamily: '"FT", Arial, sans-serif' }}
+                      >
+                        No.05
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] leading-snug opacity-85">
+                    {lang === 'zh'
+                      ? 'Oil UI 独立铸字样本 · 7套印刷三色板 · 零阴影 1px 标尺'
+                      : 'Oil UI type foundry specimen · 7 color triads & 1px rules'}
+                  </span>
+                  <span
+                    className="mt-0.5 inline-block border border-current/35 bg-[var(--ft-light-paper,#f7f8f2)] px-1.5 py-0.5 text-[9.5px] text-[var(--ft-light-ink,#24352b)] dark:bg-[var(--ft-dark-paper,#1b2820)] dark:text-[var(--ft-dark-acid,#e5ed85)]"
+                    style={{
+                      fontFamily: '"FT", "Roboto Flex", "Noto Sans SC", sans-serif',
+                      fontVariationSettings: "'wght' 520, 'wdth' 105, 'opsz' 24",
+                    }}
+                  >
+                    Aa 字体：FT System (Roboto Flex) + 思源黑体
+                  </span>
+                </button>
+
+                {/* Style 6: Glisse Liquid Glass (Default — Pure Clear Crystal Glass via 0kzh/glisse) */}
+                <button
+                  type="button"
+                  onClick={() => handleUiStyleChange('glisse')}
+                  aria-pressed={uiStyle === 'glisse'}
+                  className={`group relative overflow-hidden rounded-[22px] p-3 text-left transition-all duration-150 active:scale-[0.97] cursor-pointer bg-transparent ${
+                    uiStyle === 'glisse'
+                      ? 'ring-[1.5px] ring-accent shadow-[inset_0_1.25px_0.75px_rgba(255,255,255,0.98),inset_0_-1px_0.75px_rgba(255,255,255,0.6),0_6px_18px_-4px_rgba(0,0,0,0.12)] dark:shadow-[inset_0_1.25px_0.75px_rgba(255,255,255,0.28),0_8px_22px_-4px_rgba(0,0,0,0.5)]'
+                      : 'shadow-[inset_0_1.25px_0.75px_rgba(255,255,255,0.98),inset_0_-1px_0.75px_rgba(255,255,255,0.55),inset_1px_0_0.5px_rgba(255,255,255,0.7),0_0_0_0.75px_rgba(0,0,0,0.11),0_3px_10px_-2px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1.25px_0.75px_rgba(255,255,255,0.22),0_0_0_0.75px_rgba(255,255,255,0.15),0_4px_14px_-2px_rgba(0,0,0,0.45)] hover:shadow-[inset_0_1.5px_0.75px_rgba(255,255,255,1),0_0_0_0.75px_rgba(0,0,0,0.15),0_6px_16px_-3px_rgba(0,0,0,0.11)]'
+                  }`}
+                  style={{
+                    backgroundImage:
+                      theme === 'dark'
+                        ? 'linear-gradient(145deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.02) 48%, rgba(255,255,255,0.08) 100%)'
+                        : 'linear-gradient(145deg, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0.06) 48%, rgba(255,255,255,0.24) 100%)',
+                  }}
+                >
+                  <div className="relative z-10 flex h-full w-full flex-col items-start gap-1 text-left">
+                    <div className="flex w-full items-center justify-between gap-1.5">
+                      <span
+                        className="text-xs font-semibold tracking-tight text-slate-900 dark:text-white"
+                        style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "MiSans", sans-serif' }}
+                      >
+                        💧 {lang === 'zh' ? '液态光学玻璃 (Glisse)' : lang === 'ja' ? 'リキッドグラス (Glisse)' : 'Liquid Glass (Glisse)'}
+                      </span>
+                      {uiStyle === 'glisse' ? (
+                        <span
+                          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-white shadow-sm"
+                          style={{ backgroundColor: 'var(--accent-color)' }}
+                        >
+                          <CheckIcon className="h-2.5 w-2.5" weight="bold" />
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-black/[0.06] dark:bg-white/12 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600 dark:text-white/80">
+                          {lang === 'zh' ? '默认' : 'Default'}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] leading-snug text-slate-600 dark:text-white/75">
+                      {lang === 'zh'
+                        ? '纯白精密微点阵 · 超高透 Clear 水晶按钮 · 悬浮内容折射'
+                        : 'Pure white micro-dot canvas · Clear crystal glass · live refraction'}
+                    </span>
+                    <span
+                      className="mt-0.5 inline-block rounded-full bg-white/35 dark:bg-white/10 px-2 py-0.5 text-[9.5px] font-medium text-slate-700 dark:text-white/85 shadow-[inset_0_0.75px_0.5px_rgba(255,255,255,0.9),0_0_0_0.5px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_0.75px_0.5px_rgba(255,255,255,0.2),0_0_0_0.5px_rgba(255,255,255,0.12)]"
+                      style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "MiSans", sans-serif' }}
+                    >
+                      Aa 字体：SF Pro / Apple System (0kzh/glisse)
                     </span>
                   </div>
                 </button>
@@ -771,7 +804,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {lang === 'zh'
                   ? uiStyle === 'ascii'
                     ? 'ASCII 模式下切换预设将同步切换背后 GradientASCII 动态字符光场配色、几何形态及低饱和终端面板色调，不影响颜料取色结果。'
-                    : '切换全局强调色（按钮、选中态、标签等），不影响颜料与取色结果。'
+                    : uiStyle === 'glisse'
+                      ? '液态光学玻璃 (Glisse) 模式下，切换配色将同步更新玻璃态主按钮、选中态与开关强调色，页面底色保持纯净，不影响颜料与取色结果。'
+                      : '切换全局强调色（按钮、选中态、标签等），不影响颜料与取色结果。'
                   : lang === 'ja'
                   ? 'UI のアクセントカラーと ASCII 背景光フィールドを切り替えます。塗料データには影響しません。'
                   : 'Switches UI accent palette (and live GradientASCII background in ASCII mode) without affecting paint data.'}
@@ -903,9 +938,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Live Afdian Sponsor Wall (cached 1h in Cloudflare KV) */}
-                <div className="mt-2.5">
-                  <AfdianSponsorWall />
-                </div>
+                {isOpen && (
+                  <div className="mt-2.5">
+                    <AfdianSponsorWall />
+                  </div>
+                )}
               </div>
 
               {/* Technology, Licensing & Compliance Notice (Plan B: PolyForm Noncommercial 1.0.0 + Encrypted Core) */}
@@ -952,6 +989,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       </Drawer.Portal>
     </Drawer.Root>
   );
-};
+});
 
 export default SettingsModal;

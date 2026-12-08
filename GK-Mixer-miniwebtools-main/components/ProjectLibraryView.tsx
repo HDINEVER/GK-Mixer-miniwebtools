@@ -10,6 +10,7 @@ import {
 } from "../types";
 import { PaintProjectDetailView } from "./PaintProjectDetailView";
 import { ResponsiveSheet } from "./ResponsiveSheet";
+import { GlisseClearWrapper } from "./GlisseGlassBox";
 import {
   createCoverThumbnail,
   exportGKMixArchive,
@@ -793,20 +794,27 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
           </>
         )}
 
-        <button
-          type="button"
-          onClick={() => setShowFabMenu((v) => !v)}
-          style={{ width: "58px", height: "58px" }}
-          className="bp-fab flex items-center justify-center rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-accent shadow-[0_4px_16px_rgba(15,23,42,0.10)] hover:scale-105 active:scale-95 transition cursor-pointer"
-          title="新建或导入涂装工程"
+        <GlisseClearWrapper
+          variant="clear"
+          interactive
+          className="gk-glisse-fab-shell rounded-full"
+          fallbackClassName="contents"
         >
-          <PlusIcon
-            className={`h-[26px] w-[26px] transition-transform duration-200 ${
-              showFabMenu ? "rotate-45" : ""
-            }`}
-            weight="bold"
-          />
-        </button>
+          <button
+            type="button"
+            onClick={() => setShowFabMenu((v) => !v)}
+            style={{ width: "58px", height: "58px" }}
+            className="bp-fab flex items-center justify-center rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-accent shadow-[0_4px_16px_rgba(15,23,42,0.10)] hover:scale-105 active:scale-95 transition cursor-pointer"
+            title="新建或导入涂装工程"
+          >
+            <PlusIcon
+              className={`h-[26px] w-[26px] transition-transform duration-200 ${
+                showFabMenu ? "rotate-45" : ""
+              }`}
+              weight="bold"
+            />
+          </button>
+        </GlisseClearWrapper>
 
         <input
           ref={gkmixInputRef}

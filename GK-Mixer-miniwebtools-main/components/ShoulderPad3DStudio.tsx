@@ -2823,7 +2823,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                 zIndex: box.z,
               }
         }
-        className="pointer-events-auto flex flex-col select-none overflow-hidden shrink-0 rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-[#111827] shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617]"
+        className="bp-subcard-lg gk-3d-window pointer-events-auto flex flex-col select-none overflow-hidden shrink-0 rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-[#111827] shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617]"
       >
         {/* Draggable Header Bar */}
         <div
@@ -2833,7 +2833,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
           onPointerCancel={endWindowDrag}
           onDoubleClick={() => resetWindowPosition(id)}
           title="按住标题栏可自由拖动窗口位置 · 双击标题栏复位默认位置 · 拖拽底部边角可调节宽高"
-          className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 cursor-grab active:cursor-grabbing touch-none bg-white dark:bg-[#111827] ${
+          className={`gk-3d-window-header flex items-center justify-between gap-1.5 px-2.5 py-1.5 cursor-grab active:cursor-grabbing touch-none bg-white dark:bg-[#111827] ${
             isOpen ? "border-b border-dashed border-slate-300 dark:border-slate-700" : ""
           }`}
         >
@@ -2852,14 +2852,14 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
             onPointerDown={(e) => e.stopPropagation()}
           >
             {badgeText && (
-              <span className={`font-mono text-[9px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${badgeClass}`}>
+              <span className={`bp-badge font-mono text-[9px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${badgeClass}`}>
                 {badgeText}
               </span>
             )}
             <button
               type="button"
               onClick={() => toggleWindowOpen(id)}
-              className="px-2 py-0.5 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-800 text-[10px] font-extrabold text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A] hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap"
+              className="bp-btn gk-3d-btn px-2 py-0.5 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-800 text-[10px] font-extrabold text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A] hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap"
             >
               {isOpen ? "▴ 收起" : "▾ 展开"}
             </button>
@@ -2868,7 +2868,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
 
         {/* Expanded Body + Dedicated Bottom Resize Bar */}
         {isOpen && (
-          <div className="flex flex-col min-h-0 bg-white dark:bg-[#111827]">
+          <div className="gk-3d-window-body flex flex-col min-h-0 bg-white dark:bg-[#111827]">
             {/* Scrollable Body with extra right padding so scrollbar NEVER overlaps button black shadows */}
             <div
               style={{ maxHeight: `${isCompactViewport ? Math.min(box.h, 240) : box.h}px` }}
@@ -2878,7 +2878,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
             </div>
 
             {/* Dedicated Bottom Resize Bar (◣  ══  ◢) */}
-            <div className="h-[18px] shrink-0 flex items-center justify-between select-none touch-none border-t border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+            <div className="gk-3d-window-footer h-[18px] shrink-0 flex items-center justify-between select-none touch-none border-t border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
               <div
                 onPointerDown={(e) => startWindowDrag(e, id, "resize-bl")}
                 onPointerMove={moveWindowDrag}
@@ -2928,10 +2928,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
           <button
             type="button"
             onClick={() => setSelectedPart("blue")}
-            className={`flex items-center gap-1.5 px-2 py-1.5 rounded-[5px] text-[10.5px] font-black border-[1.5px] transition cursor-pointer whitespace-nowrap ${
+            className={`gk-3d-btn flex items-center gap-1.5 px-2 py-1.5 rounded-[5px] text-[10.5px] font-black border-[1.5px] transition cursor-pointer whitespace-nowrap ${
               selectedPart === "blue"
-                ? "border-slate-900 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A]"
-                : "border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-[1.5px_1.5px_0px_#0F172A]"
+                ? "bp-pill-active border-slate-900 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A]"
+                : "bp-btn border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-[1.5px_1.5px_0px_#0F172A]"
             }`}
           >
             <span
@@ -2945,10 +2945,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
             <button
               type="button"
               onClick={() => setSelectedPart("gold")}
-              className={`flex items-center gap-1.5 px-2 py-1.5 rounded-[5px] text-[10.5px] font-black border-[1.5px] transition cursor-pointer whitespace-nowrap ${
+              className={`gk-3d-btn flex items-center gap-1.5 px-2 py-1.5 rounded-[5px] text-[10.5px] font-black border-[1.5px] transition cursor-pointer whitespace-nowrap ${
                 selectedPart === "gold"
-                  ? "border-slate-900 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A]"
-                  : "border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-[1.5px_1.5px_0px_#0F172A]"
+                  ? "bp-pill-active border-slate-900 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A]"
+                  : "bp-btn border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-[1.5px_1.5px_0px_#0F172A]"
               }`}
             >
               <span
@@ -2963,7 +2963,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
 
       {/* Render Mode (All / Blue Only / Gold Only) */}
       {!importedModelName ? (
-        <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+        <div className="bp-segmented gk-3d-seg grid grid-cols-3 gap-1 p-0.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
           {(
             [
               { id: "all", label: "整体显示" },
@@ -2975,9 +2975,9 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
               key={m.id}
               type="button"
               onClick={() => setScadParams((p) => ({ ...p, renderMode: m.id }))}
-              className={`py-1 rounded-[4px] text-[10px] font-extrabold transition cursor-pointer whitespace-nowrap ${
+              className={`bp-segmented-item py-1 rounded-[4px] text-[10px] font-extrabold transition cursor-pointer whitespace-nowrap ${
                 scadParams.renderMode === m.id
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                  ? "bp-segmented-item-active bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
               }`}
             >
@@ -3024,10 +3024,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                     zenithalFocus: pr.zenithalFocus,
                   }));
                 }}
-                className={`flex items-center justify-between px-2 py-1.5 rounded-[5px] border-[1.5px] text-[10px] font-extrabold transition cursor-pointer ${
+                className={`gk-3d-btn gk-3d-preset-btn flex items-center justify-between px-2 py-1.5 rounded-[5px] border-[1.5px] text-[10px] font-extrabold transition cursor-pointer ${
                   isActivePreset
-                    ? "border-slate-900 bg-[var(--accent-soft)] text-[var(--accent-color)] shadow-[1.5px_1.5px_0px_#0F172A]"
-                    : "border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-[var(--accent-soft)] text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A]"
+                    ? "bp-subcard-active border-slate-900 bg-[var(--accent-soft)] text-[var(--accent-color)] shadow-[1.5px_1.5px_0px_#0F172A]"
+                    : "bp-btn border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-[var(--accent-soft)] text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A]"
                 }`}
               >
                 <span className="truncate">{pr.name}</span>
@@ -3048,12 +3048,12 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
 
         {/* Copyright-Safe 5-Stage Legion Color Bar & Recipe Card (No external jump links) */}
         {activeChapterPreset && (
-          <div className="mt-1.5 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/90 p-2 space-y-1.5">
+          <div className="bp-subcard gk-3d-subbox mt-1.5 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/90 p-2 space-y-1.5">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[9.5px] font-black text-slate-800 dark:text-slate-100 truncate">
                 🎨 {activeChapterPreset.styleTag}
               </span>
-              <span className="text-[8.5px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-color)] shrink-0">
+              <span className="bp-badge text-[8.5px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-color)] shrink-0">
                 5阶色谱
               </span>
             </div>
@@ -3072,10 +3072,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                   type="button"
                   onClick={() => onSelectRampStepHex?.(sw.hex)}
                   title={`点击吸取${sw.label}色 (${sw.hex})`}
-                  className="group flex flex-col items-center rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 p-0.5 hover:border-slate-900 transition cursor-pointer"
+                  className="bp-subcard group flex flex-col items-center rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 p-0.5 hover:border-slate-900 transition cursor-pointer"
                 >
                   <span
-                    className="w-full h-3.5 rounded-[2px] border border-black/15"
+                    className="bp-swatch w-full h-3.5 rounded-[2px] border border-black/15"
                     style={{ backgroundColor: sw.hex }}
                   />
                   <span className="text-[8px] font-black text-slate-600 dark:text-slate-300 mt-0.5">
@@ -3099,10 +3099,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
       <button
         type="button"
         onClick={() => setShaderParams((p) => ({ ...p, sprayGuideMode: !p.sprayGuideMode }))}
-        className={`w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[5px] text-[10.5px] font-black border-[1.5px] border-slate-900 dark:border-slate-500 transition cursor-pointer whitespace-nowrap ${
+        className={`gk-3d-btn w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[5px] text-[10.5px] font-black border-[1.5px] border-slate-900 dark:border-slate-500 transition cursor-pointer whitespace-nowrap ${
           shaderParams.sprayGuideMode
-            ? "bg-amber-400 text-slate-950 shadow-[1.5px_1.5px_0px_#0F172A]"
-            : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A] hover:bg-amber-50"
+            ? "bp-pill-active bg-amber-400 text-slate-950 shadow-[1.5px_1.5px_0px_#0F172A]"
+            : "bp-btn bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A] hover:bg-amber-50"
         }`}
       >
         <TargetIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
@@ -3131,11 +3131,11 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                 key={st.tag}
                 type="button"
                 onClick={() => onSelectRampStepHex?.(st.hex)}
-                className="w-full flex items-center gap-2 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-left hover:bg-[var(--accent-soft)] shadow-[1.5px_1.5px_0px_#0F172A] transition cursor-pointer"
+                className="bp-btn gk-3d-btn w-full flex items-center gap-2 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-left hover:bg-[var(--accent-soft)] shadow-[1.5px_1.5px_0px_#0F172A] transition cursor-pointer"
                 title={`${st.role} (${st.hex}) — 点击设为当前选色`}
               >
                 <span
-                  className="h-3.5 w-3.5 rounded-[2px] border border-slate-900 dark:border-slate-300 shrink-0"
+                  className="bp-swatch h-3.5 w-3.5 rounded-[2px] border border-slate-900 dark:border-slate-300 shrink-0"
                   style={{ backgroundColor: st.hex }}
                 />
                 <div className="min-w-0 flex-1 flex items-center justify-between gap-1">
@@ -3330,7 +3330,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
             setScadParams(DEFAULT_PAULDRON_SCAD_PARAMS);
             setShaderParams((p) => ({ ...p, dentDamageEnabled: false }));
           }}
-          className="px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 text-[9.5px] font-extrabold text-slate-700 dark:text-slate-200 shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
+          className="bp-btn gk-3d-btn px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-white dark:bg-slate-800 text-[9.5px] font-extrabold text-slate-700 dark:text-slate-200 shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
         >
           恢复默认
         </button>
@@ -3341,7 +3341,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
             setCopiedScad(true);
             setTimeout(() => setCopiedScad(false), 1800);
           }}
-          className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-[9.5px] font-black text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
+          className="bp-btn gk-3d-btn inline-flex items-center justify-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-[9.5px] font-black text-slate-800 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
         >
           {copiedScad ? <CheckIcon className="w-3 h-3 text-emerald-500" /> : <CopyIcon className="w-3 h-3" />}
           <span>{copiedScad ? "已复制" : "复制.scad"}</span>
@@ -3355,7 +3355,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
               `pauldron_${scadParams.width}x${scadParams.depth}x${scadParams.height}.stl`
             );
           }}
-          className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-[9.5px] font-black shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
+          className="gk-btn-primary gk-3d-btn inline-flex items-center justify-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-[9.5px] font-black shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
         >
           <DownloadSimpleIcon className="w-3 h-3" />
           <span>导出.STL</span>
@@ -3363,7 +3363,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <button
           type="button"
           onClick={() => importFileInputRef.current?.click()}
-          className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 bg-[var(--accent-soft)] text-[var(--accent-color)] text-[9.5px] font-black shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
+          className="bp-btn gk-3d-btn inline-flex items-center justify-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] border-slate-900 bg-[var(--accent-soft)] text-[var(--accent-color)] text-[9.5px] font-black shadow-[1.5px_1.5px_0px_#0F172A] cursor-pointer whitespace-nowrap"
         >
           <UploadSimpleIcon className="w-3 h-3" />
           <span>导入3D</span>
@@ -3387,7 +3387,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <span className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400">
           ColorRamp 笔触与过渡风格
         </span>
-        <div className="grid grid-cols-2 gap-1 p-0.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+        <div className="bp-segmented gk-3d-seg gk-3d-seg-grid grid grid-cols-2 gap-1 p-0.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
           {(
             [
               { id: "eavy-metal", label: "🏆 盒照双阶描边流" },
@@ -3401,11 +3401,11 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
               key={st.id}
               type="button"
               onClick={() => setShaderParams((p) => ({ ...p, rampStyle: st.id }))}
-              className={`py-1 rounded-[4px] text-[10px] font-black transition cursor-pointer whitespace-nowrap ${
+              className={`bp-segmented-item py-1 rounded-[4px] text-[10px] font-black transition cursor-pointer whitespace-nowrap ${
                 idx === 0 ? "col-span-2" : ""
               } ${
                 shaderParams.rampStyle === st.id
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                  ? "bp-segmented-item-active bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                   : "text-slate-600 dark:text-slate-300"
               }`}
             >
@@ -3417,15 +3417,15 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
 
       {/* Steps & Natural Warm/Cool Shift */}
       <div className="flex items-center justify-between gap-1">
-        <div className="inline-flex rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5">
+        <div className="bp-segmented gk-3d-seg inline-flex rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5">
           {([3, 5] as const).map((cnt) => (
             <button
               key={cnt}
               type="button"
               onClick={() => setShaderParams((p) => ({ ...p, colorSteps: cnt }))}
-              className={`px-2 py-0.5 rounded-[4px] text-[9.5px] font-black transition cursor-pointer whitespace-nowrap ${
+              className={`bp-segmented-item px-2 py-0.5 rounded-[4px] text-[9.5px] font-black transition cursor-pointer whitespace-nowrap ${
                 shaderParams.colorSteps === cnt
-                  ? "bg-[var(--accent-color)] text-white"
+                  ? "bp-segmented-item-active bg-[var(--accent-color)] text-white"
                   : "text-slate-600 dark:text-slate-300"
               }`}
             >
@@ -3441,10 +3441,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
               naturalWarmCoolShift: !p.naturalWarmCoolShift,
             }))
           }
-          className={`px-2 py-1 rounded-[5px] border-[1.5px] text-[9.5px] font-black transition cursor-pointer whitespace-nowrap ${
+          className={`gk-3d-btn px-2 py-1 rounded-[5px] border-[1.5px] text-[9.5px] font-black transition cursor-pointer whitespace-nowrap ${
             shaderParams.naturalWarmCoolShift
-              ? "border-slate-900 bg-[var(--accent-soft)] text-[var(--accent-color)] shadow-[1.5px_1.5px_0px_#0F172A]"
-              : "border-slate-300 dark:border-slate-700 text-slate-500"
+              ? "bp-subcard-active border-slate-900 bg-[var(--accent-soft)] text-[var(--accent-color)] shadow-[1.5px_1.5px_0px_#0F172A]"
+              : "bp-btn border-slate-300 dark:border-slate-700 text-slate-500"
           }`}
         >
           {shaderParams.naturalWarmCoolShift ? "冷暖色偏: 开" : "冷暖色偏: 关"}
@@ -3456,7 +3456,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <span className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400">
           Clearcoat 消光/半光/光油层
         </span>
-        <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+        <div className="bp-segmented gk-3d-seg grid grid-cols-3 gap-1 p-0.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
           {(
             [
               { id: "matte", label: "消光" },
@@ -3468,9 +3468,9 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
               key={cc.id}
               type="button"
               onClick={() => setShaderParams((p) => ({ ...p, clearcoatMode: cc.id }))}
-              className={`py-1 rounded-[4px] text-[10px] font-black transition cursor-pointer whitespace-nowrap ${
+              className={`bp-segmented-item py-1 rounded-[4px] text-[10px] font-black transition cursor-pointer whitespace-nowrap ${
                 shaderParams.clearcoatMode === cc.id
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                  ? "bp-segmented-item-active bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                   : "text-slate-600 dark:text-slate-300"
               }`}
             >
@@ -3501,7 +3501,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                 }));
                 setScadParams((p) => ({ ...p, battleDamageEnabled: false }));
               }}
-              className="px-1.5 py-0.5 rounded text-[8.5px] font-black border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-[var(--accent-soft)] cursor-pointer whitespace-nowrap"
+              className="bp-pill px-1.5 py-0.5 rounded text-[8.5px] font-black border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-[var(--accent-soft)] cursor-pointer whitespace-nowrap"
               title="仅保留边缘描线与曲面白点（全新出厂涂装）"
             >
               洁净出厂
@@ -3520,7 +3520,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                 }));
                 setScadParams((p) => ({ ...p, battleDamageEnabled: true }));
               }}
-              className="px-1.5 py-0.5 rounded text-[8.5px] font-black border border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer whitespace-nowrap"
+              className="bp-pill px-1.5 py-0.5 rounded text-[8.5px] font-black border border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer whitespace-nowrap"
               title="一键开启全部旧化污渍、掉漆露铁、利刃划痕与 OpenSCAD 实体凹损"
             >
               全战损
@@ -3586,10 +3586,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                     setScadParams((p) => ({ ...p, battleDamageEnabled: nextVal }));
                   }
                 }}
-                className={`flex items-center justify-between gap-1 px-2 py-1.5 rounded-[5px] border-[1.5px] text-[9.5px] font-black transition cursor-pointer whitespace-nowrap ${
+                className={`gk-3d-layer-toggle flex items-center justify-between gap-1 px-2 py-1.5 rounded-[5px] border-[1.5px] text-[9.5px] font-black transition cursor-pointer whitespace-nowrap ${
                   isOn
-                    ? item.activeClass
-                    : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-slate-900"
+                    ? `gk-3d-layer-toggle-on ${item.activeClass}`
+                    : "bp-btn border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-slate-900"
                 }`}
               >
                 <span>{item.label}</span>
@@ -3607,7 +3607,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
           shaderParams.metalChippingEnabled ||
           shaderParams.scratchesEnabled ||
           shaderParams.dentDamageEnabled) && (
-          <div className="mt-1.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-2 space-y-2">
+          <div className="bp-subcard gk-3d-subbox mt-1.5 rounded-[5px] border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-2 space-y-2">
             {/* Random Seed Bar (shown whenever any weathering/damage layer is active) */}
             {(shaderParams.grimeStainEnabled ||
               shaderParams.metalChippingEnabled ||
@@ -3625,7 +3625,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                       setShaderParams((p) => ({ ...p, weatheringSeed: nextSeed }));
                       setScadParams((p) => ({ ...p, damageSeed: nextSeed }));
                     }}
-                    className="px-1.5 py-0.5 rounded border border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-900 text-[8.5px] font-black text-slate-800 dark:text-slate-100 shadow-[1px_1px_0px_#0F172A] hover:bg-[var(--accent-soft)] cursor-pointer whitespace-nowrap"
+                    className="bp-btn gk-3d-btn px-1.5 py-0.5 rounded border border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-900 text-[8.5px] font-black text-slate-800 dark:text-slate-100 shadow-[1px_1px_0px_#0F172A] hover:bg-[var(--accent-soft)] cursor-pointer whitespace-nowrap"
                     title="随机切换弹坑、劈砍、划痕、掉漆与油污在装甲上的位置"
                   >
                     🎲 随机换位
@@ -4038,12 +4038,12 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
     return (
       <div
         key={`mobile-dropdown-${id}`}
-        className="w-full rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-[#111827] shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617] overflow-hidden"
+        className="bp-subcard-lg gk-3d-window w-full rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-[#111827] shadow-[3px_3px_0px_#0F172A] dark:shadow-[3px_3px_0px_#020617] overflow-hidden"
       >
         <button
           type="button"
           onClick={() => toggleMobilePanel(id)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200/80 dark:border-slate-700/80 text-left cursor-pointer"
+          className="gk-3d-window-header w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200/80 dark:border-slate-700/80 text-left cursor-pointer"
         >
           <div className="flex items-center gap-2 min-w-0">
             {headerIcon}
@@ -4052,13 +4052,13 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
             </span>
             {badgeText && (
               <span
-                className={`px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-mono font-bold shrink-0 ${badgeClass}`}
+                className={`bp-badge px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-mono font-bold shrink-0 ${badgeClass}`}
               >
                 {badgeText}
               </span>
             )}
           </div>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-[10px] font-black shrink-0">
+          <span className="bp-btn gk-3d-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-[10px] font-black shrink-0">
             {isOpen ? (
               <>
                 <CaretUpIcon className="w-2.5 h-2.5" weight="bold" />
@@ -4084,13 +4084,13 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
 
   // Row 3 3D Touch & Camera Controls Bar (portaled into #gk-3d-row3-controls-slot)
   const row3ControlsNode = (
-    <div className="flex flex-wrap items-center justify-between gap-1.5 w-full">
+    <div className="gk-pauldron-studio flex flex-wrap items-center justify-between gap-1.5 w-full">
       {/* Left: Zoom − / % / + & Reset Camera + Single-Finger Rotate/Pan Toggle */}
       <div className="flex flex-wrap items-center gap-1 min-w-0">
         <button
           type="button"
           onClick={() => zoom3DByFactor(1.18)}
-          className="h-7 w-7 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+          className="bp-btn gk-3d-btn h-7 w-7 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
           title="缩小 3D 模型视野"
         >
           −
@@ -4101,7 +4101,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <button
           type="button"
           onClick={() => zoom3DByFactor(0.84)}
-          className="h-7 w-7 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+          className="bp-btn gk-3d-btn h-7 w-7 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
           title="放大 3D 模型细节"
         >
           +
@@ -4109,7 +4109,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <button
           type="button"
           onClick={resetCamera}
-          className="px-2 py-1 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-[10px] font-black text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+          className="bp-btn gk-3d-btn px-2 py-1 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-[10px] font-black text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
           title="复位 3D 最佳观察视角与居中位置（也可双击画布空白处复位）"
         >
           🎯 复位
@@ -4119,10 +4119,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <button
           type="button"
           onClick={() => setTouchMode((m) => (m === "rotate" ? "pan" : "rotate"))}
-          className={`px-2 py-1 rounded-[4px] border-[1.5px] text-[10px] font-black transition-all cursor-pointer shrink-0 ${
+          className={`gk-3d-btn px-2 py-1 rounded-[4px] border-[1.5px] text-[10px] font-black transition-all cursor-pointer shrink-0 ${
             touchMode === "pan"
-              ? "border-slate-900 bg-amber-500 text-white shadow-[1px_1px_0px_#0F172A]"
-              : "border-slate-900 dark:border-slate-400 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
+              ? "bp-pill-active border-slate-900 bg-amber-500 text-white shadow-[1px_1px_0px_#0F172A]"
+              : "bp-btn border-slate-900 dark:border-slate-400 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
           }`}
           title="切换单指触屏滑动模式：单指旋转模型 / 单指上下左右平移模型（双指捏合始终支持缩放+平移）"
         >
@@ -4132,7 +4132,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
 
       {/* Right: Quick View Angle Presets + Capture to 2D Canvas */}
       <div className="flex flex-wrap items-center gap-1 shrink-0">
-        <div className="inline-flex items-center rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-slate-100 dark:bg-slate-800 p-0.5 gap-0.5">
+        <div className="bp-segmented gk-3d-seg inline-flex items-center rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-slate-100 dark:bg-slate-800 p-0.5 gap-0.5">
           {(
             [
               { id: "hero", label: "斜视" },
@@ -4145,7 +4145,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
               key={v.id}
               type="button"
               onClick={() => setCameraViewPreset(v.id)}
-              className="px-1.5 py-0.5 rounded-[3px] text-[9.5px] font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              className="bp-segmented-item px-1.5 py-0.5 rounded-[3px] text-[9.5px] font-black text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
               {v.label}
             </button>
@@ -4156,7 +4156,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
           <button
             type="button"
             onClick={handleCaptureSnapshot}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-[var(--accent-color)] text-white text-[10px] font-black shadow-[1px_1px_0px_#0F172A] cursor-pointer whitespace-nowrap"
+            className="gk-btn-primary gk-3d-btn inline-flex items-center gap-1 px-2 py-1 rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-[var(--accent-color)] text-white text-[10px] font-black shadow-[1px_1px_0px_#0F172A] cursor-pointer whitespace-nowrap"
             title="将当前 3D 肩甲光影效果截图送入 2D 画布或保存色卡"
           >
             <CameraIcon className="w-3 h-3 shrink-0" weight="bold" />
@@ -4169,7 +4169,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
 
   // Portrait Below-Staging 4 Collapsible Dropdown Menus (portaled into #gk-3d-mobile-below-staging-slot)
   const mobileBelowStagingDropdownsNode = (
-    <div className="w-full flex flex-col gap-2">
+    <div className="gk-pauldron-studio w-full flex flex-col gap-2">
       <div className="flex items-center justify-between px-1">
         <span className="text-[10.5px] font-black text-slate-700 dark:text-slate-200">
           🧊 3D 肩甲参数与涂装节点菜单（竖屏收纳于备选漆号下方，不遮挡 3D 模型）
@@ -4255,7 +4255,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
   return (
     <div
       ref={studioRootRef}
-      className="relative w-full h-full min-h-[340px] sm:min-h-[440px] overflow-hidden select-none"
+      className="gk-pauldron-studio relative w-full h-full min-h-[340px] sm:min-h-[440px] overflow-hidden select-none"
     >
       {/* 3D WebGL Canvas Mount — Center 100% Unobstructed */}
       <div
@@ -4268,10 +4268,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <button
           type="button"
           onClick={() => setSelectedPart("blue")}
-          className={`inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] text-[10px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer ${
+          className={`gk-3d-btn inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] text-[10px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer ${
             selectedPart === "blue"
-              ? "border-slate-900 bg-[var(--accent-color)] text-white"
-              : "border-slate-900 dark:border-slate-500 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200"
+              ? "bp-pill-active border-slate-900 bg-[var(--accent-color)] text-white"
+              : "bp-btn border-slate-900 dark:border-slate-500 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200"
           }`}
         >
           <span
@@ -4283,10 +4283,10 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
         <button
           type="button"
           onClick={() => setSelectedPart("gold")}
-          className={`inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] text-[10px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer ${
+          className={`gk-3d-btn inline-flex items-center gap-1 px-2 py-1 rounded-[5px] border-[1.5px] text-[10px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer ${
             selectedPart === "gold"
-              ? "border-slate-900 bg-amber-500 text-white"
-              : "border-slate-900 dark:border-slate-500 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200"
+              ? "bp-pill-active border-slate-900 bg-amber-500 text-white"
+              : "bp-btn border-slate-900 dark:border-slate-500 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200"
           }`}
         >
           <span
@@ -4326,7 +4326,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
                 nodes: { x: null, y: null, w: 248, h: 240, z: 19 },
               });
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-100 text-[10.5px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer whitespace-nowrap"
+            className="bp-btn gk-3d-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-100 text-[10.5px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer whitespace-nowrap"
             title="复位 3D 最佳观察视角与浮动窗口默认布局"
           >
             <ArrowsCounterClockwiseIcon className="w-3.5 h-3.5" weight="bold" />
@@ -4337,7 +4337,7 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
             <button
               type="button"
               onClick={handleCaptureSnapshot}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-[var(--accent-color)] text-white text-[10.5px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer whitespace-nowrap"
+              className="gk-btn-primary gk-3d-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-[var(--accent-color)] text-white text-[10.5px] font-black shadow-[2px_2px_0px_#0F172A] cursor-pointer whitespace-nowrap"
               title="将当前 3D 肩甲光影效果截图送入 2D 画布或保存色卡"
             >
               <CameraIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />

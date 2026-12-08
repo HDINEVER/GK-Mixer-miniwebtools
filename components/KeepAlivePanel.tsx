@@ -30,6 +30,7 @@ const KeepAlivePanelInner: React.FC<KeepAlivePanelProps> = ({
   return (
     <div
       translate="no"
+      style={{ contain: "style" }}
       className={`notranslate ${active ? `block ${animClass}` : "hidden"} ${className}`}
       aria-hidden={!active}
     >

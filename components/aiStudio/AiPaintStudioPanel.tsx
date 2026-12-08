@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { FloatingSwatchNode, PartCanvas } from "../../types";
+import { GlisseClearWrapper } from "../GlisseGlassBox";
 import {
   AI_PRESET_STYLES,
   AfdianRuntimeConfig,
@@ -4251,7 +4252,11 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         )}
 
         {/* Compact Active Engine Bar + Sticky Output Resolution & Generate Action Footer */}
-        <div className="bp-subcard-lg gk-ai-sticky-dock sticky bottom-3 z-20 lg:mr-[78px] rounded-2xl border border-slate-300/90 dark:border-slate-600/85 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-2.5 space-y-2 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.10),0_12px_30px_-8px_rgba(15,23,42,0.18)]">
+        <GlisseClearWrapper
+          variant="clear"
+          className="gk-glisse-sticky-dock gk-ai-sticky-dock sticky bottom-3 z-20 lg:mr-[78px] rounded-[24px] p-2.5 space-y-2"
+          fallbackClassName="bp-subcard-lg gk-ai-sticky-dock sticky bottom-3 z-20 lg:mr-[78px] rounded-2xl border border-slate-300/90 dark:border-slate-600/85 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-2.5 space-y-2 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.10),0_12px_30px_-8px_rgba(15,23,42,0.18)]"
+        >
           {channel === "official" && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
               <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -4380,7 +4385,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
               )}
             </button>
           </div>
-        </div>
+        </GlisseClearWrapper>
       </div>
     </div>
   );

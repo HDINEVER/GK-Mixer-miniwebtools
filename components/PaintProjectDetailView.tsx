@@ -10,6 +10,7 @@ import {
   PartCanvas,
 } from "../types";
 import OverlayScrollArea from "./OverlayScrollArea";
+import { GlisseClearWrapper } from "./GlisseGlassBox";
 import { ExtractMarkerOverlay } from "./ExtractMarkerOverlay";
 import { ProjectAnnotatedCanvas } from "./ProjectAnnotatedCanvas";
 import { SwatchEditorModal } from "./SwatchEditorModal";
@@ -2109,20 +2110,27 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           </>
         )}
 
-        <button
-          type="button"
-          onClick={() => {
-            setShowExportFabMenu((v) => !v);
-            setShowMoreMenu(false);
-            setShowCategoryMenu(false);
-          }}
-          style={{ width: "58px", height: "58px" }}
-          className="bp-fab flex items-center justify-center rounded-full bg-accent text-white border border-slate-200/80 dark:border-slate-700 shadow-[0_6px_20px_rgba(15,23,42,0.18)] hover:scale-105 active:scale-95 transition cursor-pointer"
-          title="导出涂装方案名片或 .gkmix 工程文件"
-          aria-label="导出涂装方案名片或 .gkmix 工程文件"
+        <GlisseClearWrapper
+          variant="clear"
+          interactive
+          className="gk-glisse-fab-shell rounded-full"
+          fallbackClassName="contents"
         >
-          <ExportIcon className="h-[26px] w-[26px]" weight="bold" />
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowExportFabMenu((v) => !v);
+              setShowMoreMenu(false);
+              setShowCategoryMenu(false);
+            }}
+            style={{ width: "58px", height: "58px" }}
+            className="bp-fab flex items-center justify-center rounded-full bg-accent text-white border border-slate-200/80 dark:border-slate-700 shadow-[0_6px_20px_rgba(15,23,42,0.18)] hover:scale-105 active:scale-95 transition cursor-pointer"
+            title="导出涂装方案名片或 .gkmix 工程文件"
+            aria-label="导出涂装方案名片或 .gkmix 工程文件"
+          >
+            <ExportIcon className="h-[26px] w-[26px]" weight="bold" />
+          </button>
+        </GlisseClearWrapper>
       </div>
 
       {/* Shared Swatch Editor Modal */}

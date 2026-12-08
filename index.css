@@ -5920,3 +5920,1031 @@ html[data-ui-style="catalog"] .bp-compare-readout {
 html[data-ui-style="catalog"] .bp-compare-handle {
   border: 1px solid var(--ft-ink) !important;
 }
+
+/* ==========================================================================
+   17. Style F: Glisse Liquid Glass (data-ui-style="glisse")
+   Powered by 0kzh/glisse — Apple iOS 26 / macOS Tahoe Clear Liquid Glass:
+   - Pure white (#FFFFFF) canvas + whisper-quiet 20px precision micro-dot grid
+     so Clear glass curved bezels visibly refract & magnify even over white
+   - Sticky/floating chrome wrapped in real <Glass variant="clear" interactive>
+     so scrolling model photos, paint swatches & cards bend cleanly behind glass
+   - Ultra-transparent crystal Clear buttons (minimal fill + crisp specular rim)
+   - Apple system typography (SF Pro Display / Text + MiSans / PingFang SC)
+   ========================================================================== */
+
+html[data-ui-style="glisse"] {
+  --lg-corner-shape: round;
+  --font-glisse-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "MiSans", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --font-glisse-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --gl-page-bg: #ffffff;
+  --gl-dot-color: rgba(0, 0, 0, 0.095);
+  --gl-ink: rgba(0, 0, 0, 0.88);
+  --gl-muted: rgba(60, 60, 67, 0.64);
+  --gl-card-bg: rgba(255, 255, 255, 0.56);
+  --gl-card-bg-strong: rgba(255, 255, 255, 0.78);
+  --gl-card-border: rgba(0, 0, 0, 0.085);
+  --gl-card-rim:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.98),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.65),
+    inset 0 4px 12px rgba(0, 0, 0, 0.012);
+  --gl-card-shadow:
+    0 10px 28px -10px rgba(20, 22, 32, 0.11),
+    0 1.5px 4px rgba(0, 0, 0, 0.055);
+
+  --gl-sub-bg: rgba(255, 255, 255, 0.34);
+  --gl-sub-bg-hover: rgba(255, 255, 255, 0.54);
+  --gl-sub-border: rgba(0, 0, 0, 0.08);
+
+  --gl-well-bg: rgba(118, 118, 128, 0.095);
+  --gl-lens-bg: rgba(255, 255, 255, 0.62);
+  --gl-field-bg: rgba(255, 255, 255, 0.38);
+}
+
+html.dark[data-ui-style="glisse"] {
+  --gl-page-bg: #09090b;
+  --gl-dot-color: rgba(255, 255, 255, 0.1);
+  --gl-ink: rgba(255, 255, 255, 0.94);
+  --gl-muted: rgba(235, 235, 245, 0.64);
+  --gl-card-bg: rgba(26, 26, 30, 0.52);
+  --gl-card-bg-strong: rgba(24, 24, 28, 0.78);
+  --gl-card-border: rgba(255, 255, 255, 0.13);
+  --gl-card-rim:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.2),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.07);
+  --gl-card-shadow:
+    0 14px 36px -12px rgba(0, 0, 0, 0.58),
+    0 2px 8px rgba(0, 0, 0, 0.32);
+
+  --gl-sub-bg: rgba(38, 38, 44, 0.36);
+  --gl-sub-bg-hover: rgba(54, 54, 62, 0.52);
+  --gl-sub-border: rgba(255, 255, 255, 0.11);
+
+  --gl-well-bg: rgba(255, 255, 255, 0.07);
+  --gl-lens-bg: rgba(255, 255, 255, 0.18);
+  --gl-field-bg: rgba(255, 255, 255, 0.07);
+}
+
+/* 1. Pure White Studio Canvas + Precision Architectural Micro-Dot Grid (no fixed attachment = zero scroll/animation repaint) */
+html[data-ui-style="glisse"],
+html[data-ui-style="glisse"] body {
+  background-color: var(--gl-page-bg) !important;
+  background-image: radial-gradient(circle, var(--gl-dot-color) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  color: var(--gl-ink);
+  font-family: var(--font-glisse-ui) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-ui-style="glisse"] .k-app,
+html[data-ui-style="glisse"] .gk-page-bg {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--gl-ink);
+  font-family: var(--font-glisse-ui) !important;
+}
+
+html[data-ui-style="glisse"] .font-mono,
+html[data-ui-style="glisse"] code,
+html[data-ui-style="glisse"] pre {
+  font-family: var(--font-glisse-mono) !important;
+}
+
+html[data-ui-style="glisse"] .engineering-viewport-grid,
+html[data-ui-style="glisse"] .gk-canvas-backdrop {
+  background-color: rgba(255, 255, 255, 0.45) !important;
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.085) 1px, transparent 1px) !important;
+  background-size: 16px 16px !important;
+}
+
+html.dark[data-ui-style="glisse"] .engineering-viewport-grid,
+html.dark[data-ui-style="glisse"] .gk-canvas-backdrop {
+  background-color: rgba(14, 14, 18, 0.55) !important;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.095) 1px, transparent 1px) !important;
+}
+
+/* 2. Ultra-Clear Floating Optical Glass Header */
+html[data-ui-style="glisse"] header.gk-app-header,
+html[data-ui-style="glisse"] .gk-header {
+  background: rgba(255, 255, 255, 0.28) !important;
+  backdrop-filter: blur(8px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(190%) !important;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.075) !important;
+  box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.8), 0 4px 18px -12px rgba(25, 25, 35, 0.1) !important;
+}
+
+html.dark[data-ui-style="glisse"] header.gk-app-header,
+html.dark[data-ui-style="glisse"] .gk-header {
+  background: rgba(18, 18, 22, 0.34) !important;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 3. Translucent Crystal Glass Cards, Panels, Project Cards & Modals
+   Note: In-flow cards intentionally skip backdrop-filter so the GPU compositor only runs
+   refraction/blur on true elevated floating layers (sticky nav, dock, FABs, AI dock, header). */
+html[data-ui-style="glisse"] .gk-panel-card,
+html[data-ui-style="glisse"] .gk-card,
+html[data-ui-style="glisse"] .bp-subcard-lg,
+html[data-ui-style="glisse"] .bp-module-card,
+html[data-ui-style="glisse"] .bp-project-card,
+html[data-ui-style="glisse"] .bp-catalog-sticky-bar {
+  border-radius: 24px !important;
+  corner-shape: squircle;
+  background: var(--gl-card-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0.5px solid var(--gl-card-border) !important;
+  box-shadow:
+    var(--gl-card-rim),
+    var(--gl-card-shadow) !important;
+}
+
+html[data-ui-style="glisse"] .bp-modal-shell {
+  border-radius: 28px !important;
+  corner-shape: squircle;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(10px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(160%) !important;
+  border: 0.5px solid var(--gl-card-border) !important;
+  box-shadow:
+    var(--gl-card-rim),
+    0 24px 60px -12px rgba(20, 22, 32, 0.22),
+    0 2px 10px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-modal-shell {
+  background: rgba(24, 24, 28, 0.94) !important;
+  box-shadow:
+    var(--gl-card-rim),
+    0 28px 68px -12px rgba(0, 0, 0, 0.72) !important;
+}
+
+html[data-ui-style="glisse"] .bp-project-card {
+  overflow: hidden !important;
+  transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 240ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-ui-style="glisse"] .bp-project-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      var(--gl-card-rim),
+      0 16px 36px -12px rgba(25, 25, 35, 0.16),
+      0 2px 6px rgba(0, 0, 0, 0.06) !important;
+  }
+}
+
+html[data-ui-style="glisse"] .bp-canvas-stage {
+  border-radius: 20px !important;
+  corner-shape: squircle;
+  border: 0.5px solid var(--gl-card-border) !important;
+  box-shadow:
+    var(--gl-card-rim),
+    0 6px 20px -8px rgba(25, 25, 35, 0.1) !important;
+}
+
+/* Preserve Chroma Studio intentional neutral/dark/light backdrop cards */
+html[data-ui-style="glisse"] .bp-subcard-lg[data-backdrop-theme="dark"] {
+  background: #0b0d10 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #f1f5f9 !important;
+}
+html[data-ui-style="glisse"] .bp-subcard-lg[data-backdrop-theme="neutral"] {
+  background: #808080 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #ffffff !important;
+}
+html[data-ui-style="glisse"] .bp-subcard-lg[data-backdrop-theme="light"] {
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #0f172a !important;
+}
+
+/* 4. Nested Clear Glass Subcards & Swatch Rows (zero GPU backdrop-filter overhead) */
+html[data-ui-style="glisse"] .bp-subcard,
+html[data-ui-style="glisse"] .bp-extracted-card,
+html[data-ui-style="glisse"] .bp-slider-row,
+html[data-ui-style="glisse"] .bp-target-banner {
+  border-radius: 18px !important;
+  corner-shape: squircle;
+  background: var(--gl-sub-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0.5px solid var(--gl-sub-border) !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.92),
+    inset 0 -0.5px 0 rgba(0, 0, 0, 0.03),
+    0 2px 8px -3px rgba(25, 25, 35, 0.06) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-subcard,
+html.dark[data-ui-style="glisse"] .bp-extracted-card,
+html.dark[data-ui-style="glisse"] .bp-slider-row,
+html.dark[data-ui-style="glisse"] .bp-target-banner {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.14),
+    0 3px 12px -4px rgba(0, 0, 0, 0.35) !important;
+}
+
+html[data-ui-style="glisse"] .bp-subcard-active,
+html[data-ui-style="glisse"] .bp-extracted-card-active,
+html[data-ui-style="glisse"] .bp-slider-row-active {
+  border-color: color-mix(in srgb, var(--accent-color) 55%, rgba(0, 0, 0, 0.1)) !important;
+  background: color-mix(in srgb, var(--accent-color) 8%, rgba(255, 255, 255, 0.55)) !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.95),
+    0 0 0 1.25px color-mix(in srgb, var(--accent-color) 36%, transparent),
+    0 6px 18px -8px color-mix(in srgb, var(--accent-color) 28%, transparent) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-subcard-active,
+html.dark[data-ui-style="glisse"] .bp-extracted-card-active,
+html.dark[data-ui-style="glisse"] .bp-slider-row-active {
+  border-color: color-mix(in srgb, var(--accent-color) 65%, rgba(255, 255, 255, 0.2)) !important;
+  background: color-mix(in srgb, var(--accent-color) 16%, rgba(36, 38, 46, 0.62)) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    0 0 0 1.25px color-mix(in srgb, var(--accent-color) 48%, transparent),
+    0 8px 22px -8px color-mix(in srgb, var(--accent-color) 40%, transparent) !important;
+}
+
+/* 5. Real 0kzh/glisse <Glass variant="clear"> Floating Refractive Chrome
+   (Sticky Top Nav, Mobile Dock, Circular [☰] Btn, 58px FABs, AI Sticky Dock, Toast) */
+html[data-ui-style="glisse"] .gk-glisse-chrome,
+html[data-ui-style="glisse"] .gk-glisse-dock,
+html[data-ui-style="glisse"] .gk-glisse-toast {
+  --lg-blur: 2.5px;
+  border-radius: 9999px !important;
+  corner-shape: round !important;
+  background-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.55),
+    0 0 0 0.75px rgba(0, 0, 0, 0.095),
+    0 8px 26px -6px rgba(20, 22, 32, 0.13),
+    0 1.5px 4px rgba(0, 0, 0, 0.06);
+}
+
+html.dark[data-ui-style="glisse"] .gk-glisse-chrome,
+html.dark[data-ui-style="glisse"] .gk-glisse-dock,
+html.dark[data-ui-style="glisse"] .gk-glisse-toast {
+  --lg-blur: 2.5px;
+  background-color: rgba(28, 28, 34, 0.22);
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.22),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.08),
+    0 0 0 0.75px rgba(255, 255, 255, 0.14),
+    0 12px 30px -6px rgba(0, 0, 0, 0.6);
+}
+
+/* Pure Water-Drop Crystal Clear Floating Circles ([☰] & 58px FABs) */
+html[data-ui-style="glisse"] .gk-glisse-circle-btn,
+html[data-ui-style="glisse"] .gk-glisse-fab-shell {
+  --lg-blur: 0.75px;
+  border-radius: 9999px !important;
+  corner-shape: round !important;
+  background-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.25px 1px rgba(255, 255, 255, 0.6),
+    inset 1px 0 0.75px rgba(255, 255, 255, 0.7),
+    inset -1px 0 0.75px rgba(255, 255, 255, 0.5),
+    0 0 0 0.75px rgba(0, 0, 0, 0.11),
+    0 8px 22px -4px rgba(15, 23, 42, 0.16),
+    0 2px 5px rgba(0, 0, 0, 0.07);
+}
+
+html.dark[data-ui-style="glisse"] .gk-glisse-circle-btn,
+html.dark[data-ui-style="glisse"] .gk-glisse-fab-shell {
+  --lg-blur: 0.75px;
+  background-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.1),
+    0 0 0 0.75px rgba(255, 255, 255, 0.16),
+    0 12px 28px -4px rgba(0, 0, 0, 0.62);
+}
+
+/* Inside a real <Glass> FAB shell, let the shell itself be the crystal water-drop lens */
+html[data-ui-style="glisse"] .gk-glisse-fab-shell > .bp-fab {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--accent-color) !important;
+}
+
+html.dark[data-ui-style="glisse"] .gk-glisse-fab-shell > .bp-fab {
+  color: #ffffff !important;
+}
+
+/* AI Studio Sticky Bottom Clear Glass Dock */
+html[data-ui-style="glisse"] .gk-glisse-sticky-dock {
+  --lg-blur: 3px;
+  corner-shape: squircle;
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.55),
+    0 0 0 0.75px rgba(0, 0, 0, 0.1),
+    0 14px 36px -8px rgba(20, 22, 32, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.dark[data-ui-style="glisse"] .gk-glisse-sticky-dock {
+  --lg-blur: 3px;
+  background-color: rgba(24, 24, 30, 0.28) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.2),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.08),
+    0 0 0 0.75px rgba(255, 255, 255, 0.14),
+    0 18px 42px -8px rgba(0, 0, 0, 0.68) !important;
+}
+
+html[data-ui-style="glisse"] .gk-glisse-chrome > .gk-tab-bar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 4px !important;
+}
+
+html[data-ui-style="glisse"] .gk-tab-bar,
+html[data-ui-style="glisse"] .bp-segmented {
+  border-radius: 9999px !important;
+  background: var(--gl-well-bg) !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.07) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.05),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.75) !important;
+  padding: 3px !important;
+}
+
+html.dark[data-ui-style="glisse"] .gk-tab-bar,
+html.dark[data-ui-style="glisse"] .bp-segmented {
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.35),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.07) !important;
+}
+
+html[data-ui-style="glisse"] .gk-tab-pill,
+html[data-ui-style="glisse"] .bp-segmented-item {
+  border-radius: 9999px !important;
+  color: var(--gl-muted) !important;
+  font-weight: 600 !important;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 180ms ease !important;
+}
+
+@media (hover: hover) {
+  html[data-ui-style="glisse"] .gk-tab-pill:not(.gk-tab-pill-active):hover,
+  html[data-ui-style="glisse"] .bp-segmented-item:not(.bp-segmented-item-active):hover {
+    background: rgba(0, 0, 0, 0.045) !important;
+    color: var(--gl-ink) !important;
+  }
+  html.dark[data-ui-style="glisse"] .gk-tab-pill:not(.gk-tab-pill-active):hover,
+  html.dark[data-ui-style="glisse"] .bp-segmented-item:not(.bp-segmented-item-active):hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+}
+
+html[data-ui-style="glisse"] .gk-tab-pill-active,
+html[data-ui-style="glisse"] .bp-segmented-item-active {
+  border-radius: 9999px !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.42) 100%) !important;
+  color: var(--accent-color) !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 1),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.6),
+    0 0 0 0.6px rgba(0, 0, 0, 0.09),
+    0 3px 10px -2px rgba(0, 0, 0, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.dark[data-ui-style="glisse"] .gk-tab-pill-active,
+html.dark[data-ui-style="glisse"] .bp-segmented-item-active {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.09) 100%) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.3),
+    0 0 0 0.6px rgba(255, 255, 255, 0.18),
+    0 4px 14px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* 6. Maximally Transparent Crystal Clear Buttons & Tinted Clear Glass CTAs
+   Zero per-button GPU backdrop-filter passes = 120fps tab switches & drawer slides */
+html[data-ui-style="glisse"] .bp-pill,
+html[data-ui-style="glisse"] .bp-btn,
+html[data-ui-style="glisse"] .gk-mech-btn,
+html[data-ui-style="glisse"] .bp-use-btn {
+  border-radius: 9999px !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.1) 46%,
+    rgba(255, 255, 255, 0.28) 100%
+  ) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  color: var(--gl-ink) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.62),
+    inset 1px 0 0.5px rgba(255, 255, 255, 0.72),
+    inset -1px 0 0.5px rgba(255, 255, 255, 0.52),
+    0 0 0 0.75px rgba(0, 0, 0, 0.11),
+    0 3px 10px -2px rgba(0, 0, 0, 0.085),
+    0 1px 2px rgba(0, 0, 0, 0.055) !important;
+  transition:
+    transform 180ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 150ms ease,
+    box-shadow 150ms ease !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-pill,
+html.dark[data-ui-style="glisse"] .bp-btn,
+html.dark[data-ui-style="glisse"] .gk-mech-btn,
+html.dark[data-ui-style="glisse"] .bp-use-btn {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 50%,
+    rgba(255, 255, 255, 0.09) 100%
+  ) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.26),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.1),
+    0 0 0 0.75px rgba(255, 255, 255, 0.15),
+    0 4px 14px -2px rgba(0, 0, 0, 0.45) !important;
+}
+
+@media (hover: hover) {
+  html[data-ui-style="glisse"] .bp-pill:not(:disabled):hover,
+  html[data-ui-style="glisse"] .bp-btn:not(:disabled):hover,
+  html[data-ui-style="glisse"] .gk-mech-btn:not(:disabled):hover,
+  html[data-ui-style="glisse"] .bp-use-btn:not(:disabled):hover {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.18) 50%,
+      rgba(255, 255, 255, 0.36) 100%
+    ) !important;
+    box-shadow:
+      inset 0 1.5px 0.75px rgba(255, 255, 255, 1),
+      inset 0 -1px 0.75px rgba(255, 255, 255, 0.75),
+      0 0 0 0.75px rgba(0, 0, 0, 0.14),
+      0 6px 16px -3px rgba(0, 0, 0, 0.11),
+      0 1.5px 3px rgba(0, 0, 0, 0.06) !important;
+    transform: translateY(-0.5px);
+  }
+  html.dark[data-ui-style="glisse"] .bp-pill:not(:disabled):hover,
+  html.dark[data-ui-style="glisse"] .bp-btn:not(:disabled):hover,
+  html.dark[data-ui-style="glisse"] .gk-mech-btn:not(:disabled):hover,
+  html.dark[data-ui-style="glisse"] .bp-use-btn:not(:disabled):hover {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.08) 50%,
+      rgba(255, 255, 255, 0.14) 100%
+    ) !important;
+  }
+}
+
+html[data-ui-style="glisse"] :where(
+  .bp-pill,
+  .bp-pill-active,
+  .bp-btn,
+  .gk-mech-btn,
+  .gk-btn-primary,
+  .gk-mech-primary,
+  .bp-fab,
+  .bp-use-btn,
+  .bp-delete-btn
+):not(:disabled):active {
+  transform: scale(0.96) !important;
+}
+
+/* Tinted Crystal Clear Primary Buttons (see-through colored liquid glass) */
+html[data-ui-style="glisse"] .bp-pill-active,
+html[data-ui-style="glisse"] .gk-btn-primary,
+html[data-ui-style="glisse"] .gk-mech-primary,
+html[data-ui-style="glisse"] .bp-fab {
+  border-radius: 9999px !important;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent-color) 66%, transparent) 0%,
+    color-mix(in srgb, var(--accent-color) 80%, transparent) 100%
+  ) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  text-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.18);
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.28),
+    0 0 0 0.75px color-mix(in srgb, var(--accent-color) 48%, rgba(0, 0, 0, 0.12)),
+    0 8px 22px -4px color-mix(in srgb, var(--accent-color) 46%, transparent),
+    0 1.5px 3px rgba(0, 0, 0, 0.12) !important;
+}
+
+@media (hover: hover) {
+  html[data-ui-style="glisse"] .bp-pill-active:not(:disabled):hover,
+  html[data-ui-style="glisse"] .gk-btn-primary:not(:disabled):hover,
+  html[data-ui-style="glisse"] .gk-mech-primary:not(:disabled):hover,
+  html[data-ui-style="glisse"] .bp-fab:not(:disabled):hover {
+    background: linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--accent-color) 70%, transparent) 0%,
+      color-mix(in srgb, var(--accent-color) 84%, transparent) 100%
+    ) !important;
+    box-shadow:
+      inset 0 1.5px 0.75px rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0.75px rgba(255, 255, 255, 0.34),
+      0 0 0 0.75px color-mix(in srgb, var(--accent-color) 56%, rgba(0, 0, 0, 0.14)),
+      0 10px 26px -4px color-mix(in srgb, var(--accent-color) 54%, transparent) !important;
+  }
+}
+
+html[data-ui-style="glisse"] .bp-delete-btn {
+  border-radius: 9999px !important;
+  background: color-mix(in srgb, var(--lg-destructive, #ff383c) 12%, rgba(255, 255, 255, 0.22)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0.5px solid color-mix(in srgb, var(--lg-destructive, #ff383c) 34%, transparent) !important;
+  color: var(--lg-destructive, #ff383c) !important;
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.7) !important;
+}
+
+/* 7. Glisse Clear Field Glass Inputs */
+html[data-ui-style="glisse"] .bp-input,
+html[data-ui-style="glisse"] input[type="text"],
+html[data-ui-style="glisse"] input[type="search"],
+html[data-ui-style="glisse"] input[type="number"],
+html[data-ui-style="glisse"] textarea,
+html[data-ui-style="glisse"] select {
+  border-radius: 14px !important;
+  background: var(--gl-field-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0.5px solid var(--gl-card-border) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.06),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 0.5px rgba(0, 0, 0, 0.03) !important;
+  transition: box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease !important;
+}
+
+html[data-ui-style="glisse"] .bp-input:focus,
+html[data-ui-style="glisse"] input[type="text"]:focus,
+html[data-ui-style="glisse"] input[type="search"]:focus,
+html[data-ui-style="glisse"] input[type="number"]:focus,
+html[data-ui-style="glisse"] textarea:focus,
+html[data-ui-style="glisse"] select:focus {
+  border-color: color-mix(in srgb, var(--accent-color) 75%, white) !important;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent-color) 22%, transparent),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6) !important;
+  outline: none !important;
+}
+
+/* 8. Apple Liquid Glass Capsule Toggle Switch */
+html[data-ui-style="glisse"] .gk-switch-track {
+  border-radius: 9999px !important;
+  background: var(--lg-track, rgba(59, 59, 66, 0.24)) !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.09) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+}
+
+html[data-ui-style="glisse"] .gk-switch-track[data-checked="true"] {
+  background: color-mix(in srgb, var(--accent-color) 82%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent-color) 70%, white) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.4),
+    0 2px 10px -2px color-mix(in srgb, var(--accent-color) 52%, transparent) !important;
+}
+
+html[data-ui-style="glisse"] .gk-switch-thumb {
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0.5px rgba(255, 255, 255, 1) !important;
+}
+
+/* 9. Badges, Sliders, Dropzones, Mixing Vessels & Split Compare Handle */
+html[data-ui-style="glisse"] .bp-badge {
+  border-radius: 9999px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0.5px solid var(--gl-card-border) !important;
+  box-shadow: inset 0 0.75px 0.5px rgba(255, 255, 255, 0.85) !important;
+}
+
+html[data-ui-style="glisse"] .bp-dashed-box {
+  border-radius: 20px !important;
+  border: 1px dashed rgba(0, 0, 0, 0.16) !important;
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-dashed-box {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  background: rgba(30, 30, 36, 0.32) !important;
+}
+
+html[data-ui-style="glisse"] .bp-slider-track,
+html[data-ui-style="glisse"] .bp-fader-track,
+html[data-ui-style="glisse"] .bp-ribbon-track,
+html[data-ui-style="glisse"] .bp-waterfall-band {
+  border-radius: 9999px !important;
+  border: 0.5px solid var(--gl-sub-border) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.09) !important;
+}
+
+html[data-ui-style="glisse"] .bp-beaker-vessel {
+  border-radius: 18px !important;
+  border: 0.5px solid var(--gl-card-border) !important;
+  background: var(--gl-sub-bg) !important;
+  box-shadow:
+    var(--gl-card-rim),
+    0 8px 22px -8px rgba(25, 25, 35, 0.12) !important;
+}
+
+html[data-ui-style="glisse"] .bp-ai-progress {
+  border-radius: 18px !important;
+  background: var(--gl-card-bg) !important;
+  border: 0.5px solid var(--gl-card-border) !important;
+}
+
+html[data-ui-style="glisse"] .bp-compare-handle {
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.28) !important;
+  backdrop-filter: blur(4px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(200%) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.7) !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.95),
+    0 0 0 0.75px rgba(0, 0, 0, 0.15),
+    0 4px 14px rgba(0, 0, 0, 0.22) !important;
+}
+
+html[data-ui-style="glisse"] .bp-compare-badge,
+html[data-ui-style="glisse"] .bp-compare-readout {
+  border-radius: 9999px !important;
+  backdrop-filter: blur(6px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(190%) !important;
+  box-shadow: inset 0 0.75px 0.5px rgba(255, 255, 255, 0.55), 0 4px 12px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* 9.5. Coloring Studio Floating Tool Dock — Unified Concentric Clear Liquid Glass Capsule
+   Eliminates double-bordered "circles inside a box": outer capsule IS the single clear glass
+   shell, inactive tools are borderless transparent ghost circles, active tool is a luminous lens. */
+html[data-ui-style="glisse"] .bp-floating-panel:not(.bp-floating-dock) {
+  border-radius: 22px !important;
+  corner-shape: squircle;
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(12px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(190%) !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.98),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.6),
+    0 0 0 0.75px rgba(0, 0, 0, 0.1),
+    0 12px 30px -8px rgba(15, 23, 42, 0.16) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-floating-panel:not(.bp-floating-dock) {
+  background: rgba(24, 24, 30, 0.68) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.22),
+    0 0 0 0.75px rgba(255, 255, 255, 0.14),
+    0 16px 36px -8px rgba(0, 0, 0, 0.65) !important;
+}
+
+html[data-ui-style="glisse"] .bp-floating-dock {
+  border-radius: 9999px !important;
+  corner-shape: round !important;
+  padding: 6px !important;
+  gap: 4px !important;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.28) 100%
+  ) !important;
+  backdrop-filter: blur(8px) saturate(195%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(195%) !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.62),
+    inset 1px 0 0.5px rgba(255, 255, 255, 0.7),
+    inset -1px 0 0.5px rgba(255, 255, 255, 0.52),
+    0 0 0 0.75px rgba(0, 0, 0, 0.1),
+    0 10px 28px -6px rgba(15, 23, 42, 0.15),
+    0 2px 5px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-floating-dock {
+  background: linear-gradient(
+    155deg,
+    rgba(38, 38, 46, 0.52) 0%,
+    rgba(22, 22, 28, 0.32) 50%,
+    rgba(34, 34, 42, 0.46) 100%
+  ) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.24),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.09),
+    0 0 0 0.75px rgba(255, 255, 255, 0.15),
+    0 14px 34px -6px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Inactive tools inside the floating glass capsule: borderless ghost circles */
+html[data-ui-style="glisse"] .bp-floating-dock .bp-btn:not(.bp-pill-active) {
+  border-radius: 9999px !important;
+  corner-shape: round !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: rgba(15, 23, 42, 0.84) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-floating-dock .bp-btn:not(.bp-pill-active) {
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+
+@media (hover: hover) {
+  html[data-ui-style="glisse"] .bp-floating-dock .bp-btn:not(.bp-pill-active):not(:disabled):hover {
+    background: rgba(0, 0, 0, 0.06) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  html.dark[data-ui-style="glisse"] .bp-floating-dock .bp-btn:not(.bp-pill-active):not(:disabled):hover {
+    background: rgba(255, 255, 255, 0.11) !important;
+  }
+}
+
+/* Active selected tool & collapsed mini cube: luminous concentric glass circle */
+html[data-ui-style="glisse"] .bp-floating-dock .bp-pill-active,
+html[data-ui-style="glisse"] .bp-floating-dock .bp-floating-dock-cube {
+  border-radius: 9999px !important;
+  corner-shape: round !important;
+}
+
+html[data-ui-style="glisse"] .bp-floating-dock .bp-floating-dock-handle,
+html[data-ui-style="glisse"] .bp-floating-dock .bp-floating-dock-collapse {
+  border-radius: 9999px !important;
+  padding: 3px !important;
+}
+
+/* Replace heavy dashed line with crisp Apple glass hairline separator */
+html[data-ui-style="glisse"] .bp-floating-dock .bp-floating-dock-divider {
+  border-style: solid !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  opacity: 0.9;
+}
+
+html.dark[data-ui-style="glisse"] .bp-floating-dock .bp-floating-dock-divider {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* 9.6. Concentric Inner Color Swatches & Shade Ladder Cards across ALL Rounded UI Styles
+   Ensures inner color strips & badges match their outer rounded container radii smoothly
+   in glisse, glass, and craft (while blueprint / ascii / catalog stay sharp). */
+html[data-ui-style="glisse"] .bp-subcard .bp-swatch {
+  border-radius: 11px !important;
+  corner-shape: squircle;
+  border: 0.5px solid rgba(0, 0, 0, 0.12) !important;
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.35);
+}
+
+html.dark[data-ui-style="glisse"] .bp-subcard .bp-swatch {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+html[data-ui-style="glass"] .bp-subcard .bp-swatch,
+html[data-ui-style="craft"] .bp-subcard .bp-swatch {
+  border-radius: 8px !important;
+}
+
+/* #2 期望明暗变化阶梯: concentric outer card + pill + bottom brand badge */
+html[data-ui-style="glisse"] .gk-shade-step-card {
+  border-radius: 18px !important;
+  corner-shape: squircle;
+  padding: 5px !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.12) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.42),
+    0 3px 10px -3px rgba(0, 0, 0, 0.12) !important;
+}
+
+html[data-ui-style="glisse"] .gk-shade-step-card .gk-shade-step-pill,
+html[data-ui-style="glisse"] .gk-shade-step-card .gk-shade-step-hex {
+  border-radius: 9999px !important;
+}
+
+html[data-ui-style="glisse"] .gk-shade-step-card .gk-shade-step-footer {
+  border-radius: 11px !important;
+  corner-shape: squircle;
+  padding: 3px 4px !important;
+}
+
+html[data-ui-style="glass"] .gk-shade-step-card,
+html[data-ui-style="craft"] .gk-shade-step-card {
+  border-radius: 14px !important;
+  padding: 5px !important;
+}
+
+html[data-ui-style="glass"] .gk-shade-step-card .gk-shade-step-pill,
+html[data-ui-style="craft"] .gk-shade-step-card .gk-shade-step-pill,
+html[data-ui-style="glass"] .gk-shade-step-card .gk-shade-step-hex,
+html[data-ui-style="craft"] .gk-shade-step-card .gk-shade-step-hex {
+  border-radius: 9999px !important;
+}
+
+html[data-ui-style="glass"] .gk-shade-step-card .gk-shade-step-footer,
+html[data-ui-style="craft"] .gk-shade-step-card .gk-shade-step-footer {
+  border-radius: 9px !important;
+}
+
+/* 9.7. 3D Pauldron Studio (.gk-pauldron-studio) Multi-Theme Sync
+   Blueprint keeps its original crisp black-bordered CAD wireframe styling;
+   glisse / glass / craft / ascii / catalog cleanly adopt their own window & control language. */
+html:not([data-ui-style="blueprint"]) .gk-pauldron-studio .gk-3d-window-header,
+html:not([data-ui-style="blueprint"]) .gk-pauldron-studio .gk-3d-window-body {
+  background: transparent !important;
+}
+
+html:not([data-ui-style="blueprint"]) .gk-pauldron-studio .gk-3d-window-header {
+  border-bottom-style: solid !important;
+  border-bottom-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+html.dark:not([data-ui-style="blueprint"]) .gk-pauldron-studio .gk-3d-window-header {
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html:not([data-ui-style="blueprint"]) .gk-pauldron-studio .gk-3d-window-footer {
+  background: rgba(0, 0, 0, 0.025) !important;
+  border-top-style: solid !important;
+  border-top-color: rgba(0, 0, 0, 0.07) !important;
+}
+
+html.dark:not([data-ui-style="blueprint"]) .gk-pauldron-studio .gk-3d-window-footer {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-top-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Glisse floating 3D windows: Clear Liquid Glass over 3D WebGL canvas */
+html[data-ui-style="glisse"] .gk-pauldron-studio .gk-3d-window {
+  border-radius: 20px !important;
+  corner-shape: squircle;
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(10px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(185%) !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.96),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.55),
+    0 0 0 0.75px rgba(0, 0, 0, 0.1),
+    0 12px 30px -8px rgba(15, 23, 42, 0.16) !important;
+}
+
+html.dark[data-ui-style="glisse"] .gk-pauldron-studio .gk-3d-window {
+  background: rgba(24, 24, 30, 0.72) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.2),
+    0 0 0 0.75px rgba(255, 255, 255, 0.14),
+    0 16px 36px -8px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Multi-row segmented grid (ColorRamp styles) gets matching soft rounded rect instead of distorted 9999px */
+html[data-ui-style="glisse"] .gk-pauldron-studio .gk-3d-seg-grid {
+  border-radius: 14px !important;
+  corner-shape: squircle;
+}
+
+html[data-ui-style="glisse"] .gk-pauldron-studio .gk-3d-seg-grid .bp-segmented-item {
+  border-radius: 10px !important;
+}
+
+/* Active semantic weathering layer pills in Glisse: translucent tinted glass without hard black borders */
+html[data-ui-style="glisse"] .gk-pauldron-studio .gk-3d-layer-toggle-on {
+  border-radius: 9999px !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.55),
+    0 0 0 0.75px rgba(0, 0, 0, 0.1),
+    0 4px 12px -3px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* Glass / Craft / Catalog / ASCII clean styling for 3D Pauldron Studio windows & buttons */
+html[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-window {
+  border-radius: 16px !important;
+  border: 1px solid rgba(203, 213, 225, 0.85) !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.14) !important;
+}
+
+html.dark[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-window {
+  border-color: rgba(71, 85, 105, 0.7) !important;
+  background: rgba(15, 23, 42, 0.84) !important;
+}
+
+html[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-btn,
+html[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-layer-toggle {
+  border-radius: 10px !important;
+  border-width: 1px !important;
+  border-color: rgba(203, 213, 225, 0.9) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.dark[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-btn,
+html.dark[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-layer-toggle {
+  border-color: rgba(71, 85, 105, 0.75) !important;
+}
+
+html[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-seg {
+  border-radius: 10px !important;
+}
+
+html[data-ui-style="glass"] .gk-pauldron-studio .gk-3d-seg .bp-segmented-item {
+  border-radius: 7px !important;
+}
+
+html[data-ui-style="craft"] .gk-pauldron-studio .gk-3d-layer-toggle-on {
+  border-radius: 10px !important;
+  border-color: transparent !important;
+  box-shadow: var(--neu-shadow-sm) !important;
+}
+
+html[data-ui-style="catalog"] .gk-pauldron-studio .gk-3d-layer-toggle-on {
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+
+/* 9.8. Floating Paint Bottle Hover Popover (<Glass variant="clear"> via 0kzh/glisse) */
+html[data-ui-style="glisse"] .gk-glisse-hover-popover {
+  --lg-blur: 3px;
+  corner-shape: squircle;
+  background-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.55),
+    0 0 0 0.75px rgba(0, 0, 0, 0.1),
+    0 18px 42px -10px rgba(15, 23, 42, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+html.dark[data-ui-style="glisse"] .gk-glisse-hover-popover {
+  --lg-blur: 3px;
+  background-color: rgba(24, 24, 30, 0.34);
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.24),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.08),
+    0 0 0 0.75px rgba(255, 255, 255, 0.15),
+    0 22px 48px -10px rgba(0, 0, 0, 0.72);
+}
+
+html[data-ui-style="glisse"] .gk-glisse-hover-popover .bp-hover-popover-stage,
+html[data-ui-style="glisse"] .gk-glisse-hover-popover .bp-hover-popover-meta {
+  background: transparent !important;
+}
+
+/* 10. Accessibility: Reduced Transparency & Reduced Motion */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-ui-style="glisse"] {
+    --gl-card-bg: #ffffff;
+    --gl-sub-bg: #f5f5f7;
+  }
+  html.dark[data-ui-style="glisse"] {
+    --gl-card-bg: #1c1c20;
+    --gl-sub-bg: #26262c;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-style="glisse"] .bp-project-card,
+  html[data-ui-style="glisse"] .bp-pill,
+  html[data-ui-style="glisse"] .bp-btn,
+  html[data-ui-style="glisse"] .gk-btn-primary,
+  html[data-ui-style="glisse"] .bp-fab {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -137,3 +137,73 @@ export async function replaceRefBackgroundWithWhite(
 
   return compositeCutoutOnPureWhite(cutoutBlob, options?.backgroundHex ?? "#FFFFFF");
 }
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("读取透明 PNG 失败"));
+    };
+    reader.onerror = () => reject(new Error("读取透明 PNG 失败"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * 浏览器本地免费 AI 分离透明主体（保留完整 4 通道 RGBA 透明 PNG，零 API 点数消耗）
+ * 供 2.5D 视差卡片快速预览与免费拆层使用
+ */
+export async function extractLocalTransparentCutout(
+  imageSrc: string,
+  options?: {
+    maxEdge?: number;
+    onProgress?: (p: WhiteBgRemovalProgress) => void;
+  }
+): Promise<string> {
+  const onProgress = options?.onProgress;
+  onProgress?.({
+    phase: "loading_model",
+    percent: null,
+    message: "正在准备本地透明抠图引擎...",
+  });
+
+  const inputBlob = await downscaleToBlobIfNeeded(imageSrc, options?.maxEdge ?? 1440);
+  const { removeBackground } = await import("@imgly/background-removal");
+
+  const cutoutBlob = await removeBackground(inputBlob, {
+    model: "isnet_quint8",
+    output: {
+      format: "image/png",
+      quality: 1,
+    },
+    progress: (key: string, current: number, total: number) => {
+      const pct =
+        total > 0 ? Math.max(0, Math.min(100, Math.round((current / total) * 100))) : null;
+      if (key.startsWith("fetch:")) {
+        onProgress?.({
+          phase: "loading_model",
+          percent: pct,
+          message:
+            pct !== null
+              ? `首次加载本地分割模型 ${pct}%...`
+              : "首次加载本地分割模型...",
+        });
+      } else {
+        onProgress?.({
+          phase: "segmenting",
+          percent: pct,
+          message: "正在本地分离透明主体图层...",
+        });
+      }
+    },
+  });
+
+  onProgress?.({
+    phase: "compositing",
+    percent: 96,
+    message: "正在封装 RGBA 透明 PNG 图层...",
+  });
+
+  return blobToDataUrl(cutoutBlob);
+}

@@ -34,6 +34,16 @@ export const OFFICIAL_QUICKROUTER_MODELS = {
     cost2k: 7,
     supportsTransparent: false,
   },
+  "gemini-nano-banana-3": {
+    key: "gemini-nano-banana-3",
+    provider: "quickrouter",
+    protocol: "gemini-v1beta",
+    defaultModelId: "gemini-nano-banana-3",
+    label: "Nano Banana 3",
+    cost1k: 7,
+    cost2k: 10,
+    supportsTransparent: true,
+  },
   "gemini-nano-banana-2.1": {
     key: "gemini-nano-banana-2.1",
     provider: "quickrouter",
@@ -1396,6 +1406,8 @@ export async function callGeminiImageEdit({
   size = "2K",
   aspectRatio,
   preserveComposition = true,
+  background = "auto",
+  outputFormat,
 }) {
   if (!apiKey) throw new Error("请输入 Google Gemini / QuickRouter API Key");
   let cleanBase = String(baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
@@ -1444,6 +1456,7 @@ export async function callGeminiImageEdit({
       : "";
   parts.push({ text: `${prompt}${framingLockTail}` });
 
+  const wantsTransparent = background === "transparent" && /nano-banana-3/i.test(targetModel);
   const buildBody = (imageConfigMode = "full") => {
     const generationConfig = {
       responseModalities: isGoogleOfficial ? ["TEXT", "IMAGE"] : ["IMAGE"],
@@ -1456,6 +1469,12 @@ export async function callGeminiImageEdit({
       if (imageConfigMode === "full") {
         imgCfg.imageSize = String(size || "2K").toUpperCase() === "1K" ? "1K" : "2K";
       }
+      if (wantsTransparent) {
+        imgCfg.background = "TRANSPARENT";
+        imgCfg.imageOutputOptions = { mimeType: "image/png" };
+      } else if (outputFormat === "png" && /nano-banana-3/i.test(targetModel) && isGoogleOfficial) {
+        imgCfg.imageOutputOptions = { mimeType: "image/png" };
+      }
       if (Object.keys(imgCfg).length > 0) {
         generationConfig.imageConfig = imgCfg;
       }
@@ -1466,7 +1485,11 @@ export async function callGeminiImageEdit({
     };
   };
 
-  const initialMode = isGoogleOfficial ? "full" : safeAspectRatio ? "aspectOnly" : "none";
+  const initialMode = isGoogleOfficial
+    ? "full"
+    : safeAspectRatio || wantsTransparent
+    ? "aspectOnly"
+    : "none";
   let resp = await fetch(url, {
     method: "POST",
     headers: {
@@ -1478,7 +1501,7 @@ export async function callGeminiImageEdit({
 
   if (!resp.ok && resp.status === 400 && /gemini-3|nano-banana/i.test(targetModel) && initialMode !== "none") {
     const errText = await resp.text();
-    if (/imageConfig|imageSize|aspectRatio|Unknown name/i.test(errText)) {
+    if (/imageConfig|imageSize|aspectRatio|background|imageOutputOptions|Unknown name/i.test(errText)) {
       resp = await fetch(url, {
         method: "POST",
         headers: {
@@ -1530,7 +1553,22 @@ export async function callGeminiImageEdit({
       }
     }
   }
-  throw new Error(`Gemini (${targetModel}) 未返回生成图像，请重试或切换其他模型`);
+  const finishReason = candidates[0]?.finishReason;
+  const textSnippet = candidates
+    .flatMap((c) => (Array.isArray(c?.content?.parts) ? c.content.parts : []))
+    .map((p) => (typeof p?.text === "string" ? p.text.trim() : ""))
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 120);
+  const detail = [
+    finishReason && finishReason !== "STOP" ? `状态:${finishReason}` : "",
+    textSnippet ? `返回文本:${textSnippet}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  throw new Error(
+    `Gemini (${targetModel}) 未返回生成图像${detail ? `（${detail}）` : ""}，请重试或切换其他模型`
+  );
 }
 
 // ==========================================
@@ -1797,6 +1835,8 @@ export async function callQuickRouterImage({
       size,
       aspectRatio,
       preserveComposition,
+      background,
+      outputFormat,
     });
   }
 
@@ -2193,6 +2233,8 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
         size: quality.size,
         aspectRatio: body?.aspectRatio,
         preserveComposition,
+        background,
+        outputFormat,
       });
     } else {
       result = await callOpenAiCompatibleImage({

@@ -228,6 +228,7 @@ export interface FloatingSwatchNode {
   hex: string;
   basePaintHex?: string; // Original commercial bottle paint HEX when fine-tuned
   tintBadgeText?: string; // Compact drop-in modifier formula badge (e.g. "NDL033 (90%) + 白 (10%) · [+9%L 提亮]")
+  recipeSummary?: string; // Human-readable full mixing / tinting recipe summary tooltip
   formulaAdditives?: SwatchFormulaAdditive[]; // Multi-paint formula stack (A + B + C: tints, metallics, topcoats/clears)
   mixRatio?: string;
   lightness?: number;
@@ -299,6 +300,37 @@ export interface StudioSessionSnapshot {
   savedAt: number;
 }
 
+export interface PartParallaxLayerAsset {
+  dataUrl: string;
+  source: 'banana3' | 'local' | 'upload';
+  hasAlpha?: boolean;
+  createdAt: number;
+}
+
+export interface PartParallaxAssets {
+  heroLayer?: PartParallaxLayerAsset;
+  bgLayer?: PartParallaxLayerAsset;
+  normalLayer?: PartParallaxLayerAsset;
+  title?: string;
+  subtitle?: string;
+  badgeText?: string;
+  /** 用户自选系统字体或导入字体家族名（为空则使用内置高达机甲无衬线字体栈） */
+  fontFamily?: string;
+  /** 导入的本地字体文件显示名（如 "SourceHanSans-Bold.otf"） */
+  customFontName?: string;
+  /** 可选：内嵌上传字体文件 Data URL（≤4MB 时随 .gkmix 跨端打包还原） */
+  customFontDataUrl?: string;
+  showFrame?: boolean;
+  showSwatches?: boolean;
+  depth?: number;
+  tiltMax?: number;
+  relight?: number;
+  lightColorHex?: string;
+  particleMode?: 'none' | 'embers' | 'stardust' | 'cyber';
+  idleSway?: boolean;
+  updatedAt?: number;
+}
+
 export interface PartCanvas {
   id: string;
   partName: string;
@@ -312,6 +344,8 @@ export interface PartCanvas {
   createdAt: number;
   /** 模拟试色台可回溯快照（点击「继续编辑模拟上色」时完整恢复） */
   studioSession?: StudioSessionSnapshot;
+  /** Nano Banana 3 生成的 2.5D 视差图层（L2 透明主体 / L1 洁净背景 / 3D 法线图）及铭牌配置，随本地工程与 .gkmix 持久化 */
+  parallaxAssets?: PartParallaxAssets;
 }
 
 // ==========================================
@@ -413,6 +447,8 @@ export interface PaintProject {
   updatedAt: number;
   categoryId?: string | null;
   parts: PartCanvas[];
+  /** 最近查看或分享导出时激活的零件索引（用于多零件工程回显与 .gkmix 导入定位） */
+  lastActivePartIndex?: number;
   /** 整台模型的交互式取件表（按项目而非单张零件图存储） */
   partsChecklist?: PartsChecklist;
 }
@@ -443,6 +479,17 @@ export interface QRNode {
   b?: string; // Brand
   pos: number[]; // [anchorX, anchorY, offsetX, offsetY] rounded to 3 decimals
   st?: number; // Tonal steps count
+  // Extended web-fidelity fields (gracefully ignored by iOS Codable CodingKeys)
+  pn?: string; // Original paintName (preserves custom/localized names)
+  bh?: string; // basePaintHex without '#' (when color was fine-tuned)
+  tb?: string; // tintBadgeText (modifier formula badge)
+  rs?: string; // recipeSummary (full spoken/textual mixing summary)
+  fa?: SwatchFormulaAdditive[]; // Multi-paint stacked formula additives (tints / metallics / clears)
+  mr?: string; // mixRatio
+  lt?: number; // lightness adjustment
+  ch?: number; // chroma adjustment
+  tg?: TonalStep[]; // Actual 3-step tonalGradient colors
+  ls?: number; // labelScale
 }
 
 export interface QRStep {
@@ -469,13 +516,24 @@ export interface GKMixArchivePart {
   cleanSourceImageData: string; // Base64 encoded JPEG/PNG bytes
   nodes: QRNode[];
   steps: QRStep[];
+  // Extended lossless web archive fields (ignored gracefully by iOS Codable)
+  sourceMime?: string; // e.g. 'image/png', 'image/jpeg', 'image/webp'
+  originalBeforeAiImageData?: string; // Base64 or Data URL backup before AI repaint
+  aiLastAppliedLabel?: string;
+  createdAt?: number;
+  studioSession?: StudioSessionSnapshot;
+  parallaxAssets?: PartParallaxAssets;
 }
 
 export interface GKMixArchivePayload {
-  version: number; // 2
+  version: number; // 2 (keeps iOS Codable compatibility)
+  formatRev?: number; // 3 = lossless web archive (multi-paint swatches, checklist, parallax layers, studioSession)
   projectTitle: string;
   createdAt: number;
   parts: GKMixArchivePart[];
+  /** 可选：导出时当前选中的零件索引（iOS Codable 会自动忽略） */
+  activePartIndex?: number;
   customCoverData?: string; // Base64 encoded JPEG/PNG bytes (optional)
+  customCoverMime?: string;
   partsChecklist?: PartsChecklist; // Optional web checklist data (ignored gracefully by iOS Codable CodingKeys)
 }

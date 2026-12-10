@@ -92,13 +92,15 @@ export const IOSColorSlider: React.FC<IOSColorSliderProps> = ({
         {/* Track Container */}
         <div className="bp-slider-track relative w-full h-2.5 rounded-full overflow-hidden bg-slate-200/90 dark:bg-slate-700/80">
           {/* Active colored fill */}
-          <div
-            className="bp-slider-fill absolute left-0 top-0 bottom-0 rounded-full"
-            style={{
-              width: `${percentage}%`,
-              ...getActiveTrackStyle(),
-            }}
-          />
+          {percentage > 0 && (
+            <div
+              className="bp-slider-fill absolute left-0 top-0 bottom-0 rounded-full"
+              style={{
+                width: `${percentage}%`,
+                ...getActiveTrackStyle(),
+              }}
+            />
+          )}
         </div>
 
         {/* iOS Capsule Thumb / Blueprint Mechanical Thumb */}

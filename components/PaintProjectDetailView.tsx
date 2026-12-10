@@ -15,7 +15,10 @@ import { ExtractMarkerOverlay } from "./ExtractMarkerOverlay";
 import { ProjectAnnotatedCanvas } from "./ProjectAnnotatedCanvas";
 import { SwatchEditorModal } from "./SwatchEditorModal";
 import { PaintingStepBuilderView } from "./PaintingStepBuilderView";
-import { ProjectSharePosterModal } from "./ProjectSharePosterModal";
+import {
+  ProjectSharePosterModal,
+  type PosterStylePreset,
+} from "./ProjectSharePosterModal";
 import { LightnessAndChromaModule } from "./ChromaStudioPanel";
 import { NearestMatchesModule } from "./BrandMatchPanel";
 import { PartsChecklistWorkbench } from "./partsChecklist/PartsChecklistWorkbench";
@@ -99,6 +102,7 @@ interface PaintProjectDetailViewProps {
   ) => void;
   isWideMode?: boolean;
   onToggleWideMode?: () => void;
+  isMobileTopBarHidden?: boolean;
   lang: Language;
 }
 
@@ -115,9 +119,13 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
   onSendImageToColoring,
   isWideMode = false,
   onToggleWideMode,
+  isMobileTopBarHidden = false,
   lang,
 }) => {
-  const [activePartIndex, setActivePartIndex] = useState<number>(0);
+  const [activePartIndex, setActivePartIndex] = useState<number>(() => {
+    const raw = project.lastActivePartIndex ?? 0;
+    return Math.min(Math.max(0, raw), Math.max(0, project.parts.length - 1));
+  });
 
   // Customizable Detail Sub-Tabs (drag-reorder + hide/show, persisted locally)
   type DetailSubTabId = "ai" | "steps" | "checklist" | "paints";
@@ -396,6 +404,8 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
   const [showExportFabMenu, setShowExportFabMenu] = useState<boolean>(false);
   const [isSwatchEditorOpen, setIsSwatchEditorOpen] = useState<boolean>(false);
   const [isPosterModalOpen, setIsPosterModalOpen] = useState<boolean>(false);
+  const [posterInitialStyle, setPosterInitialStyle] = useState<PosterStylePreset>("wireframe");
+  const [parallaxSourceOverride, setParallaxSourceOverride] = useState<string | null>(null);
   const [aiLiveStage, setAiLiveStage] = useState<AiLiveStageState | null>(null);
   const [isEditingTitle, setIsEditingTitle] = useState<boolean>(false);
   const [titleInput, setTitleInput] = useState<string>(project.title);
@@ -440,6 +450,21 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
   useEffect(() => {
     setTitleInput(project.title);
   }, [project.title]);
+
+  // Sync active part index whenever switching to a different project (including right after importing .gkmix)
+  useEffect(() => {
+    const nextIdx = Math.min(
+      Math.max(0, project.lastActivePartIndex ?? 0),
+      Math.max(0, project.parts.length - 1)
+    );
+    setActivePartIndex(nextIdx);
+    setParallaxSourceOverride(null);
+  }, [project.id]);
+
+  // Clear temporary AI parallax override whenever switching parts inside the project
+  useEffect(() => {
+    setParallaxSourceOverride(null);
+  }, [activePartIndex]);
 
   useEffect(() => {
     if (activePart) {
@@ -864,129 +889,138 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
         }}
       >
         {/* Fixed Top Header Strip inside all 4 borders */}
-        <div className="shrink-0 px-3 sm:px-4 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="bp-badge rounded-full bg-coral/15 border border-coral/35 px-2.5 py-0.5 font-mono text-[11px] font-black text-coral whitespace-nowrap shrink-0 tabular-nums">
-              {activePart
-                ? `零件 ${safePartIdx + 1}/${project.parts.length}`
-                : "AI 润色画布"}
-            </span>
-            {activePart ? (
-              isEditingPartName ? (
-                <input
-                  type="text"
-                  value={partNameInput}
-                  onChange={(e) => setPartNameInput(e.target.value)}
-                  onBlur={handleSavePartName}
-                  onKeyDown={(e) => e.key === "Enter" && handleSavePartName()}
-                  autoFocus
-                  className="bp-input rounded-lg border border-coral bg-white dark:bg-slate-900 px-2 py-0.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingPartName(true)}
-                  className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white hover:text-coral transition cursor-pointer min-w-0"
-                >
-                  <span className="truncate">{activePart.partName}</span>
-                  <PencilSimpleIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                </button>
-              )
-            ) : (
-              <span className="truncate text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-                {project.title}
+        <div className="shrink-0 px-3 sm:px-4 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 dark:border-slate-800/80 space-y-2">
+          {/* Row 1: Current Part Title (Left) + Always-Pinned Backdrop Picker & Arc Auto-Hide Toggle (Right) */}
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="bp-badge rounded-full bg-coral/15 border border-coral/35 px-2.5 py-0.5 font-mono text-[11px] font-black text-coral whitespace-nowrap shrink-0 tabular-nums">
+                {activePart
+                  ? `零件 ${safePartIdx + 1}/${project.parts.length}`
+                  : "AI 润色画布"}
               </span>
-            )}
-          </div>
-
-          {/* Part Paging + Studio Backdrop Switcher Controls */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 pr-0.5">
-            {/* 3-Mode Neutral Studio Backdrop Picker (Light Studio / 18% Mid-Grey / Dark Studio) */}
-            <div
-              className="bp-stage-backdrop-picker inline-flex h-7 items-center gap-1.5 rounded-full border border-slate-200/90 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 px-2 shrink-0"
-              title="切换预览画布背景（浅灰棚 / 18%中性灰 / 暗棚）"
-            >
-              {(
-                [
-                  { id: "light", label: "浅灰棚", swatch: "#EEF1F5", border: "#CBD5E1" },
-                  { id: "neutral", label: "18%中性灰", swatch: "#808080", border: "#64748B" },
-                  { id: "dark", label: "暗棚", swatch: "#141923", border: "#334155" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleChangeStageBackdrop(opt.id)}
-                  className={`bp-dot h-3.5 w-3.5 rounded-full transition cursor-pointer shrink-0 ${
-                    stageBackdrop === opt.id
-                      ? "opacity-100"
-                      : "opacity-75 hover:opacity-100"
-                  }`}
-                  style={{
-                    backgroundColor: opt.swatch,
-                    border: `1px solid ${opt.border}`,
-                    outline:
-                      stageBackdrop === opt.id
-                        ? "2px solid var(--accent-color, #FF5D47)"
-                        : undefined,
-                    outlineOffset: stageBackdrop === opt.id ? "1px" : undefined,
-                  }}
-                  title={`画布背景：${opt.label}`}
-                  aria-label={`画布背景：${opt.label}`}
-                />
-              ))}
+              {activePart ? (
+                isEditingPartName ? (
+                  <input
+                    type="text"
+                    value={partNameInput}
+                    onChange={(e) => setPartNameInput(e.target.value)}
+                    onBlur={handleSavePartName}
+                    onKeyDown={(e) => e.key === "Enter" && handleSavePartName()}
+                    autoFocus
+                    className="bp-input min-w-0 rounded-lg border border-coral bg-white dark:bg-slate-900 px-2 py-0.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPartName(true)}
+                    className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white hover:text-coral transition cursor-pointer min-w-0"
+                  >
+                    <span className="truncate">{activePart.partName}</span>
+                    <PencilSimpleIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  </button>
+                )
+              ) : (
+                <span className="truncate text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                  {project.title}
+                </span>
+              )}
             </div>
 
-            {project.parts.map((partItem, pIdx) => (
-              <button
-                key={partItem.id}
-                type="button"
-                onClick={() => setActivePartIndex(pIdx)}
-                className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  pIdx === safePartIdx
-                    ? "bp-pill-active bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-xs"
-                    : "bp-pill bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
-                }`}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* 3-Mode Neutral Studio Backdrop Picker (Light Studio / 18% Mid-Grey / Dark Studio) */}
+              <div
+                className="bp-stage-backdrop-picker inline-flex h-7 items-center gap-1.5 rounded-full border border-slate-200/90 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 px-2 shrink-0"
+                title="切换预览画布背景（浅灰棚 / 18%中性灰 / 暗棚）"
               >
-                #{pIdx + 1} {partItem.partName.slice(0, 8)}
-              </button>
-            ))}
+                {(
+                  [
+                    { id: "light", label: "浅灰棚", swatch: "#EEF1F5", border: "#CBD5E1" },
+                    { id: "neutral", label: "18%中性灰", swatch: "#808080", border: "#64748B" },
+                    { id: "dark", label: "暗棚", swatch: "#141923", border: "#334155" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleChangeStageBackdrop(opt.id)}
+                    className={`bp-dot h-3.5 w-3.5 rounded-full transition cursor-pointer shrink-0 ${
+                      stageBackdrop === opt.id
+                        ? "opacity-100"
+                        : "opacity-75 hover:opacity-100"
+                    }`}
+                    style={{
+                      backgroundColor: opt.swatch,
+                      border: `1px solid ${opt.border}`,
+                      outline:
+                        stageBackdrop === opt.id
+                          ? "2px solid var(--accent-color, #FF5D47)"
+                          : undefined,
+                      outlineOffset: stageBackdrop === opt.id ? "1px" : undefined,
+                    }}
+                    title={`画布背景：${opt.label}`}
+                    aria-label={`画布背景：${opt.label}`}
+                  />
+                ))}
+              </div>
+
+              {detailSubTab !== "checklist" && (
+                <button
+                  type="button"
+                  onClick={togglePreviewCollapsed}
+                  className={`hidden lg:inline-flex h-7 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    isPreviewCollapsed
+                      ? "bp-pill-active border-accent bg-accent text-white"
+                      : "bp-pill border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral hover:text-coral"
+                  }`}
+                  title={
+                    isPreviewCollapsed
+                      ? "固定左侧参考图到工作区（快捷键 ⌘\\）"
+                      : "切换为 Arc 自动隐藏侧边栏：鼠标移至左边缘自动滑出（快捷键 ⌘\\）"
+                  }
+                >
+                  {isPreviewCollapsed ? (
+                    <>
+                      <PushPinIcon className="h-3.5 w-3.5 shrink-0" weight="fill" />
+                      <span>固定侧边栏</span>
+                    </>
+                  ) : (
+                    <>
+                      <SidebarSimpleIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
+                      <span>自动隐藏</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Horizontally Scrollable Part Pills + Always-Pinned '+' Add Part Button */}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pr-0.5">
+              {project.parts.map((partItem, pIdx) => (
+                <button
+                  key={partItem.id}
+                  type="button"
+                  onClick={() => setActivePartIndex(pIdx)}
+                  className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    pIdx === safePartIdx
+                      ? "bp-pill-active bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-xs"
+                      : "bp-pill bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  #{pIdx + 1} {partItem.partName.slice(0, 8)}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => addPartFileRef.current?.click()}
               className="bp-pill inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral hover:text-coral transition cursor-pointer shrink-0"
               title="添加新零件图"
+              aria-label="添加新零件图"
             >
               <PlusIcon className="h-3.5 w-3.5" weight="bold" />
             </button>
-            {detailSubTab !== "checklist" && (
-              <button
-                type="button"
-                onClick={togglePreviewCollapsed}
-                className={`hidden lg:inline-flex h-7 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  isPreviewCollapsed
-                    ? "bp-pill-active border-accent bg-accent text-white"
-                    : "bp-pill border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-coral hover:text-coral"
-                }`}
-                title={
-                  isPreviewCollapsed
-                    ? "固定左侧参考图到工作区（快捷键 ⌘\\）"
-                    : "切换为 Arc 自动隐藏侧边栏：鼠标移至左边缘自动滑出（快捷键 ⌘\\）"
-                }
-              >
-                {isPreviewCollapsed ? (
-                  <>
-                    <PushPinIcon className="h-3.5 w-3.5 shrink-0" weight="fill" />
-                    <span>固定侧边栏</span>
-                  </>
-                ) : (
-                  <>
-                    <SidebarSimpleIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
-                    <span>自动隐藏</span>
-                  </>
-                )}
-              </button>
-            )}
           </div>
         </div>
 
@@ -1439,15 +1473,17 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       {/* 1. Top Navigation & Project Action Bar (elevates above subTabBar z-30 when menus open so dropdowns are never click-blocked) */}
       <div
         ref={projectTopBarRef}
-        className={`bp-subcard-lg relative ${
+        className={`gk-project-topbar bp-subcard-lg relative ${
           showCategoryMenu || showMoreMenu ? "z-[70]" : "z-40"
-        } flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-3.5 py-2.5 shadow-xs`}
+        } flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-3.5 py-2.5 shadow-xs ${
+          isMobileTopBarHidden ? "pr-[48px] lg:pr-3.5" : ""
+        }`}
       >
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="bp-pill inline-flex h-[34px] box-border items-center justify-center gap-1 rounded-[6px] bg-slate-100 dark:bg-slate-800 px-2.5 sm:px-3 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap shrink-0"
+            className="bp-pill inline-flex h-9 lg:h-[34px] box-border items-center justify-center gap-1 rounded-[6px] bg-slate-100 dark:bg-slate-800 px-2.5 sm:px-3 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeftIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
             <span className="leading-none">返回</span>
@@ -1461,16 +1497,16 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
               onBlur={handleSaveTitle}
               onKeyDown={(e) => e.key === "Enter" && handleSaveTitle()}
               autoFocus
-              className="bp-input h-[34px] box-border rounded-[6px] border border-coral bg-white dark:bg-slate-900 px-2.5 text-sm font-black text-slate-900 dark:text-white focus:outline-none"
+              className="bp-input h-9 lg:h-[34px] box-border rounded-[6px] border border-coral bg-white dark:bg-slate-900 px-2.5 text-sm font-black text-slate-900 dark:text-white focus:outline-none"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsEditingTitle(true)}
-              className="group flex items-center gap-1.5 text-left min-w-0 cursor-pointer h-[34px]"
+              className="group flex items-center gap-1 text-left min-w-0 cursor-pointer h-9 lg:h-[34px]"
               title="点击修改工程名称"
             >
-              <h2 className="truncate text-sm sm:text-base font-black text-slate-900 dark:text-white max-w-[160px] sm:max-w-[320px]">
+              <h2 className="truncate text-sm sm:text-base font-black text-slate-900 dark:text-white max-w-[105px] sm:max-w-[260px] lg:max-w-[320px]">
                 {project.title}
               </h2>
               <PencilSimpleIcon className="h-3.5 w-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
@@ -1484,7 +1520,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={handleRestoreBeforeAiImage}
-              className="bp-pill inline-flex h-[34px] box-border items-center justify-center gap-1 rounded-[6px] border border-amber-500/45 bg-amber-500/10 px-2.5 text-[11px] sm:text-xs font-extrabold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition cursor-pointer whitespace-nowrap"
+              className="bp-pill inline-flex h-9 lg:h-[34px] box-border items-center justify-center gap-1 rounded-[6px] border border-amber-500/45 bg-amber-500/10 px-2 sm:px-2.5 text-[11px] sm:text-xs font-extrabold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition cursor-pointer whitespace-nowrap"
               title="还原 AI 润色替换之前的原始底图"
             >
               <ArrowCounterClockwiseIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
@@ -1500,10 +1536,13 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                 setShowCategoryMenu((v) => !v);
                 setShowMoreMenu(false);
               }}
-              className="bp-pill inline-flex h-[34px] box-border items-center justify-center gap-1 sm:gap-1.5 rounded-[6px] border border-slate-200/90 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-coral transition cursor-pointer whitespace-nowrap"
+              className="bp-pill inline-flex h-9 lg:h-[34px] box-border items-center justify-center gap-1 sm:gap-1.5 rounded-[6px] border border-slate-200/90 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-coral transition cursor-pointer whitespace-nowrap"
             >
               <FolderIcon className="h-3.5 w-3.5 text-coral shrink-0" weight="fill" />
-              <span className="truncate max-w-[110px] sm:max-w-none leading-none">分类：{currentCategory ? currentCategory.name : "未分类"}</span>
+              <span className="truncate max-w-[78px] sm:max-w-none leading-none">
+                <span className="hidden sm:inline">分类：</span>
+                {currentCategory ? currentCategory.name : "未分类"}
+              </span>
               <CaretDownIcon className="h-3 w-3 opacity-60 shrink-0" />
             </button>
 
@@ -1672,7 +1711,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                 setShowCategoryMenu(false);
                 setShowExportFabMenu(false);
               }}
-              className="bp-pill inline-flex h-[34px] w-[34px] box-border items-center justify-center rounded-[6px] text-coral hover:bg-coral/10 transition cursor-pointer shrink-0"
+              className="bp-pill inline-flex h-9 w-9 lg:h-[34px] lg:w-[34px] box-border items-center justify-center rounded-[6px] text-coral hover:bg-coral/10 transition cursor-pointer shrink-0"
               title="更多项目操作"
             >
               <DotsThreeIcon className="h-5 w-5" weight="bold" />
@@ -1875,7 +1914,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       )}
 
       {/* Right inspector column (expands smoothly to 100% width when left stage is auto-hidden) */}
-      <div className="lg:flex-1 min-w-0 flex flex-col gap-4 pr-1.5 pb-20">
+      <div className="lg:flex-1 min-w-0 flex flex-col gap-4 pr-1.5 pb-28 lg:pb-20">
       {/* 3. Floating Liquid Glass Sub-Tab Switcher: [AI 润色 | 涂装工序 | 取件表 | 油漆详情] */}
       {subTabBar}
 
@@ -1894,6 +1933,25 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
               ? handleRestoreBeforeAiImage
               : undefined
           }
+          onOpenParallaxCard={async (sourceUrl) => {
+            if (!activePart) {
+              const fallbackSrc =
+                sourceUrl || aiLiveStage?.generatedImageUrl || aiLiveStage?.beforeSrc || "";
+              if (fallbackSrc) {
+                await handlePersistUploadedBaseImage(
+                  fallbackSrc,
+                  aiLiveStage?.generatedLabel || "零件 1"
+                );
+              } else {
+                setToastMessage("请先上传或生成一张模型图片，再进入 2.5D 视差卡片工作台");
+                setTimeout(() => setToastMessage(null), 3000);
+                return;
+              }
+            }
+            setParallaxSourceOverride(sourceUrl || aiLiveStage?.generatedImageUrl || null);
+            setPosterInitialStyle("parallax");
+            setIsPosterModalOpen(true);
+          }}
           onStageStateChange={setAiLiveStage}
         />
       </div>
@@ -2060,20 +2118,25 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       </div>
       </div>
 
-      {/* Bottom-Right Floating Export Button (Unified 58x58 FAB, symmetric 24px bottom-right inset on desktop) */}
-      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-40 overflow-visible">
+      {/* Bottom-Right Floating Export Button (Unified 58x58 FAB, crisp high-contrast popover menu) */}
+      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-[65] overflow-visible">
         {showExportFabMenu && (
           <>
             <div
-              className="fixed inset-0 z-30"
+              className="fixed inset-0 z-40 bg-slate-950/12 dark:bg-black/30 backdrop-blur-[1px]"
               onClick={() => setShowExportFabMenu(false)}
             />
-            <div className="bp-subcard-lg absolute bottom-[70px] right-0 z-40 min-w-[225px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.16)] space-y-0.5 animate-fadeIn">
+            <div className="gk-fab-popover bp-subcard-lg absolute bottom-[72px] right-0 z-50 w-[284px] sm:w-[304px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2 shadow-[0_20px_48px_-12px_rgba(15,23,42,0.28)] space-y-1 animate-fadeIn">
+              <div className="px-2.5 pt-1 pb-1 text-[11px] font-black tracking-wide text-slate-400 dark:text-slate-500">
+                导出与分享工程
+              </div>
               <button
                 type="button"
                 onClick={async () => {
                   setShowExportFabMenu(false);
+                  setParallaxSourceOverride(null);
                   if (activePart) {
+                    setPosterInitialStyle("wireframe");
                     setIsPosterModalOpen(true);
                     return;
                   }
@@ -2084,27 +2147,84 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                       fallbackSrc,
                       aiLiveStage?.generatedLabel || "零件 1"
                     );
+                    setPosterInitialStyle("wireframe");
                     setIsPosterModalOpen(true);
                     return;
                   }
                   setToastMessage("请先上传至少一张零件底图或将 AI 效果图存为新零件，再导出方案名片");
                   setTimeout(() => setToastMessage(null), 3000);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-accent/10 transition cursor-pointer group"
               >
-                <QrCodeIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-                <span>导出涂装方案名片</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
+                  <QrCodeIcon className="h-[18px] w-[18px]" weight="bold" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                    导出涂装方案名片
+                  </span>
+                  <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
+                    高清长图 · 全息闪卡 · 扫码还原
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setShowExportFabMenu(false);
+                  setParallaxSourceOverride(null);
+                  if (activePart) {
+                    setPosterInitialStyle("parallax");
+                    setIsPosterModalOpen(true);
+                    return;
+                  }
+                  const fallbackSrc =
+                    aiLiveStage?.generatedImageUrl || aiLiveStage?.beforeSrc || "";
+                  if (fallbackSrc) {
+                    await handlePersistUploadedBaseImage(
+                      fallbackSrc,
+                      aiLiveStage?.generatedLabel || "零件 1"
+                    );
+                    setPosterInitialStyle("parallax");
+                    setIsPosterModalOpen(true);
+                    return;
+                  }
+                  setToastMessage("请先上传至少一张零件底图或生成 AI 效果图，再制作 2.5D 视差卡片");
+                  setTimeout(() => setToastMessage(null), 3000);
+                }}
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-amber-500/12 transition cursor-pointer group"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                  <SparkleIcon className="h-[18px] w-[18px]" weight="fill" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                    2.5D 视差卡片（Banana 3）
+                  </span>
+                  <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
+                    原生透明拆层 · 3D 法线点光源 · 独立 HTML
+                  </span>
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setShowExportFabMenu(false);
-                  exportGKMixArchive(project);
+                  exportGKMixArchive(project, safePartIdx);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-accent/10 transition cursor-pointer group"
               >
-                <DownloadSimpleIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-                <span>导出 .gkmix 工程文件</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                  <DownloadSimpleIcon className="h-[18px] w-[18px]" weight="bold" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                    导出 .gkmix 完整工程包
+                  </span>
+                  <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
+                    打包色卡叠加 · 取件表 · 视差图层 · 工序
+                  </span>
+                </span>
               </button>
             </div>
           </>
@@ -2187,13 +2307,32 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       {activePart && (
         <ProjectSharePosterModal
           isOpen={isPosterModalOpen}
-          onClose={() => setIsPosterModalOpen(false)}
+          onClose={() => {
+            setIsPosterModalOpen(false);
+            setParallaxSourceOverride(null);
+          }}
           project={project}
           part={activePart}
+          activePartIndex={safePartIdx}
+          onSelectPartIndex={(nextIdx) => {
+            setParallaxSourceOverride(null);
+            setActivePartIndex(nextIdx);
+          }}
           catalogPaints={catalogPaints}
           swatchSettings={swatchSettings}
           onUpdateSwatchSettings={onUpdateSwatchSettings}
+          onUpdatePartParallaxAssets={(targetPartId, nextAssets) => {
+            onUpdateProject((prevProj) => ({
+              ...prevProj,
+              updatedAt: Date.now(),
+              parts: prevProj.parts.map((p) =>
+                p.id === targetPartId ? { ...p, parallaxAssets: nextAssets } : p
+              ),
+            }));
+          }}
           onOpenSwatchEditor={() => setIsSwatchEditorOpen(true)}
+          initialStylePreset={posterInitialStyle}
+          parallaxSourceOverride={parallaxSourceOverride}
           lang={lang}
         />
       )}

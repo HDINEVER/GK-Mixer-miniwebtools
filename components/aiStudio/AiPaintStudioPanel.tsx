@@ -133,6 +133,7 @@ export interface AiStyleRefDockState {
   isSubStyleMulti: boolean;
   onSelectSubStyle: (subId: string) => void;
   processSummary: string;
+  activePosterTemplate?: PosterStyleTemplate;
 }
 
 export interface AiRenderHistoryItem {
@@ -600,6 +601,180 @@ export const AiLiveComparisonStage: React.FC<{
   );
 };
 
+/**
+ * 海报模板局部安全缩略图：
+ * - 若模板绑定了 `thumbImage`（如构成主义几何画报的局部非头部裁切图 `/ai-style-thumbs/poster_constructivist_geo.jpg`），直接展示裁切材质局部，避免完整机体与商标版权风险；
+ * - 其他内置模板与自定义模板采用 100% 原创无 IP 矢量微缩版式预览卡，直观传达构图、配色与版面氛围。
+ */
+const PosterTemplateThumb: React.FC<{
+  tpl: PosterStyleTemplate;
+  className?: string;
+}> = ({ tpl, className = "h-[58px] w-[44px]" }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [tpl.thumbImage]);
+
+  if (tpl.thumbImage && !imgFailed) {
+    return (
+      <div
+        className={`relative shrink-0 overflow-hidden rounded-lg border border-slate-300/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 ${className}`}
+      >
+        <img
+          src={tpl.thumbImage}
+          alt={`${tpl.name} 局部风格缩略图`}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+
+  const renderSvg = () => {
+    switch (tpl.id) {
+      case "enamel_pin_card":
+        return (
+          <svg viewBox="0 0 60 80" className="h-full w-full block" aria-hidden="true">
+            <rect width="60" height="80" fill="#ECEFF5" />
+            {/* Die-cut chamfered white hanging card */}
+            <polygon points="10,7 50,7 54,11 54,73 10,73 6,69 6,11" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
+            {/* Top mecha illustration strip */}
+            <polygon points="10,7 50,7 54,11 54,24 6,24 6,11" fill="#1E3A8A" />
+            <polygon points="28,7 50,7 54,11 54,24 38,24" fill="#3B82F6" opacity="0.85" />
+            <polygon points="18,12 26,12 24,20 16,20" fill="#F59E0B" />
+            {/* Hang slot */}
+            <rect x="13" y="10.5" width="12" height="3.2" rx="1.6" fill="#ECEFF5" />
+            {/* Red street label */}
+            <rect x="11" y="28" width="14" height="4.5" rx="1" fill="#EF4444" />
+            {/* Center glossy SD enamel pin emblem with drop shadow */}
+            <circle cx="31" cy="43" r="11" fill="#0F172A" opacity="0.14" />
+            <polygon points="30,30 39,36 37,48 23,48 21,36" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.4" strokeLinejoin="round" />
+            <polygon points="26,35 34,35 32,41 28,41" fill="#EF4444" />
+            <rect x="27" y="42" width="6" height="3" fill="#2563EB" />
+            {/* Graffiti accent & hazard stripes */}
+            <path d="M27 56 L36 52 L44 57 L48 53" stroke="#0F172A" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="11" y="54" width="11" height="3.2" rx="0.8" fill="#2563EB" />
+            <rect x="11" y="59" width="8" height="2.4" rx="0.6" fill="#94A3B8" />
+            <rect x="38" y="65" width="11" height="3.2" fill="#FACC15" />
+            <rect x="24" y="68" width="10" height="1.8" rx="0.9" fill="#EF4444" />
+          </svg>
+        );
+      case "sky_hobby_special":
+        return (
+          <svg viewBox="0 0 60 80" className="h-full w-full block" aria-hidden="true">
+            <defs>
+              <linearGradient id="gkSkyGrad" x1="0" y1="0" x2="0.4" y2="1">
+                <stop offset="0%" stopColor="#77ACE5" />
+                <stop offset="55%" stopColor="#CDE2F8" />
+                <stop offset="100%" stopColor="#F1F6FC" />
+              </linearGradient>
+            </defs>
+            <rect width="60" height="80" fill="url(#gkSkyGrad)" />
+            {/* Soft daylight cloud */}
+            <ellipse cx="44" cy="24" rx="20" ry="8" fill="#FFFFFF" opacity="0.72" />
+            <ellipse cx="16" cy="54" rx="18" ry="7" fill="#FFFFFF" opacity="0.68" />
+            {/* Giant blue Swiss issue number & diagonal stripes top-left */}
+            <text x="5" y="21" fill="#1D4ED8" opacity="0.78" fontSize="16" fontWeight="900" fontFamily="sans-serif">012</text>
+            <rect x="6" y="24" width="23" height="2.8" fill="#1D4ED8" opacity="0.72" />
+            <rect x="6" y="29" width="19" height="2" fill="#2563EB" opacity="0.58" />
+            <path d="M6 35 L9 32 M11 35 L14 32 M16 35 L19 32 M21 35 L24 32" stroke="#1D4ED8" strokeWidth="1.8" opacity="0.7" />
+            {/* Heroic low-angle rising mecha silhouette */}
+            <polygon points="24,80 31,42 46,35 60,44 60,80" fill="#1E293B" />
+            <polygon points="28,80 34,46 46,40 55,48 52,80" fill="#F8FAFC" />
+            <polygon points="36,44 45,41 44,53 35,55" fill="#2563EB" />
+            <polygon points="39,47 43,46 43,53 39,54" fill="#DC2626" />
+            <polygon points="48,37 59,28 57,41" fill="#E2E8F0" />
+          </svg>
+        );
+      case "dark_magazine_cover":
+        return (
+          <svg viewBox="0 0 60 80" className="h-full w-full block" aria-hidden="true">
+            <rect width="60" height="80" fill="#161920" />
+            {/* Giant bold white magazine masthead behind mecha head */}
+            <text x="4" y="22" fill="#FFFFFF" fontSize="18" fontWeight="900" letterSpacing="-1" fontFamily="sans-serif">GKM</text>
+            <rect x="44" y="4" width="12" height="16" fill="#CBD5E1" opacity="0.88" />
+            <text x="46" y="14" fill="#0F172A" fontSize="6.5" fontWeight="800" fontFamily="monospace">017</text>
+            {/* Dark studio full-body angular hero overlapping masthead */}
+            <polygon points="31,13 38,20 48,21 53,58 43,76 21,76 17,48 25,22" fill="#E2E8F0" />
+            <polygon points="26,25 40,25 38,39 24,39" fill="#1E293B" />
+            <polygon points="44,21 53,23 51,54 43,52" fill="#64748B" />
+            <polygon points="30,15 35,15 34,18 31,18" fill="#F97316" />
+            {/* Thin spaced horizontal feature title */}
+            <rect x="5" y="42" width="50" height="3.2" fill="#FFFFFF" opacity="0.92" />
+            {/* Lower-left editorial TOC lines */}
+            <rect x="5" y="56" width="13" height="2" fill="#FFFFFF" opacity="0.85" />
+            <rect x="5" y="60" width="17" height="1.5" fill="#94A3B8" opacity="0.75" />
+            <rect x="5" y="64" width="15" height="1.5" fill="#94A3B8" opacity="0.65" />
+            <rect x="5" y="68" width="19" height="1.5" fill="#94A3B8" opacity="0.55" />
+          </svg>
+        );
+      case "swiss_grain_archive":
+        return (
+          <svg viewBox="0 0 60 80" className="h-full w-full block" aria-hidden="true">
+            <rect width="60" height="80" fill="#8EA6CB" />
+            {/* Swiss grid hairlines & bold white title */}
+            <line x1="4" y1="6" x2="56" y2="6" stroke="#FFFFFF" strokeWidth="0.8" opacity="0.85" />
+            <text x="4" y="15" fill="#FFFFFF" fontSize="8.5" fontWeight="900" fontFamily="sans-serif">RX-SPEC</text>
+            <line x1="4" y1="19" x2="56" y2="19" stroke="#FFFFFF" strokeWidth="0.6" opacity="0.6" />
+            {/* Dramatic close-up dark angular bust */}
+            <polygon points="2,24 22,36 30,27 38,36 58,24 58,30 43,43 58,52 58,80 2,80 2,52 17,43 2,30" fill="#1E2534" />
+            {/* Glowing visor & inner core */}
+            <rect x="24" y="42" width="4.5" height="2.2" fill="#34D399" />
+            <rect x="31.5" y="42" width="4.5" height="2.2" fill="#34D399" />
+            <polygon points="28,45 32,45 31,52 29,52" fill="#EF4444" />
+            <rect x="25" y="55" width="23" height="13" rx="1.5" fill="#EF4444" opacity="0.88" />
+            {/* Crisp white orthographic schematic overlay */}
+            <circle cx="11" cy="54" r="4.5" fill="none" stroke="#FFFFFF" strokeWidth="0.9" />
+            <line x1="6.5" y1="54" x2="15.5" y2="54" stroke="#FFFFFF" strokeWidth="0.7" />
+            <rect x="37" y="65" width="16" height="8" rx="1.5" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
+            <line x1="4" y1="75" x2="56" y2="75" stroke="#FFFFFF" strokeWidth="0.6" opacity="0.7" />
+          </svg>
+        );
+      case "monochrome_chiaroscuro":
+        return (
+          <svg viewBox="0 0 60 80" className="h-full w-full block" aria-hidden="true">
+            <rect width="60" height="80" fill="#1D1E20" />
+            {/* Stark hard-edged chiaroscuro off-white silkscreen blocks */}
+            <polygon points="10,12 24,18 22,40 12,44 8,32" fill="#ECECE6" />
+            <polygon points="29,15 38,20 35,29 27,26" fill="#ECECE6" />
+            <polygon points="12,45 26,42 46,66 36,75 18,58" fill="#ECECE6" />
+            <polygon points="10,56 18,62 14,78 6,78" fill="#ECECE6" />
+            {/* Sharp ink cut lines */}
+            <line x1="16" y1="16" x2="15" y2="38" stroke="#1D1E20" strokeWidth="1.8" />
+            <line x1="20" y1="46" x2="38" y2="66" stroke="#1D1E20" strokeWidth="2.2" />
+            {/* Quiet minimal typography in black negative space */}
+            <text x="33" y="42" fill="#ECECE6" fontSize="9.5" fontWeight="900" fontFamily="sans-serif">08</text>
+            <rect x="46" y="36" width="9" height="1.5" fill="#ECECE6" opacity="0.85" />
+            <rect x="46" y="39.5" width="7" height="1.2" fill="#ECECE6" opacity="0.65" />
+          </svg>
+        );
+      default:
+        return (
+          <svg viewBox="0 0 60 80" className="h-full w-full block" aria-hidden="true">
+            <rect width="60" height="80" fill="#EFE6D5" />
+            <polygon points="0,48 48,0 60,0 60,18 14,64 0,64" fill="#1D4ED8" opacity="0.88" />
+            <polygon points="0,66 60,6 60,12 6,66" fill="#D97706" opacity="0.9" />
+            <line x1="6" y1="14" x2="26" y2="14" stroke="#1E293B" strokeWidth="0.9" opacity="0.5" />
+            <rect x="42" y="64" width="5" height="5" fill="#1D4ED8" />
+            <rect x="49" y="64" width="5" height="5" fill="#D97706" />
+            <rect x="42" y="71" width="5" height="5" fill="#334155" />
+            <rect x="49" y="71" width="5" height="5" fill="#94A3B8" />
+          </svg>
+        );
+    }
+  };
+
+  return (
+    <div
+      className={`relative shrink-0 overflow-hidden rounded-lg border border-slate-300/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 ${className}`}
+    >
+      {renderSvg()}
+    </div>
+  );
+};
+
 /** 停靠在左侧主舞台下方的「图2 · 当前风格缩略图」极简展示条（仅显示当前选中的风格缩略图 + 点击放大 + 上传自定义参考） */
 export const AiStyleRefDock: React.FC<{
   dock: AiStyleRefDockState;
@@ -608,17 +783,31 @@ export const AiStyleRefDock: React.FC<{
   if (dock.mode === "poster") {
     return (
       <div className="bp-subcard rounded-xl border border-slate-200/85 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 p-2.5 text-slate-800 dark:text-slate-100">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="bp-badge rounded bg-coral/12 border border-coral/30 px-2 py-0.5 text-[10px] font-black text-coral">
-            完整单幅海报模式
-          </span>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400">
-            单图直出完整单幅特色海报，不拼接、不拉伸主体比例，支持自定义新增提示词模板
-          </span>
-        </div>
-        <div className="mt-1 text-[10px] text-slate-600 dark:text-slate-300 truncate">
-          <span className="font-extrabold">当前海报模板：</span>
-          <span>{dock.processSummary}</span>
+        <div className="flex items-center gap-2.5">
+          {dock.activePosterTemplate && (
+            <PosterTemplateThumb tpl={dock.activePosterTemplate} className="h-[52px] w-[40px]" />
+          )}
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5">
+                <span className="bp-badge rounded bg-coral/12 border border-coral/30 px-2 py-0.5 text-[10px] font-black text-coral">
+                  完整单幅海报模式
+                </span>
+                {dock.activePosterTemplate?.compositionMode === "reframe" && (
+                  <span className="bp-badge rounded bg-indigo-500/12 border border-indigo-400/35 px-1.5 py-0.5 text-[9px] font-extrabold text-indigo-600 dark:text-indigo-300">
+                    专属海报镜头重构
+                  </span>
+                )}
+              </div>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                单图直出 · 推荐 Nano Banana 3
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-700 dark:text-slate-200 truncate">
+              <span className="font-extrabold">当前海报模板：</span>
+              <span>{dock.processSummary}</span>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -787,6 +976,7 @@ interface AiPaintStudioPanelProps {
   onReplaceCoverAndPartImage: (imageDataUrl: string, appliedLabel: string) => void;
   onAppendAsNewPart: (imageDataUrl: string, partName: string, appliedLabel: string) => void;
   onRestoreOriginalBeforeAi?: () => void;
+  onOpenParallaxCard?: (sourceImageUrl?: string) => void;
 }
 
 const RECHARGE_TIERS = [
@@ -807,6 +997,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   onReplaceCoverAndPartImage,
   onAppendAsNewPart,
   onRestoreOriginalBeforeAi,
+  onOpenParallaxCard,
 }) => {
   const hasStudioRawRef = Boolean(
     activePart?.studioSession?.rawSourceImageDataUrl &&
@@ -1745,7 +1936,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         size: renderQuality,
         aspectRatioOverride:
           mode === "poster" && posterAspect !== "auto" ? posterAspect : undefined,
-        preserveComposition: mode !== "poster" || posterAspect === "auto",
+        preserveComposition:
+          mode !== "poster" ||
+          (activePosterTemplate.compositionMode !== "reframe" && posterAspect === "auto"),
         background: isTransparentBg ? "transparent" : "auto",
         outputFormat: isTransparentBg ? "png" : undefined,
       });
@@ -2068,6 +2261,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         isSubStyleMulti,
         onSelectSubStyle: (id) => stageCallbacksRef.current.onSelectSubStyle(id),
         processSummary: processSummaryText,
+        activePosterTemplate,
       },
     });
   }, [
@@ -2101,6 +2295,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     siblingSubStylesDock,
     isSubStyleMulti,
     processSummaryText,
+    activePosterTemplate,
   ]);
 
   return (
@@ -2424,6 +2619,36 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   </button>
                 );
               })}
+            </div>
+
+            {/* Nano Banana 3 Exclusive 3D / Parallax Capabilities Spotlight */}
+            <div className="bp-subcard rounded-xl border border-amber-400/40 bg-amber-500/[0.06] dark:bg-amber-950/25 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="bp-badge rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-black text-amber-700 dark:text-amber-300">
+                    Nano Banana 3 新特性
+                  </span>
+                  <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
+                    原生 RGBA 透明拆层 · 3D 法线点光源 · 2.5D 视差卡片
+                  </span>
+                </div>
+                <p className="text-[10px] leading-snug text-slate-600 dark:text-slate-300">
+                  支持一键拆出透明主体 + 洁净补全底景、单图生成 3D 法线贴图实现 WebGL2 实时点光源打光，以及可改字换语、单独隐底框的 2.5D 视差收藏卡。
+                </p>
+              </div>
+              {onOpenParallaxCard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerTab(null);
+                    onOpenParallaxCard(generatedImageUrl || primaryBeforeSrc || undefined);
+                  }}
+                  className="bp-btn gk-btn-secondary shrink-0 inline-flex h-8 items-center justify-center gap-1 rounded-xl border border-amber-500/40 bg-white dark:bg-slate-900 px-3 text-[11px] font-black text-amber-700 dark:text-amber-300 hover:border-amber-500 transition cursor-pointer whitespace-nowrap"
+                >
+                  <SparkleIcon className="h-3.5 w-3.5" weight="fill" />
+                  <span>去制作 2.5D 视差卡片 →</span>
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -2852,20 +3077,20 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           </>
         )}
 
-        {/* Three Core Modes - Compact Pills */}
+        {/* Three Core Modes - Compact Single-Line Pills */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setMode("preset")}
-            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer flex items-center justify-between gap-1.5 min-w-0 ${
               mode === "preset"
                 ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/35 shadow-xs"
                 : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 hover:border-slate-300"
             }`}
           >
-            <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white min-w-0">
               <PaletteIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
-              <span>模式 1：素组/灰模一键涂装</span>
+              <span className="truncate whitespace-nowrap">模式 1：素组涂装</span>
             </span>
             {mode === "preset" && (
               <CheckCircleIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
@@ -2875,15 +3100,15 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           <button
             type="button"
             onClick={() => setMode("refine")}
-            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer flex items-center justify-between gap-1.5 min-w-0 ${
               mode === "refine"
                 ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/35 shadow-xs"
                 : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 hover:border-slate-300"
             }`}
           >
-            <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white min-w-0">
               <MagicWandIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
-              <span>模式 2：模拟上色边缘精修</span>
+              <span className="truncate whitespace-nowrap">模式 2：模拟精修</span>
             </span>
             {mode === "refine" && (
               <CheckCircleIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
@@ -2893,25 +3118,48 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           <button
             type="button"
             onClick={() => setMode("poster")}
-            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+            className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer flex items-center justify-between gap-1.5 min-w-0 ${
               mode === "poster"
                 ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/35 shadow-xs"
                 : "bp-subcard border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 hover:border-slate-300"
             }`}
           >
-            <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white min-w-0">
               <FrameCornersIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
-              <span>模式 3：特色模型海报</span>
+              <span className="truncate whitespace-nowrap">模式 3：特色海报</span>
             </span>
-            {mode === "poster" ? (
+            {mode === "poster" && (
               <CheckCircleIcon className="h-4 w-4 text-coral shrink-0" weight="fill" />
-            ) : (
-              <span className="bp-badge rounded bg-coral/12 px-1.5 py-0.5 font-mono text-[9px] font-black text-coral shrink-0">
-                单幅海报
-              </span>
             )}
           </button>
         </div>
+
+        {/* Nano Banana 3 Quick 2.5D Parallax Card Bridge (shown when Banana 3 is active or after generating an AI image) */}
+        {onOpenParallaxCard &&
+          (officialModel === "gemini-nano-banana-3" ||
+            (channel === "byok" && /nano-banana-3/i.test(byok.model || "")) ||
+            Boolean(generatedImageUrl)) && (
+          <div className="bp-subcard flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/[0.06] dark:bg-amber-950/25 px-3 py-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <SparkleIcon className="h-4 w-4 text-amber-500 shrink-0" weight="fill" />
+              <div className="min-w-0">
+                <div className="text-[11px] font-black text-slate-900 dark:text-white leading-tight truncate">
+                  Nano Banana 3 · 2.5D 视差卡片与 WebGL2 3D 打光
+                </div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight truncate">
+                  原生透明拆层 + 3D 法线点光源 + 可改字/隐底框，支持导出 4s 视频与独立 HTML 3D 卡片
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenParallaxCard(generatedImageUrl || primaryBeforeSrc || undefined)}
+              className="bp-pill inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/12 px-2.5 py-1 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <span>制作 2.5D 视差卡 →</span>
+            </button>
+          </div>
+        )}
 
         {/* Smart StudioSession Source Switcher */}
         {!customUploadedSrc && hasStudioRawRef && mode !== "poster" && (
@@ -3295,7 +3543,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {allPosterTemplates.map((tpl) => {
                       const active = activePosterTemplate.id === tpl.id;
                       return (
@@ -3310,57 +3558,60 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                               handleSelectPosterTemplate(tpl);
                             }
                           }}
-                          className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer flex flex-col gap-1 ${
+                          className={`rounded-xl border p-2 text-left transition cursor-pointer flex items-center gap-2.5 ${
                             active
                               ? "bp-subcard-active border-coral bg-white dark:bg-slate-900 ring-2 ring-coral/30"
                               : "bp-subcard border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 hover:border-slate-300"
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-1.5">
-                            <span className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white leading-tight truncate">
-                              {tpl.name}
-                            </span>
-                            <div className="flex items-center gap-1 shrink-0">
-                              {tpl.isCustom && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleEditCustomPosterTemplate(tpl);
-                                    }}
-                                    className="rounded p-0.5 text-slate-400 hover:text-coral cursor-pointer"
-                                    title="编辑模板提示词"
-                                  >
-                                    <PencilSimpleIcon className="h-3 w-3" weight="bold" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDeleteCustomPosterTemplate(tpl.id);
-                                    }}
-                                    className="rounded p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
-                                    title="删除自定义模板"
-                                  >
-                                    <TrashIcon className="h-3 w-3" weight="bold" />
-                                  </button>
-                                </>
-                              )}
-                              <span
-                                className={`bp-badge rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
-                                  active
-                                    ? "bp-badge-accent bg-coral text-white"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                                }`}
-                              >
-                                {active ? "✓" : tpl.badge}
+                          <PosterTemplateThumb tpl={tpl} className="h-[58px] w-[44px]" />
+                          <div className="min-w-0 flex-1 flex flex-col gap-1">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white leading-tight truncate">
+                                {tpl.name}
                               </span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {tpl.isCustom && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleEditCustomPosterTemplate(tpl);
+                                      }}
+                                      className="rounded p-0.5 text-slate-400 hover:text-coral cursor-pointer"
+                                      title="编辑模板提示词"
+                                    >
+                                      <PencilSimpleIcon className="h-3 w-3" weight="bold" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDeleteCustomPosterTemplate(tpl.id);
+                                      }}
+                                      className="rounded p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                      title="删除自定义模板"
+                                    >
+                                      <TrashIcon className="h-3 w-3" weight="bold" />
+                                    </button>
+                                  </>
+                                )}
+                                <span
+                                  className={`bp-badge rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0 ${
+                                    active
+                                      ? "bp-badge-accent bg-coral text-white"
+                                      : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                  }`}
+                                >
+                                  {active ? "✓" : tpl.badge}
+                                </span>
+                              </div>
                             </div>
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-snug">
+                              {tpl.desc}
+                            </p>
                           </div>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 leading-snug">
-                            {tpl.desc}
-                          </p>
                         </div>
                       );
                     })}
@@ -4254,8 +4505,8 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         {/* Compact Active Engine Bar + Sticky Output Resolution & Generate Action Footer */}
         <GlisseClearWrapper
           variant="clear"
-          className="gk-glisse-sticky-dock gk-ai-sticky-dock sticky bottom-3 z-20 lg:mr-[78px] rounded-[24px] p-2.5 space-y-2"
-          fallbackClassName="bp-subcard-lg gk-ai-sticky-dock sticky bottom-3 z-20 lg:mr-[78px] rounded-2xl border border-slate-300/90 dark:border-slate-600/85 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-2.5 space-y-2 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.10),0_12px_30px_-8px_rgba(15,23,42,0.18)]"
+          className="gk-glisse-sticky-dock gk-ai-sticky-dock sticky bottom-[calc(4.25rem_+_max(0.75rem,env(safe-area-inset-bottom,0.75rem)))] lg:bottom-3 z-30 mr-[84px] lg:mr-[78px] rounded-[22px] sm:rounded-[24px] p-2 sm:p-2.5 space-y-1.5 sm:space-y-2"
+          fallbackClassName="bp-subcard-lg gk-ai-sticky-dock sticky bottom-[calc(4.25rem_+_max(0.75rem,env(safe-area-inset-bottom,0.75rem)))] lg:bottom-3 z-30 mr-[84px] lg:mr-[78px] rounded-2xl border border-slate-300/90 dark:border-slate-600/85 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-2 sm:p-2.5 space-y-1.5 sm:space-y-2 shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.10),0_12px_30px_-8px_rgba(15,23,42,0.18)]"
         >
           {channel === "official" && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -4271,7 +4522,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                   mode !== "poster" &&
                   bgId === "transparent" && (
                   <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                    （透明 PNG 请切换 GPT Image 2.6 或 Seedream 5.5）
+                    （透明 PNG 请切换 Nano Banana 3 或 GPT Image 2.6）
                   </span>
                 )}
               </div>
@@ -4348,7 +4599,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
               type="button"
               disabled={rendering || removingRefBg || !primaryBeforeSrc}
               onClick={handleStartRender}
-              className="sm:col-span-7 gk-btn-primary w-full inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-coral hover:opacity-95 disabled:opacity-50 px-4 text-sm font-black text-white transition active:scale-[0.99] cursor-pointer"
+              className="sm:col-span-7 gk-btn-primary w-full inline-flex min-h-[42px] sm:min-h-[44px] items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-coral hover:opacity-95 disabled:opacity-50 px-3 sm:px-4 text-xs sm:text-sm font-black text-white transition active:scale-[0.99] cursor-pointer"
             >
               {rendering ? (
                 <>

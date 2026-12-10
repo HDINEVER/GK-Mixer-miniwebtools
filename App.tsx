@@ -2333,16 +2333,39 @@ const App: React.FC = () => {
       {/* Header with iOS 26/27 Soft Progressive Blur Edge Effect (or Mobile-Only Floating 3-Bar Square Button on non-tab-bar mobile views when Top Bar is Hidden; on Workbench/Tuning & Desktop it sits inline with Top Tabs) */}
       {hideTopBar ? (
         mobileMainTab !== 'workbench' && mobileMainTab !== 'tuning' ? (
-          <button
-            type="button"
-            onClick={() => setIsSettingsOpen(true)}
-            style={{ top: 'calc(var(--mobile-hide-topbar-pt, 44px) + 6px)', right: '16px' }}
-            className={`lg:hidden fixed z-[45] flex h-9 w-9 items-center justify-center transition-all active:scale-[0.96] cursor-pointer ${mobileSettingsBtnStyleClass}`}
-            title={lang === 'zh' ? '打开软件设置 (当前已隐藏顶部栏)' : 'Open Settings'}
-            aria-label="Open Settings"
-          >
-            <ListIcon className="w-4 h-4" weight="bold" />
-          </button>
+          uiStyle === 'glisse' ? (
+            <div
+              style={{ top: 'calc(var(--mobile-hide-topbar-pt, 44px) + 6px)', right: '16px' }}
+              className="lg:hidden fixed z-[45]"
+            >
+              <Glass
+                variant="clear"
+                interactive
+                className="gk-glisse-circle-btn h-9 w-9 aspect-square shrink-0 rounded-full flex items-center justify-center"
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="h-full w-full flex items-center justify-center rounded-full text-slate-900 dark:text-white cursor-pointer"
+                  title={lang === 'zh' ? '打开软件设置 (当前已隐藏顶部栏)' : 'Open Settings'}
+                  aria-label="Open Settings"
+                >
+                  <ListIcon className="w-4 h-4" weight="bold" />
+                </button>
+              </Glass>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              style={{ top: 'calc(var(--mobile-hide-topbar-pt, 44px) + 6px)', right: '16px' }}
+              className={`lg:hidden fixed z-[45] flex h-9 w-9 items-center justify-center transition-all active:scale-[0.96] cursor-pointer ${mobileSettingsBtnStyleClass}`}
+              title={lang === 'zh' ? '打开软件设置 (当前已隐藏顶部栏)' : 'Open Settings'}
+              aria-label="Open Settings"
+            >
+              <ListIcon className="w-4 h-4" weight="bold" />
+            </button>
+          )
         ) : null
       ) : (
         <header className="gk-app-header gk-header sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)] transition-all duration-300 bg-gradient-to-b from-white/90 via-white/65 to-transparent dark:from-slate-950/90 dark:via-slate-950/65 dark:to-transparent backdrop-blur-xl">
@@ -2639,24 +2662,26 @@ const App: React.FC = () => {
             ) : (
                 <div className="flex flex-col gap-4">
                     {/* Toolbar */}
-                    <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-800 p-2 rounded-lg" data-image-toolbar="true">
-                        <div className="flex flex-wrap gap-2">
-                            <button onClick={handleZoomIn} className="gk-btn-secondary px-2 py-1 bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs rounded border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap">{t.zoomIn}</button>
-                            <button onClick={handleZoomOut} className="gk-btn-secondary px-2 py-1 bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs rounded border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap">{t.zoomOut}</button>
-                            <button onClick={handleReset} className="gk-btn-secondary px-2 py-1 bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs rounded border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap">{t.reset}</button>
+                    <div className="bp-subcard flex justify-between items-start sm:items-center gap-2 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/70" data-image-toolbar="true">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                            <button type="button" onClick={handleZoomIn} className="bp-btn gk-btn-secondary inline-flex items-center justify-center h-7 px-2.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap cursor-pointer">{t.zoomIn}</button>
+                            <button type="button" onClick={handleZoomOut} className="bp-btn gk-btn-secondary inline-flex items-center justify-center h-7 px-2.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap cursor-pointer">{t.zoomOut}</button>
+                            <button type="button" onClick={handleReset} className="bp-btn gk-btn-secondary inline-flex items-center justify-center h-7 px-2.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap cursor-pointer">{t.reset}</button>
                             <button
+                                type="button"
                                 onClick={() => changeImageInputRef.current?.click()}
-                                className="gk-btn-secondary px-2 py-1 bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs rounded border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap"
+                                className="bp-btn gk-btn-secondary inline-flex items-center justify-center h-7 px-2.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap cursor-pointer"
                             >
                                 {t.changeImage}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => sourceImage && handleSendImageToColoring(sourceImage, '取色画布源图')}
-                                className="gk-btn-primary px-2.5 py-1 bg-[var(--accent-color)] text-white text-xs font-extrabold rounded border border-transparent hover:opacity-95 whitespace-nowrap cursor-pointer"
+                                className="gk-btn-primary inline-flex items-center justify-center gap-1.5 h-7 px-3 bg-[var(--accent-color)] text-white text-xs font-extrabold rounded-lg border border-transparent hover:opacity-95 whitespace-nowrap cursor-pointer"
                                 title="将当前源图像一键发送至 AI 试色台进行分件改色与光影预览"
                             >
-                                🎨 {lang === 'zh' ? '试色改色' : 'Color Studio'}
+                                <PaletteIcon className="w-3.5 h-3.5 shrink-0" weight="duotone" />
+                                <span>{lang === 'zh' ? '试色改色' : 'Color Studio'}</span>
                             </button>
                             <button
                                 type="button"
@@ -2664,10 +2689,11 @@ const App: React.FC = () => {
                                   setSwatchEditorMode('pro');
                                   setIsSwatchEditorOpen(true);
                                 }}
-                                className="gk-btn-secondary px-2.5 py-1 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 text-xs font-extrabold rounded border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap cursor-pointer"
+                                className="bp-btn gk-btn-secondary inline-flex items-center justify-center gap-1.5 h-7 px-3 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 text-xs font-extrabold rounded-lg border border-slate-200 dark:border-slate-600 hover:border-coral whitespace-nowrap cursor-pointer"
                                 title="拓展图片外部留白尺寸（支持白/黑/原图色）并编辑悬浮色卡排版"
                             >
-                                ✂️ {lang === 'zh' ? '扩边/色卡排版' : 'Expand & Swatches'}
+                                <SwatchesIcon className="w-3.5 h-3.5 shrink-0 text-accent dark:text-accent-light" weight="duotone" />
+                                <span>{lang === 'zh' ? '扩边/色卡排版' : 'Expand & Swatches'}</span>
                             </button>
                             <input
                                 ref={changeImageInputRef}
@@ -2684,16 +2710,17 @@ const App: React.FC = () => {
                                 }}
                             />
                         </div>
-                        <button 
+                        <button
+                            type="button"
                             onClick={() => {
                               setSourceImage(null);
                               setIsPicking(false); // Stop picking mode
                               // Keep colors data - don't clear setColors([])
                             }}
-                            className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 text-slate-400 hover:text-red-500 rounded transition-colors"
+                            className="bp-delete-btn shrink-0 flex h-7 w-7 items-center justify-center hover:bg-red-100 dark:hover:bg-red-900/30 text-slate-400 hover:text-red-500 rounded-full transition-colors cursor-pointer"
                             title={lang === 'zh' ? '关闭图片 (保留颜色)' : lang === 'ja' ? '画像を閉じる (色を保持)' : 'Close image (keep colors)'}
                         >
-                            <XIcon className="w-4 h-4" />
+                            <XIcon className="w-3.5 h-3.5" weight="bold" />
                         </button>
                     </div>
 
@@ -3960,6 +3987,7 @@ const App: React.FC = () => {
                           lang={lang}
                           isWideMode={isWideVisualizer}
                           onToggleWideMode={workflowMode === 'pro' ? () => setIsWideVisualizer((v) => !v) : undefined}
+                          isMobileTopBarHidden={hideTopBar}
                           focusProjectId={focusProjectId}
                           onClearFocusProject={() => setFocusProjectId(null)}
                           onSendImageToColoring={handleSendImageToColoring}

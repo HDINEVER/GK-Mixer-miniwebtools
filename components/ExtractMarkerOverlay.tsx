@@ -712,24 +712,24 @@ const SwatchCard = React.memo<{
           : "bg-white dark:bg-slate-900 border-[1.5px] border-slate-900 dark:border-slate-500"
       } ${active ? "bp-floating-swatch-active ring-2 ring-[var(--accent-color)] border-[var(--accent-color)]" : ""}`}
     >
+      {/* Inner clip shell guarantees inner swatch, additives strip, and tonal bar match outer corners 1:1 without overflow */}
+      <div className="bp-floating-swatch-clip flex h-full w-full flex-col overflow-hidden rounded-[8.5px]">
       {/* Main Body with Strict 1:1 Pixel Metrics matching exportAnnotatedImage.ts */}
       <div
-        style={{ height: `${baseH}px` }}
-        className="bp-floating-swatch-body flex w-full items-stretch overflow-hidden rounded-t-[8.5px]"
+        className="bp-floating-swatch-body flex w-full flex-1 min-h-0 items-stretch overflow-hidden"
       >
         {/* Left Pure Color Swatch Block (46px wide, no bottle thumbnail inside card) */}
         <div
           style={{
             width: `${swatchW}px`,
-            height: `${baseH}px`,
             backgroundColor: paintHex,
             padding: "3px",
           }}
-          className={`bp-floating-swatch-thumb relative flex flex-shrink-0 items-end justify-start overflow-hidden border-r-[1.5px] ${
+          className={`bp-floating-swatch-thumb relative flex h-full flex-shrink-0 items-end justify-start overflow-hidden border-r-[1.5px] ${
             glassEffect
               ? "border-black/15 dark:border-white/15"
               : "border-slate-900/85 dark:border-slate-600"
-          } ${!hasTonal && additives.length === 0 ? "rounded-bl-[8.5px]" : ""}`}
+          }`}
         >
           {/* Inner subtle highlight sheen */}
           <div
@@ -815,7 +815,7 @@ const SwatchCard = React.memo<{
             glassEffect
               ? "border-black/15 dark:border-white/15"
               : "border-slate-900/75 dark:border-slate-600"
-          } ${!hasTonal ? "rounded-b-[8.5px]" : ""}`}
+          }`}
           style={{
             height: `${formulaH}px`,
             backgroundColor: "rgba(15, 23, 42, 0.035)",
@@ -905,7 +905,7 @@ const SwatchCard = React.memo<{
       {/* Optional 3-Step Tonal Gradient Bar at bottom */}
       {hasTonal && marker.tonalGradient && (
         <div
-          className="bp-floating-swatch-tonal flex w-full shrink-0 overflow-hidden rounded-b-[8.5px] border-t border-slate-900/20"
+          className="bp-floating-swatch-tonal flex w-full shrink-0 overflow-hidden border-t border-slate-900/20"
           style={{ height: "12px" }}
         >
           {marker.tonalGradient.map((step) => (
@@ -918,6 +918,7 @@ const SwatchCard = React.memo<{
           ))}
         </div>
       )}
+      </div>
 
       {/* Remove button */}
       {showRemove && (

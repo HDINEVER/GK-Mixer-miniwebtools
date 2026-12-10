@@ -1022,6 +1022,9 @@ html.dark[data-ui-style="blueprint"] .bp-floating-swatch-active {
   border: 2px solid var(--accent-color) !important;
   box-shadow: 3px 3px 0px #020617 !important;
 }
+html[data-ui-style="blueprint"] .bp-floating-swatch-clip {
+  border-radius: 2.5px !important;
+}
 html[data-ui-style="blueprint"] .bp-floating-swatch-body {
   border-top-left-radius: 2.5px !important;
   border-top-right-radius: 2.5px !important;
@@ -2041,6 +2044,9 @@ html[data-ui-style="craft"] .bp-floating-swatch-active {
   border: 1.5px solid var(--accent-color) !important;
   box-shadow: var(--neu-inset-shadow-sm) !important;
 }
+html[data-ui-style="craft"] .bp-floating-swatch-clip {
+  border-radius: 13px !important;
+}
 
 /* 10. Swatches & Matrix Cells (Soft Extruded Bevel Frame around Color Wells) */
 html[data-ui-style="craft"] .bp-swatch,
@@ -2696,6 +2702,7 @@ html[data-ui-style="ascii"] .bp-floating-swatch-active {
   border: 2px solid var(--accent-color) !important;
   box-shadow: 3px 3px 0px 0px var(--accent-color) !important;
 }
+html[data-ui-style="ascii"] .bp-floating-swatch-clip,
 html[data-ui-style="ascii"] .bp-floating-swatch-body,
 html[data-ui-style="ascii"] .bp-floating-swatch-thumb,
 html[data-ui-style="ascii"] .bp-floating-swatch-tonal {
@@ -3468,6 +3475,7 @@ html[data-ui-style="catalog"] .bp-floating-swatch-active {
   color: var(--ft-stage-ink) !important;
   box-shadow: none !important;
 }
+html[data-ui-style="catalog"] .bp-floating-swatch-clip,
 html[data-ui-style="catalog"] .bp-floating-swatch-body,
 html[data-ui-style="catalog"] .bp-floating-swatch-thumb,
 html[data-ui-style="catalog"] .bp-floating-swatch-tonal {
@@ -5231,6 +5239,46 @@ html[data-ui-style="catalog"] .bp-hover-popover-hex {
   box-shadow: none !important;
 }
 
+/* Liquid Glass / Frosted Glass (data-ui-style="glass") */
+html[data-ui-style="glass"] .bp-hover-popover {
+  border-radius: 20px !important;
+  border: 0.75px solid rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.66) !important;
+  backdrop-filter: blur(22px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.92),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08),
+    0 18px 40px -10px rgba(15, 23, 42, 0.2) !important;
+}
+html.dark[data-ui-style="glass"] .bp-hover-popover {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background: rgba(24, 24, 30, 0.64) !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.22),
+    0 0 0 0.5px rgba(255, 255, 255, 0.1),
+    0 22px 48px -10px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-ui-style="glass"] .bp-hover-popover-stage,
+html[data-ui-style="glass"] .bp-hover-popover-meta {
+  background: transparent !important;
+}
+html[data-ui-style="glass"] .bp-hover-popover-meta {
+  border-top-color: rgba(15, 23, 42, 0.08) !important;
+}
+html.dark[data-ui-style="glass"] .bp-hover-popover-meta {
+  border-top-color: rgba(255, 255, 255, 0.12) !important;
+}
+html[data-ui-style="glass"] .bp-hover-popover-hex {
+  border-radius: 9999px !important;
+}
+html[data-ui-style="glass"] .bp-hover-popover-stage img {
+  mix-blend-mode: multiply;
+}
+html.dark[data-ui-style="glass"] .bp-hover-popover-stage img {
+  mix-blend-mode: normal;
+}
+
 /* --- 18.6 Live Gradient Sliders (Mixbox Ratio Slider & 360° Hue Slider) --- */
 html[data-ui-style="blueprint"] .bp-gradient-slider-track {
   border-radius: 3px !important;
@@ -6287,6 +6335,30 @@ html[data-ui-style="glisse"] .bp-segmented {
   padding: 3px !important;
 }
 
+/* Multi-row segmented grids (e.g. 2x4 Holo presets, 2x3 UI styles, 2x2 ColorRamp):
+   Use concentric rounded-rectangle radii (15px outer - 4px padding = 11px inner)
+   instead of 9999px stadium capsules that clip corner items. */
+html[data-ui-style="glisse"] .bp-segmented.bp-segmented-grid,
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-2:has(> :nth-child(3)),
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-3:has(> :nth-child(4)),
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-4:has(> :nth-child(5)) {
+  border-radius: 15px !important;
+  padding: 4px !important;
+  corner-shape: round !important;
+}
+
+html[data-ui-style="glisse"] .bp-segmented.bp-segmented-grid .bp-segmented-item,
+html[data-ui-style="glisse"] .bp-segmented.bp-segmented-grid .bp-segmented-item-active,
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-2:has(> :nth-child(3)) .bp-segmented-item,
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-2:has(> :nth-child(3)) .bp-segmented-item-active,
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-3:has(> :nth-child(4)) .bp-segmented-item,
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-3:has(> :nth-child(4)) .bp-segmented-item-active,
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-4:has(> :nth-child(5)) .bp-segmented-item,
+html[data-ui-style="glisse"] .bp-segmented.grid.grid-cols-4:has(> :nth-child(5)) .bp-segmented-item-active {
+  border-radius: 11px !important;
+  corner-shape: round !important;
+}
+
 html.dark[data-ui-style="glisse"] .gk-tab-bar,
 html.dark[data-ui-style="glisse"] .bp-segmented {
   border-color: rgba(255, 255, 255, 0.11) !important;
@@ -6347,6 +6419,7 @@ html.dark[data-ui-style="glisse"] .bp-segmented-item-active {
    Zero per-button GPU backdrop-filter passes = 120fps tab switches & drawer slides */
 html[data-ui-style="glisse"] .bp-pill,
 html[data-ui-style="glisse"] .bp-btn,
+html[data-ui-style="glisse"] .gk-btn-secondary,
 html[data-ui-style="glisse"] .gk-mech-btn,
 html[data-ui-style="glisse"] .bp-use-btn {
   border-radius: 9999px !important;
@@ -6376,6 +6449,7 @@ html[data-ui-style="glisse"] .bp-use-btn {
 
 html.dark[data-ui-style="glisse"] .bp-pill,
 html.dark[data-ui-style="glisse"] .bp-btn,
+html.dark[data-ui-style="glisse"] .gk-btn-secondary,
 html.dark[data-ui-style="glisse"] .gk-mech-btn,
 html.dark[data-ui-style="glisse"] .bp-use-btn {
   background: linear-gradient(
@@ -6394,6 +6468,7 @@ html.dark[data-ui-style="glisse"] .bp-use-btn {
 @media (hover: hover) {
   html[data-ui-style="glisse"] .bp-pill:not(:disabled):hover,
   html[data-ui-style="glisse"] .bp-btn:not(:disabled):hover,
+  html[data-ui-style="glisse"] .gk-btn-secondary:not(:disabled):hover,
   html[data-ui-style="glisse"] .gk-mech-btn:not(:disabled):hover,
   html[data-ui-style="glisse"] .bp-use-btn:not(:disabled):hover {
     background: linear-gradient(
@@ -6412,6 +6487,7 @@ html.dark[data-ui-style="glisse"] .bp-use-btn {
   }
   html.dark[data-ui-style="glisse"] .bp-pill:not(:disabled):hover,
   html.dark[data-ui-style="glisse"] .bp-btn:not(:disabled):hover,
+  html.dark[data-ui-style="glisse"] .gk-btn-secondary:not(:disabled):hover,
   html.dark[data-ui-style="glisse"] .gk-mech-btn:not(:disabled):hover,
   html.dark[data-ui-style="glisse"] .bp-use-btn:not(:disabled):hover {
     background: linear-gradient(
@@ -6427,6 +6503,7 @@ html[data-ui-style="glisse"] :where(
   .bp-pill,
   .bp-pill-active,
   .bp-btn,
+  .gk-btn-secondary,
   .gk-mech-btn,
   .gk-btn-primary,
   .gk-mech-primary,
@@ -6570,8 +6647,35 @@ html[data-ui-style="glisse"] .bp-fader-track,
 html[data-ui-style="glisse"] .bp-ribbon-track,
 html[data-ui-style="glisse"] .bp-waterfall-band {
   border-radius: 9999px !important;
+  overflow: hidden !important;
+  background-clip: padding-box !important;
   border: 0.5px solid var(--gl-sub-border) !important;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.09) !important;
+}
+html[data-ui-style="glisse"] .bp-ribbon-identity,
+html[data-ui-style="glisse"] .bp-ribbon-readout {
+  border-radius: 9999px !important;
+}
+html[data-ui-style="glisse"] .bp-waterfall-band.bp-waterfall-plate {
+  border-radius: 18px !important;
+  corner-shape: squircle;
+}
+html[data-ui-style="glisse"] .bp-waterfall-plate .bp-plate-chip {
+  position: relative;
+  z-index: 2;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.92) !important;
+  color: #0f172a !important;
+  backdrop-filter: blur(10px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+html.dark[data-ui-style="glisse"] .bp-waterfall-plate .bp-plate-chip {
+  background: rgba(15, 23, 42, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
 }
 
 html[data-ui-style="glisse"] .bp-beaker-vessel {
@@ -6612,6 +6716,66 @@ html[data-ui-style="glisse"] .bp-compare-readout {
 /* 9.5. Coloring Studio Floating Tool Dock — Unified Concentric Clear Liquid Glass Capsule
    Eliminates double-bordered "circles inside a box": outer capsule IS the single clear glass
    shell, inactive tools are borderless transparent ghost circles, active tool is a luminous lens. */
+html[data-ui-style="glisse"] .bp-floating-swatch {
+  border-radius: 14px !important;
+  corner-shape: squircle;
+  border: 0 !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(185%) !important;
+  box-shadow:
+    0 0 0 0.75px rgba(255, 255, 255, 0.72),
+    0 10px 26px -6px rgba(15, 23, 42, 0.34),
+    0 2px 6px rgba(15, 23, 42, 0.14) !important;
+}
+html.dark[data-ui-style="glisse"] .bp-floating-swatch {
+  background: rgba(24, 24, 30, 0.86) !important;
+  box-shadow:
+    0 0 0 0.75px rgba(255, 255, 255, 0.22),
+    0 12px 28px -6px rgba(0, 0, 0, 0.56),
+    0 2px 6px rgba(0, 0, 0, 0.32) !important;
+}
+html[data-ui-style="glisse"] .bp-floating-swatch-active {
+  box-shadow:
+    0 0 0 2px var(--accent-color),
+    0 12px 28px -6px color-mix(in srgb, var(--accent-color) 42%, rgba(15, 23, 42, 0.36)) !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+html[data-ui-style="glisse"] .bp-floating-swatch .bp-floating-swatch-clip {
+  position: relative;
+  border-radius: 14px !important;
+  corner-shape: squircle;
+}
+html[data-ui-style="glisse"] .bp-floating-swatch .bp-floating-swatch-clip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+  z-index: 20;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.85),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.55);
+}
+html.dark[data-ui-style="glisse"] .bp-floating-swatch .bp-floating-swatch-clip::after {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.14);
+}
+html[data-ui-style="glisse"] .bp-floating-swatch-body,
+html[data-ui-style="glisse"] .bp-floating-swatch-thumb,
+html[data-ui-style="glisse"] .bp-floating-swatch-tonal {
+  border-radius: 0 !important;
+}
+html[data-ui-style="glisse"] .bp-floating-swatch-thumb {
+  border-right: 0.75px solid rgba(15, 23, 42, 0.12) !important;
+  padding: 4px 4px 5px 6px !important;
+}
+html.dark[data-ui-style="glisse"] .bp-floating-swatch-thumb {
+  border-right-color: rgba(255, 255, 255, 0.14) !important;
+}
+
 html[data-ui-style="glisse"] .bp-floating-panel:not(.bp-floating-dock) {
   border-radius: 22px !important;
   corner-shape: squircle;
@@ -6900,30 +7064,105 @@ html[data-ui-style="catalog"] .gk-pauldron-studio .gk-3d-layer-toggle-on {
 
 /* 9.8. Floating Paint Bottle Hover Popover (<Glass variant="clear"> via 0kzh/glisse) */
 html[data-ui-style="glisse"] .gk-glisse-hover-popover {
-  --lg-blur: 3px;
+  position: fixed !important;
+  --lg-blur: 14px;
   corner-shape: squircle;
-  background-color: rgba(255, 255, 255, 0.24);
+  background-color: rgba(244, 247, 252, 0.36) !important;
+  background-image: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.14) 46%,
+    rgba(255, 255, 255, 0.32) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(210%) !important;
+  backdrop-filter: blur(16px) saturate(210%) !important;
   box-shadow:
-    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0.75px rgba(255, 255, 255, 0.55),
-    0 0 0 0.75px rgba(0, 0, 0, 0.1),
-    0 18px 42px -10px rgba(15, 23, 42, 0.22),
-    0 2px 6px rgba(0, 0, 0, 0.06);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.62),
+    0 0 0 0.75px rgba(15, 23, 42, 0.11),
+    0 20px 44px -10px rgba(15, 23, 42, 0.24),
+    0 3px 10px rgba(0, 0, 0, 0.08) !important;
 }
 
 html.dark[data-ui-style="glisse"] .gk-glisse-hover-popover {
-  --lg-blur: 3px;
-  background-color: rgba(24, 24, 30, 0.34);
+  --lg-blur: 14px;
+  background-color: rgba(24, 24, 30, 0.46) !important;
+  background-image: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(255, 255, 255, 0.1) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) !important;
+  backdrop-filter: blur(18px) saturate(190%) !important;
   box-shadow:
-    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.24),
-    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.08),
-    0 0 0 0.75px rgba(255, 255, 255, 0.15),
-    0 22px 48px -10px rgba(0, 0, 0, 0.72);
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.26),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.1),
+    0 0 0 0.75px rgba(255, 255, 255, 0.16),
+    0 22px 48px -10px rgba(0, 0, 0, 0.72) !important;
 }
 
 html[data-ui-style="glisse"] .gk-glisse-hover-popover .bp-hover-popover-stage,
 html[data-ui-style="glisse"] .gk-glisse-hover-popover .bp-hover-popover-meta {
   background: transparent !important;
+}
+html[data-ui-style="glisse"] .gk-glisse-hover-popover .bp-hover-popover-stage img {
+  mix-blend-mode: multiply;
+}
+html.dark[data-ui-style="glisse"] .gk-glisse-hover-popover .bp-hover-popover-stage img {
+  mix-blend-mode: normal;
+}
+
+/* 9.9. Floating FAB Action Popover Menus (Project Detail Export + Project Library Add/Import)
+   Uses high-opacity frosted Liquid Glass so dense underlying page text/buttons NEVER bleed through. */
+html[data-ui-style="glisse"] .gk-fab-popover {
+  border-radius: 22px !important;
+  corner-shape: squircle;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  border: 0.75px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.98),
+    0 0 0 0.75px rgba(15, 23, 42, 0.08),
+    0 20px 46px -12px rgba(15, 23, 42, 0.28),
+    0 4px 12px -2px rgba(15, 23, 42, 0.1) !important;
+}
+html.dark[data-ui-style="glisse"] .gk-fab-popover {
+  background: rgba(22, 24, 34, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
+    0 0 0 0.75px rgba(255, 255, 255, 0.1),
+    0 24px 52px -12px rgba(0, 0, 0, 0.72) !important;
+}
+html[data-ui-style="glass"] .gk-fab-popover {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(20px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
+  box-shadow: 0 18px 42px -10px rgba(15, 23, 42, 0.24) !important;
+}
+html.dark[data-ui-style="glass"] .gk-fab-popover {
+  background: rgba(15, 23, 42, 0.94) !important;
+  box-shadow: 0 22px 48px -10px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Portrait / Mobile (< 1024px) Project Detail Top Bar:
+   Unbox the redundant outer card wrapper so pills sit cleanly on a single row alongside [☰] without double nesting. */
+@media (max-width: 1023px) {
+  html[data-ui-style] .bp-subcard-lg.gk-project-topbar,
+  html.dark[data-ui-style] .bp-subcard-lg.gk-project-topbar {
+    background: transparent !important;
+    border-color: transparent !important;
+    border-width: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-radius: 0 !important;
+    padding-left: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
 }
 
 /* 10. Accessibility: Reduced Transparency & Reduced Motion */
@@ -6942,6 +7181,7 @@ html[data-ui-style="glisse"] .gk-glisse-hover-popover .bp-hover-popover-meta {
   html[data-ui-style="glisse"] .bp-project-card,
   html[data-ui-style="glisse"] .bp-pill,
   html[data-ui-style="glisse"] .bp-btn,
+  html[data-ui-style="glisse"] .gk-btn-secondary,
   html[data-ui-style="glisse"] .gk-btn-primary,
   html[data-ui-style="glisse"] .bp-fab {
     transition: none !important;

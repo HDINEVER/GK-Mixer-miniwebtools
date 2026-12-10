@@ -63,6 +63,7 @@ interface ProjectLibraryViewProps {
   onClearFocusProject?: () => void;
   isWideMode?: boolean;
   onToggleWideMode?: () => void;
+  isMobileTopBarHidden?: boolean;
   lang: Language;
 }
 
@@ -82,6 +83,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   onClearFocusProject,
   isWideMode = false,
   onToggleWideMode,
+  isMobileTopBarHidden = false,
   lang,
 }) => {
   const [libraryMode, setLibraryMode] = useState<"projects" | "colors">("projects");
@@ -97,6 +99,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   }, [focusProjectId, onClearFocusProject]);
   const [isCategoryBarCollapsed, setIsCategoryBarCollapsed] = useState<boolean>(false);
   const [showFabMenu, setShowFabMenu] = useState<boolean>(false);
+  const [importToastMsg, setImportToastMsg] = useState<string | null>(null);
 
   // Modals state
   const [showNewProjectModal, setShowNewProjectModal] = useState<boolean>(false);
@@ -134,36 +137,70 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   const gkmixInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const customCoverInputRef = useRef<HTMLInputElement>(null);
+  const importToastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (importToastTimerRef.current !== null) {
+        window.clearTimeout(importToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showImportToast = (msg: string) => {
+    if (importToastTimerRef.current !== null) {
+      window.clearTimeout(importToastTimerRef.current);
+    }
+    setImportToastMsg(msg);
+    importToastTimerRef.current = window.setTimeout(() => {
+      setImportToastMsg(null);
+      importToastTimerRef.current = null;
+    }, 4500);
+  };
+
+  const importToastNode =
+    importToastMsg && typeof document !== "undefined"
+      ? createPortal(
+          <div className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[120] max-w-[92vw] rounded-full bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 px-4 py-2 text-xs font-extrabold shadow-2xl pointer-events-none truncate">
+            {importToastMsg}
+          </div>,
+          document.body
+        )
+      : null;
 
   const activeProject = projects.find((p) => p.id === activeProjectId) || null;
 
   if (activeProject) {
     return (
-      <PaintProjectDetailView
-        project={activeProject}
-        categories={categories}
-        onChangeCategories={onChangeCategories}
-        catalogPaints={catalogPaints}
-        swatchSettings={swatchSettings}
-        onUpdateSwatchSettings={onUpdateSwatchSettings}
-        onUpdateProject={(updatedOrFn) => {
-          onChangeProjects((prevProjects) =>
-            prevProjects.map((p) => {
-              if (p.id !== activeProject.id) return p;
-              return typeof updatedOrFn === "function" ? updatedOrFn(p) : updatedOrFn;
-            })
-          );
-        }}
-        onDeleteProject={(id) => {
-          onChangeProjects(projects.filter((p) => p.id !== id));
-          setActiveProjectId(null);
-        }}
-        onBack={() => setActiveProjectId(null)}
-        onSendImageToColoring={onSendImageToColoring}
-        isWideMode={isWideMode}
-        onToggleWideMode={onToggleWideMode}
-        lang={lang}
-      />
+      <>
+        <PaintProjectDetailView
+          project={activeProject}
+          categories={categories}
+          onChangeCategories={onChangeCategories}
+          catalogPaints={catalogPaints}
+          swatchSettings={swatchSettings}
+          onUpdateSwatchSettings={onUpdateSwatchSettings}
+          onUpdateProject={(updatedOrFn) => {
+            onChangeProjects((prevProjects) =>
+              prevProjects.map((p) => {
+                if (p.id !== activeProject.id) return p;
+                return typeof updatedOrFn === "function" ? updatedOrFn(p) : updatedOrFn;
+              })
+            );
+          }}
+          onDeleteProject={(id) => {
+            onChangeProjects(projects.filter((p) => p.id !== id));
+            setActiveProjectId(null);
+          }}
+          onBack={() => setActiveProjectId(null)}
+          onSendImageToColoring={onSendImageToColoring}
+          isWideMode={isWideMode}
+          onToggleWideMode={onToggleWideMode}
+          isMobileTopBarHidden={isMobileTopBarHidden}
+          lang={lang}
+        />
+        {importToastNode}
+      </>
     );
   }
 
@@ -267,6 +304,24 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
       const imported = await importGKMixArchive(file, catalogPaints);
       onChangeProjects([imported, ...projects]);
       setActiveProjectId(imported.id);
+      const swatchCount = imported.parts.reduce((acc, p) => acc + p.nodes.length, 0);
+      const parallaxCount = imported.parts.reduce(
+        (acc, p) =>
+          acc +
+          (p.parallaxAssets?.heroLayer ? 1 : 0) +
+          (p.parallaxAssets?.bgLayer ? 1 : 0) +
+          (p.parallaxAssets?.normalLayer ? 1 : 0),
+        0
+      );
+      const extras = [
+        `${imported.parts.length} 张零件`,
+        swatchCount > 0 ? `${swatchCount} 组色卡` : "",
+        imported.partsChecklist ? "含取件表" : "",
+        parallaxCount > 0 ? `含 ${parallaxCount} 张 2.5D 图层` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      showImportToast(`✓ 已导入「${imported.title}」（${extras}）`);
     } catch (err: any) {
       alert(`导入 .gkmix 失败：${err?.message || "文件格式有误"}`);
     } finally {
@@ -289,6 +344,10 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
       setScanPosterFile(null);
       setManualGkmCode("");
       setActiveProjectId(restored.id);
+      const swatchCount = restored.parts.reduce((acc, p) => acc + p.nodes.length, 0);
+      showImportToast(
+        `✓ 已从海报/工程码还原「${restored.title}」（${restored.parts.length} 张零件 · ${swatchCount} 组色卡）`
+      );
     } catch (err: any) {
       setScanError(err?.message || "未能识别有效工程二维码");
     } finally {
@@ -737,25 +796,39 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
         </div>
       )}
 
-      {/* 3. Bottom-Right Floating Circular + Button (Unified 58x58 FAB, symmetric 24px bottom-right inset on desktop) */}
-      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-40 overflow-visible">
+      {importToastNode}
+
+      {/* 3. Bottom-Right Floating Circular + Button (Unified 58x58 FAB, crisp high-contrast popover menu) */}
+      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-[65] overflow-visible">
         {showFabMenu && (
           <>
             <div
-              className="fixed inset-0 z-30"
+              className="fixed inset-0 z-40 bg-slate-950/12 dark:bg-black/30 backdrop-blur-[1px]"
               onClick={() => setShowFabMenu(false)}
             />
-            <div className="bp-subcard-lg absolute bottom-[70px] right-0 z-40 w-56 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.14)] space-y-0.5 animate-fadeIn">
+            <div className="gk-fab-popover bp-subcard-lg absolute bottom-[72px] right-0 z-50 w-[284px] sm:w-[304px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2 shadow-[0_20px_48px_-12px_rgba(15,23,42,0.28)] space-y-1 animate-fadeIn">
+              <div className="px-2.5 pt-1 pb-1 text-[11px] font-black tracking-wide text-slate-400 dark:text-slate-500">
+                新建与导入涂装库
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setShowFabMenu(false);
                   setShowNewProjectModal(true);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-accent/10 transition cursor-pointer group"
               >
-                <FolderPlusIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-                <span>新建涂装工程</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent group-hover:bg-accent group-hover:text-white transition-colors">
+                  <FolderPlusIcon className="h-[18px] w-[18px]" weight="bold" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                    新建涂装工程
+                  </span>
+                  <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
+                    创建新模型档案并上传零件底图
+                  </span>
+                </span>
               </button>
               <button
                 type="button"
@@ -763,10 +836,19 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   setShowFabMenu(false);
                   setShowScanPosterModal(true);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-accent/10 transition cursor-pointer group"
               >
-                <QrCodeIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-                <span>海报扫码还原</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                  <QrCodeIcon className="h-[18px] w-[18px]" weight="bold" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                    海报扫码 / gkm1 还原
+                  </span>
+                  <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
+                    识别分享海报二维码或粘贴工程码
+                  </span>
+                </span>
               </button>
               <button
                 type="button"
@@ -774,10 +856,19 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   setShowFabMenu(false);
                   gkmixInputRef.current?.click();
                 }}
-                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-emerald-500/12 transition cursor-pointer group"
               >
-                <DownloadSimpleIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-                <span>导入 .gkmix 工程</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                  <DownloadSimpleIcon className="h-[18px] w-[18px]" weight="bold" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                    导入 .gkmix 工程包
+                  </span>
+                  <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
+                    完整还原叠加色卡 · 取件表 · 2.5D 图层
+                  </span>
+                </span>
               </button>
               <button
                 type="button"
@@ -785,10 +876,19 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   setShowFabMenu(false);
                   setShowCategoryManager(true);
                 }}
-                className="w-full flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold text-slate-800 dark:text-slate-100 hover:bg-accent/10 hover:text-accent transition whitespace-nowrap cursor-pointer"
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-accent/10 transition cursor-pointer group"
               >
-                <TagIcon className="h-4 w-4 text-accent shrink-0" weight="bold" />
-                <span>新建/管理分类...</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500/12 text-slate-600 dark:text-slate-300 group-hover:bg-slate-700 group-hover:text-white transition-colors">
+                  <TagIcon className="h-[18px] w-[18px]" weight="bold" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                    新建 / 管理分类
+                  </span>
+                  <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
+                    自定义整理机甲、手办与军模分组
+                  </span>
+                </span>
               </button>
             </div>
           </>

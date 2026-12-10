@@ -64,6 +64,131 @@ export const PaintBottleImg: React.FC<{
   );
 };
 
+const contrastTextForHex = (hex: string): "#000" | "#fff" => {
+  const clean = String(hex || "").replace(/^#/, "");
+  if (clean.length !== 6) return "#fff";
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return r * 0.299 + g * 0.587 + b * 0.114 > 128 ? "#000" : "#fff";
+};
+
+export interface PaintBottleTooltipPortalProps {
+  id?: string;
+  x: number;
+  y: number;
+  brand: string;
+  code: string;
+  name?: string;
+  hex: string;
+}
+
+/**
+ * Floating bottle preview card rendered into `document.body`, automatically matching
+ * the active UI style (`glisse` live refractive <Glass>, `glass` frosted Liquid Glass, etc.).
+ */
+export const PaintBottleTooltipPortal: React.FC<PaintBottleTooltipPortalProps> = ({
+  id,
+  x,
+  y,
+  brand,
+  code,
+  name,
+  hex,
+}) => {
+  const isGlisse = useIsGlisseStyle();
+  if (typeof document === "undefined") return null;
+
+  const displayCode = code && code !== "null" ? code : "";
+  const hexStyle = {
+    backgroundColor: hex,
+    color: contrastTextForHex(hex),
+  };
+
+  if (isGlisse) {
+    return createPortal(
+      <Glass
+        variant="clear"
+        id={id}
+        className="bp-hover-popover gk-glisse-hover-popover pointer-events-none fixed z-[90] w-44 rounded-[22px]"
+        style={{ left: x, top: y }}
+        role="tooltip"
+      >
+        <div className="overflow-hidden rounded-[inherit]">
+          <div className="bp-hover-popover-stage relative flex h-36 items-center justify-center p-2">
+            <div
+              className="bp-swatch absolute h-16 w-16 rounded-[14px] border border-black/10 shadow-sm dark:border-white/15"
+              style={{ backgroundColor: hex }}
+            />
+            <PaintBottleImg
+              brand={brand}
+              code={code}
+              hex={hex}
+              className="relative z-[1] max-h-28 max-w-28 rounded-lg object-contain drop-shadow-md"
+            />
+          </div>
+          <div className="bp-hover-popover-meta border-t border-black/[0.08] px-3 py-2.5 dark:border-white/12">
+            <div className="truncate font-mono text-xs font-bold text-slate-900 dark:text-white">
+              {brand} {displayCode}
+            </div>
+            {name && (
+              <div className="truncate text-[11px] font-medium text-slate-600 dark:text-white/75 mt-0.5">
+                {name}
+              </div>
+            )}
+            <div
+              className="bp-hover-popover-hex mt-1.5 inline-block rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.45),0_2px_6px_rgba(0,0,0,0.12)]"
+              style={hexStyle}
+            >
+              {hex.toUpperCase()}
+            </div>
+          </div>
+        </div>
+      </Glass>,
+      document.body
+    );
+  }
+
+  return createPortal(
+    <div
+      id={id}
+      className="bp-hover-popover pointer-events-none fixed z-[90] w-44 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 transition-opacity duration-150 animate-in fade-in"
+      style={{ left: x, top: y }}
+      role="tooltip"
+    >
+      <div className="bp-hover-popover-stage relative flex h-36 items-center justify-center bg-slate-50/90 dark:bg-slate-800/80 p-2">
+        <div
+          className="bp-swatch absolute h-16 w-16 rounded-xl border border-black/10 shadow-inner dark:border-white/15"
+          style={{ backgroundColor: hex }}
+        />
+        <PaintBottleImg
+          brand={brand}
+          code={code}
+          hex={hex}
+          className="relative z-[1] max-h-28 max-w-28 object-contain drop-shadow-md"
+        />
+      </div>
+      <div className="bp-hover-popover-meta border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
+        <div className="truncate font-mono text-xs font-bold text-slate-800 dark:text-slate-100">
+          {brand} {displayCode}
+        </div>
+        {name && (
+          <div className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+            {name}
+          </div>
+        )}
+        <div
+          className="bp-hover-popover-hex mt-1.5 inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums shadow-2xs"
+          style={hexStyle}
+        >
+          {hex.toUpperCase()}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
 interface PaintBottleHoverProps {
   brand: string;
   code: string;
@@ -84,7 +209,6 @@ const PaintBottleHover: React.FC<PaintBottleHoverProps> = ({
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const labelId = useId();
-  const isGlisse = useIsGlisseStyle();
 
   const showAt = (el: HTMLElement) => {
     const rect = el.getBoundingClientRect();
@@ -131,102 +255,17 @@ const PaintBottleHover: React.FC<PaintBottleHoverProps> = ({
       onBlur={() => setOpen(false)}
     >
       {children}
-      {open &&
-        createPortal(
-          isGlisse ? (
-            <Glass
-              variant="clear"
-              id={labelId}
-              className="bp-hover-popover gk-glisse-hover-popover pointer-events-none fixed z-[90] w-44 rounded-[22px] transition-opacity duration-150 animate-in fade-in"
-              style={{ left: pos.x, top: pos.y }}
-              role="tooltip"
-            >
-              <div className="overflow-hidden rounded-[inherit]">
-                <div className="bp-hover-popover-stage relative flex h-36 items-center justify-center p-2">
-                  <div
-                    className="bp-swatch absolute h-16 w-16 rounded-[14px] border border-black/10 shadow-sm dark:border-white/15"
-                    style={{ backgroundColor: hex }}
-                  />
-                  <PaintBottleImg
-                    brand={brand}
-                    code={code}
-                    hex={hex}
-                    className="relative z-[1] max-h-28 max-w-28 rounded-lg object-contain drop-shadow-md"
-                  />
-                </div>
-                <div className="bp-hover-popover-meta border-t border-black/[0.08] px-3 py-2.5 dark:border-white/12">
-                  <div className="truncate font-mono text-xs font-bold text-slate-900 dark:text-white">
-                    {brand} {code && code !== "null" ? code : ""}
-                  </div>
-                  {name && (
-                    <div className="truncate text-[11px] font-medium text-slate-600 dark:text-white/75 mt-0.5">
-                      {name}
-                    </div>
-                  )}
-                  <div
-                    className="bp-hover-popover-hex mt-1.5 inline-block rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.45),0_2px_6px_rgba(0,0,0,0.12)]"
-                    style={{
-                      backgroundColor: hex,
-                      color:
-                        parseInt(hex.slice(1, 3), 16) * 0.299 +
-                          parseInt(hex.slice(3, 5), 16) * 0.587 +
-                          parseInt(hex.slice(5, 7), 16) * 0.114 >
-                        128
-                          ? "#000"
-                          : "#fff",
-                    }}
-                  >
-                    {hex.toUpperCase()}
-                  </div>
-                </div>
-              </div>
-            </Glass>
-          ) : (
-            <div
-              id={labelId}
-              className="bp-hover-popover pointer-events-none fixed z-[90] w-44 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 transition-opacity duration-150 animate-in fade-in"
-              style={{ left: pos.x, top: pos.y }}
-              role="tooltip"
-            >
-              <div className="bp-hover-popover-stage relative flex h-36 items-center justify-center bg-slate-50/90 dark:bg-slate-800/80 p-2">
-                <div
-                  className="bp-swatch absolute h-16 w-16 rounded-xl border border-black/10 shadow-inner dark:border-white/15"
-                  style={{ backgroundColor: hex }}
-                />
-                <PaintBottleImg
-                  brand={brand}
-                  code={code}
-                  hex={hex}
-                  className="relative z-[1] max-h-28 max-w-28 object-contain drop-shadow-md"
-                />
-              </div>
-              <div className="bp-hover-popover-meta border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                <div className="truncate font-mono text-xs font-bold text-slate-800 dark:text-slate-100">
-                  {brand} {code && code !== "null" ? code : ""}
-                </div>
-                {name && (
-                  <div className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">{name}</div>
-                )}
-                <div
-                  className="bp-hover-popover-hex mt-1.5 inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums shadow-2xs"
-                  style={{
-                    backgroundColor: hex,
-                    color:
-                      parseInt(hex.slice(1, 3), 16) * 0.299 +
-                        parseInt(hex.slice(3, 5), 16) * 0.587 +
-                        parseInt(hex.slice(5, 7), 16) * 0.114 >
-                      128
-                        ? "#000"
-                        : "#fff",
-                  }}
-                >
-                  {hex.toUpperCase()}
-                </div>
-              </div>
-            </div>
-          ),
-          document.body
-        )}
+      {open && (
+        <PaintBottleTooltipPortal
+          id={labelId}
+          x={pos.x}
+          y={pos.y}
+          brand={brand}
+          code={code}
+          name={name}
+          hex={hex}
+        />
+      )}
     </div>
   );
 };

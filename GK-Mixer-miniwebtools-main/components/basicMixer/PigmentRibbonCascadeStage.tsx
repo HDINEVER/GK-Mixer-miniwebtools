@@ -235,7 +235,7 @@ const PigmentRibbonCascadeStage: React.FC<PigmentRibbonCascadeStageProps> = ({
                     onChangeAmount(index, Math.max(0, amount - 5));
                   }
                 }}
-                className={`bp-ribbon-track relative flex-1 min-w-0 h-9 sm:h-10 rounded-xl border bg-white dark:bg-slate-900 overflow-hidden touch-none select-none cursor-ew-resize transition-shadow ${
+                className={`bp-ribbon-track relative isolate flex-1 min-w-0 h-9 sm:h-10 rounded-xl border bg-white dark:bg-slate-900 overflow-hidden touch-none select-none cursor-ew-resize transition-shadow ${
                   isDragging
                     ? 'border-accent ring-2 ring-accent/40 shadow-sm'
                     : isActive
@@ -243,32 +243,40 @@ const PigmentRibbonCascadeStage: React.FC<PigmentRibbonCascadeStageProps> = ({
                     : 'border-slate-200/85 dark:border-slate-700/80 hover:border-slate-300'
                 }`}
               >
-                {/* Pulled Color Curtain */}
-                <div
-                  className="absolute inset-y-0 left-0 transition-[width] duration-75 ease-out flex items-center justify-end"
-                  style={{
-                    width: `${amount}%`,
-                    backgroundColor: paint.hex,
-                    borderRight: isActive
-                      ? `2px solid ${light ? 'rgba(15,23,42,0.4)' : 'rgba(255,255,255,0.65)'}`
-                      : 'none',
-                    boxShadow: isActive && light ? 'inset 0 0 0 1px rgba(15,23,42,0.14)' : 'none',
-                  }}
-                >
-                  {/* Tactile Pull-Tab Handle at leading edge */}
-                  {isActive && amount >= 6 && (
-                    <span
-                      className="mr-0.5 flex items-center justify-center opacity-75"
-                      style={{ color: getContrastColor(paint.hex) }}
-                    >
-                      <DotsSixVerticalIcon className="w-3.5 h-3.5" weight="bold" />
-                    </span>
-                  )}
-                </div>
+                {/* Pulled Color Curtain (bleeds 1px under border seam & inherits rounded corners so left edge never leaks white) */}
+                {amount > 0 && (
+                  <div
+                    className="absolute -inset-y-px -left-px transition-[width] duration-75 ease-out flex items-center justify-end"
+                    style={{
+                      width: amount >= 100 ? 'calc(100% + 2px)' : `calc(${amount}% + 1px)`,
+                      background: light
+                        ? 'linear-gradient(180deg, #FFFFFF 0%, #EEF2F7 100%)'
+                        : paint.hex,
+                      borderTopLeftRadius: 'inherit',
+                      borderBottomLeftRadius: 'inherit',
+                      borderTopRightRadius: amount >= 99 ? 'inherit' : undefined,
+                      borderBottomRightRadius: amount >= 99 ? 'inherit' : undefined,
+                      borderRight:
+                        amount < 100
+                          ? `2px solid ${light ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.65)'}`
+                          : 'none',
+                    }}
+                  >
+                    {/* Tactile Pull-Tab Handle at leading edge */}
+                    {amount >= 6 && (
+                      <span
+                        className="mr-0.5 flex items-center justify-center opacity-75"
+                        style={{ color: getContrastColor(paint.hex) }}
+                      >
+                        <DotsSixVerticalIcon className="w-3.5 h-3.5" weight="bold" />
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 {/* Left Fixed Contrast Identity Pill */}
                 <div className="pointer-events-none absolute left-2 inset-y-0 flex items-center z-10">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/90 dark:bg-slate-900/85 backdrop-blur-xs border border-black/10 dark:border-white/15 px-2 py-0.5 shadow-2xs">
+                  <span className="bp-ribbon-identity inline-flex items-center gap-1.5 rounded-lg bg-white/90 dark:bg-slate-900/85 backdrop-blur-xs border border-black/10 dark:border-white/15 px-2 py-0.5 shadow-2xs">
                     <span
                       className="bp-dot h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
                       style={{ backgroundColor: paint.hex }}
@@ -284,7 +292,7 @@ const PigmentRibbonCascadeStage: React.FC<PigmentRibbonCascadeStageProps> = ({
 
                 {/* Right Live Readout */}
                 <div className="pointer-events-none absolute right-2.5 inset-y-0 flex items-center z-10">
-                  <span className="rounded-md bg-white/85 dark:bg-slate-900/80 backdrop-blur-xs border border-black/10 dark:border-white/10 px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums text-slate-700 dark:text-slate-200">
+                  <span className="bp-ribbon-readout rounded-md bg-white/85 dark:bg-slate-900/80 backdrop-blur-xs border border-black/10 dark:border-white/10 px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums text-slate-700 dark:text-slate-200">
                     {isActive ? `${pct.toFixed(0)}% · ${ml.toFixed(1)}ml` : '0%'}
                   </span>
                 </div>
@@ -443,7 +451,7 @@ const PigmentRibbonCascadeStage: React.FC<PigmentRibbonCascadeStageProps> = ({
                 <span>Mixbox Pigment Physics</span>
               </div>
               <div
-                className="bp-waterfall-band relative h-20 sm:h-24 w-full rounded-xl overflow-hidden border border-black/15 dark:border-white/20 shadow-inner transition-colors duration-200"
+                className="bp-waterfall-band bp-waterfall-plate isolate relative h-20 sm:h-24 w-full rounded-xl overflow-hidden border border-black/15 dark:border-white/20 shadow-inner transition-colors duration-200"
                 style={{ backgroundColor: finalColor }}
               >
                 {/* Surface Finish Simulation Overlay */}
@@ -476,11 +484,11 @@ const PigmentRibbonCascadeStage: React.FC<PigmentRibbonCascadeStageProps> = ({
                 )}
 
                 {/* Bottom Overlay Actions */}
-                <div className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2">
+                <div className="absolute inset-x-2.5 bottom-2.5 z-10 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onCopyHex?.(finalColor)}
-                    className="bp-pill inline-flex items-center gap-1.5 rounded-full border border-black/15 dark:border-white/20 bg-white/90 dark:bg-slate-900/85 backdrop-blur-md px-2.5 py-1 text-xs font-mono font-bold text-slate-800 dark:text-slate-100 shadow-sm hover:scale-[1.03] active:scale-[0.97] transition-transform cursor-pointer"
+                    className="bp-pill bp-plate-chip inline-flex items-center gap-1.5 rounded-full border border-black/15 dark:border-white/20 bg-white/90 dark:bg-slate-900/85 backdrop-blur-md px-2.5 py-1 text-xs font-mono font-bold text-slate-800 dark:text-slate-100 shadow-sm hover:scale-[1.03] active:scale-[0.97] transition-transform cursor-pointer"
                     title={lang === 'zh' ? '点击复制成品 HEX' : 'Copy mixed HEX'}
                   >
                     <span
@@ -491,11 +499,11 @@ const PigmentRibbonCascadeStage: React.FC<PigmentRibbonCascadeStageProps> = ({
                     {copiedHex ? (
                       <CheckIcon className="w-3 h-3 text-emerald-500" weight="bold" />
                     ) : (
-                      <ClipboardTextIcon className="w-3.5 h-3.5 text-slate-400" />
+                      <ClipboardTextIcon className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                     )}
                   </button>
 
-                  <span className="bp-badge rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-black/10 dark:border-white/15 px-2.5 py-1 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                  <span className="bp-badge bp-plate-chip rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-black/10 dark:border-white/15 px-2.5 py-1 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-200 shadow-sm">
                     {finishOptions.find((f) => f.id === finishMode)?.label} · {totalVolume}ml
                   </span>
                 </div>

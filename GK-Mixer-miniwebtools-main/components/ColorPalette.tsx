@@ -40,6 +40,17 @@ interface ColorPaletteProps {
   lang?: Language;
 }
 
+const formatPaintDisplayName = (rawName: string | undefined, lang: string): string => {
+  const cleaned = String(rawName || '').replace(/<br\s*\/?>/gi, ' ').trim();
+  if (!cleaned) return '';
+  const parts = cleaned
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) return cleaned;
+  return lang === 'en' ? parts[1] : parts[0];
+};
+
 const ColorPalette: React.FC<ColorPaletteProps> = ({
   colors,
   onColorSelect,
@@ -375,7 +386,7 @@ const ColorPalette: React.FC<ColorPaletteProps> = ({
           >
             <div>
               <div 
-                className="bp-swatch relative w-full h-12 sm:h-16 rounded-lg mb-2 shadow-inner" 
+                className="bp-swatch relative w-full h-12 sm:h-16 rounded-lg mb-1.5 shadow-inner" 
                 style={{ backgroundColor: safeHex }}
               >
                 <span className="bp-badge absolute left-1.5 top-1.5 rounded-md bg-slate-900/65 backdrop-blur-xs px-1.5 py-0.5 font-mono text-[9px] font-bold text-white leading-none">
@@ -421,67 +432,66 @@ const ColorPalette: React.FC<ColorPaletteProps> = ({
             </div>
 
             {/* 油漆指派与流转操作区 (Paint Assignment & Quick Flow Slot) */}
-            <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/90">
-              {paint ? (
-                /* 状态 B：已指派具体油漆 */
-                <div className="bp-subcard flex items-center justify-between gap-1 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 px-1.5 py-1">
+            <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/90">
+              {paint ? (() => {
+                const brandCodeLabel = `${localizedBrand(paint.brand, (lang as 'zh' | 'ja' | 'en') || 'zh')} ${paint.code}`.trim();
+                const paintDisplayName = formatPaintDisplayName(paint.name, lang);
+                return (
+                /* 状态 B：已指派具体油漆 — 2×2 紧凑卡片：左对齐「色块+色号 / 单语名称」，右对齐轻量化「× 解绑 / › 更换」 */
+                <PaintBottleHover
+                  brand={paint.brand}
+                  code={paint.code}
+                  name={paint.name}
+                  hex={paint.hex}
+                  className="block w-full"
+                >
                   <div
-                    className="flex items-center gap-1.5 min-w-0 flex-1"
                     onClick={(e) => {
                       e.stopPropagation();
                       onColorSelect(c);
                       onOpenQuickAssign?.(c, idx);
                     }}
+                    title={`${brandCodeLabel} · ${paintDisplayName} (${lang === 'zh' ? '点击更换油漆' : 'Click to change'})`}
+                    className="bp-subcard group/paint flex flex-col gap-0.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-slate-200/75 dark:border-slate-700/70 px-2.5 py-1.5 text-left transition-colors hover:border-accent/55 cursor-pointer"
                   >
-                    <PaintBottleHover
-                      brand={paint.brand}
-                      code={paint.code}
-                      name={paint.name}
-                      hex={paint.hex}
-                      className="shrink-0"
-                    >
-                      <div
-                        className="bp-swatch relative h-6 w-6 rounded border border-slate-200 dark:border-slate-600 overflow-hidden shrink-0 flex items-center justify-center"
-                        style={{ backgroundColor: paint.hex }}
+                    <div className="flex items-center justify-between gap-1.5 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <span
+                          className="bp-swatch h-3 w-3 rounded-[3.5px] border border-black/15 dark:border-white/20 shrink-0"
+                          style={{ backgroundColor: paint.hex }}
+                        />
+                        <span className="text-[10.5px] font-bold tracking-tight text-slate-800 dark:text-slate-100 leading-none truncate">
+                          {brandCodeLabel}
+                        </span>
+                      </div>
+                      {onUnassignPaint && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onUnassignPaint(c.id);
+                          }}
+                          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-rose-500/12 hover:text-rose-500 transition-colors cursor-pointer"
+                          title={lang === 'zh' ? '解除绑定' : 'Unassign'}
+                          aria-label={lang === 'zh' ? '解除绑定' : 'Unassign'}
+                        >
+                          <XIcon className="w-2.5 h-2.5" weight="bold" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-1.5 min-w-0">
+                      <span className="text-[9.5px] font-medium text-slate-500 dark:text-slate-400 leading-tight truncate flex-1">
+                        {paintDisplayName}
+                      </span>
+                      <CaretRightIcon
+                        className="w-2.5 h-2.5 shrink-0 text-slate-400 group-hover/paint:text-accent transition-colors"
+                        weight="bold"
                       />
-                    </PaintBottleHover>
-                    <div className="min-w-0 flex-1 leading-tight">
-                      <div className="text-[10px] font-extrabold text-slate-800 dark:text-slate-100 truncate">
-                        {localizedBrand(paint.brand, (lang as 'zh' | 'ja' | 'en') || 'zh')} {paint.code}
-                      </div>
-                      <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
-                        {paint.name}
-                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onColorSelect(c);
-                        onOpenQuickAssign?.(c, idx);
-                      }}
-                      className="bp-btn rounded px-1.5 py-0.5 text-[9px] font-bold bg-accent/12 text-accent dark:text-accent-light hover:bg-accent hover:text-white transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      {lang === 'zh' ? '更换' : 'Change'}
-                    </button>
-                    {onUnassignPaint && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onUnassignPaint(c.id);
-                        }}
-                        className="bp-delete-btn flex h-4 w-4 items-center justify-center rounded-full bg-slate-200/80 dark:bg-slate-700 text-[9px] font-bold text-slate-500 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
-                        title={lang === 'zh' ? '解除绑定' : 'Unassign'}
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
+                </PaintBottleHover>
+                );
+              })() : (
                 /* 状态 A：尚未指派油漆 */
                 <div className="flex items-center gap-1">
                   <button
@@ -605,7 +615,7 @@ const ColorPalette: React.FC<ColorPaletteProps> = ({
                                 {bZh} {p.code}
                               </div>
                               <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
-                                {p.name}
+                                {formatPaintDisplayName(p.name, lang)}
                               </div>
                             </div>
                           </div>

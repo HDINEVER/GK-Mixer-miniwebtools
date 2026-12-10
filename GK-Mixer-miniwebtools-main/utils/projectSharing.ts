@@ -6,9 +6,14 @@ import {
   PaintingStep,
   PaintProject,
   PartCanvas,
+  PartParallaxAssets,
+  PartParallaxLayerAsset,
+  PartsChecklist,
   QRNode,
   QRSharePayload,
   QRStep,
+  SwatchFormulaAdditive,
+  TonalStep,
 } from '../types';
 import { detectQRFromImageFile } from './qrCode';
 import { isValidImageSrc, resolvePartImageSrc } from './studioSession';
@@ -827,13 +832,9 @@ export function inferStepsFromNodes(nodes: FloatingSwatchNode[]): PaintingStep[]
 // QR Payload (gkm1:) Encode & Decode
 // ==========================================
 
-export function buildQRSharePayload(
-  projectTitle: string,
-  part: PartCanvas,
-  cropRect: [number, number, number, number] = [0, 0, 1, 0.58]
-): QRSharePayload {
-  const qrNodes: QRNode[] = part.nodes.map((node) => ({
-    c: node.hex.replace('#', '').toUpperCase(),
+function serializeNodeToQRNode(node: FloatingSwatchNode, includeExtended = true): QRNode {
+  const base: QRNode = {
+    c: (node.hex || '#64748B').replace('#', '').toUpperCase(),
     pid: node.paintCode,
     b: node.paintBrand,
     pos: [
@@ -843,7 +844,90 @@ export function buildQRSharePayload(
       round3(node.offsetY),
     ],
     st: node.tonalGradient?.length ? node.tonalGradient.length : undefined,
-  }));
+  };
+  if (!includeExtended) return base;
+
+  if (node.paintName) base.pn = node.paintName;
+  if (node.basePaintHex) base.bh = node.basePaintHex.replace('#', '').toUpperCase();
+  if (node.tintBadgeText) base.tb = node.tintBadgeText;
+  if (node.recipeSummary) base.rs = node.recipeSummary;
+  if (Array.isArray(node.formulaAdditives) && node.formulaAdditives.length > 0) {
+    base.fa = node.formulaAdditives.map((a) => ({ ...a }));
+  }
+  if (node.mixRatio) base.mr = node.mixRatio;
+  if (typeof node.lightness === 'number' && Number.isFinite(node.lightness)) base.lt = node.lightness;
+  if (typeof node.chroma === 'number' && Number.isFinite(node.chroma)) base.ch = node.chroma;
+  if (Array.isArray(node.tonalGradient) && node.tonalGradient.length > 0) {
+    base.tg = node.tonalGradient.map((t) => ({ ...t }));
+  }
+  if (typeof node.labelScale === 'number' && Number.isFinite(node.labelScale)) {
+    base.ls = round3(node.labelScale);
+  }
+  return base;
+}
+
+function hydrateFloatingNodeFromQRNode(
+  qn: QRNode,
+  catalog: CatalogPaint[],
+  id: string
+): FloatingSwatchNode {
+  const resolved = lookupCatalogPaint(catalog, qn.b, qn.pid, qn.c);
+  const pos = qn.pos || [0.3, 0.3, 0.05, 0.25];
+  const rawHex = qn.c
+    ? qn.c.startsWith('#')
+      ? qn.c.toUpperCase()
+      : `#${qn.c.toUpperCase()}`
+    : resolved.hex;
+  const basePaintHex = qn.bh
+    ? qn.bh.startsWith('#')
+      ? qn.bh.toUpperCase()
+      : `#${qn.bh.toUpperCase()}`
+    : undefined;
+  const formulaAdditives: SwatchFormulaAdditive[] | undefined =
+    Array.isArray(qn.fa) && qn.fa.length > 0
+      ? qn.fa
+          .filter((item) => item && typeof item === 'object' && typeof item.label === 'string')
+          .map((item, idx) => ({
+            ...item,
+            id: item.id || `${id}-add-${idx}`,
+          }))
+      : undefined;
+  const tonalGradient: TonalStep[] | undefined =
+    Array.isArray(qn.tg) && qn.tg.length > 0
+      ? qn.tg.filter((t) => t && typeof t.hex === 'string').map((t) => ({ ...t }))
+      : undefined;
+
+  return {
+    id,
+    anchorX: pos[0] ?? 0.3,
+    anchorY: pos[1] ?? 0.3,
+    offsetX: pos[2] ?? 0.05,
+    offsetY: pos[3] ?? 0.25,
+    paintBrand: resolved.brand,
+    paintCode: resolved.code,
+    paintName: qn.pn || resolved.name,
+    hex: rawHex,
+    basePaintHex,
+    tintBadgeText: qn.tb,
+    recipeSummary: qn.rs,
+    formulaAdditives,
+    mixRatio: qn.mr,
+    lightness: typeof qn.lt === 'number' ? qn.lt : undefined,
+    chroma: typeof qn.ch === 'number' ? qn.ch : undefined,
+    tonalGradient,
+    labelScale: typeof qn.ls === 'number' ? qn.ls : undefined,
+  };
+}
+
+export function buildQRSharePayload(
+  projectTitle: string,
+  part: PartCanvas,
+  cropRect: [number, number, number, number] = [0, 0, 1, 0.58],
+  includeExtendedNodes = true
+): QRSharePayload {
+  const qrNodes: QRNode[] = part.nodes.map((node) =>
+    serializeNodeToQRNode(node, includeExtendedNodes)
+  );
 
   const qrSteps: QRStep[] = part.steps.map((step) => {
     const { ratio, pressure, technique, nozzle } = parseStepParams(
@@ -897,10 +981,16 @@ export async function encodeQRPayloadString(
   part: PartCanvas,
   cropRect: [number, number, number, number] = [0, 0, 1, 0.58]
 ): Promise<string> {
-  const payload = buildQRSharePayload(projectTitle, part, cropRect);
-  const jsonStr = JSON.stringify(payload);
-  const compressed = await compressDeflateRaw(jsonStr);
-  return `gkm1:${uint8ToBase64(compressed)}`;
+  const fullPayload = buildQRSharePayload(projectTitle, part, cropRect, true);
+  const fullCompressed = await compressDeflateRaw(JSON.stringify(fullPayload));
+  const fullCode = `gkm1:${uint8ToBase64(fullCompressed)}`;
+  // Keep QR matrix scannable: if extended multi-paint formulas push QR payload too dense, fall back to compact QR nodes
+  if (fullCode.length <= 1850) {
+    return fullCode;
+  }
+  const compactPayload = buildQRSharePayload(projectTitle, part, cropRect, false);
+  const compactCompressed = await compressDeflateRaw(JSON.stringify(compactPayload));
+  return `gkm1:${uint8ToBase64(compactCompressed)}`;
 }
 
 export async function decodeQRPayloadString(rawString: string): Promise<QRSharePayload> {
@@ -1016,21 +1106,9 @@ export async function restoreProjectFromPoster(
     ? await cropPosterImage(posterFile, payload.r || [0, 0, 1, 0.58])
     : '';
 
-  const nodes: FloatingSwatchNode[] = (payload.n || []).map((qn, idx) => {
-    const resolved = lookupCatalogPaint(catalog, qn.b, qn.pid, qn.c);
-    const pos = qn.pos || [0.3, 0.3, 0.05, 0.25];
-    return {
-      id: `node-${Date.now()}-${idx}`,
-      anchorX: pos[0] ?? 0.3,
-      anchorY: pos[1] ?? 0.3,
-      offsetX: pos[2] ?? 0.05,
-      offsetY: pos[3] ?? 0.25,
-      paintBrand: resolved.brand,
-      paintCode: resolved.code,
-      paintName: resolved.name,
-      hex: resolved.hex,
-    };
-  });
+  const nodes: FloatingSwatchNode[] = (payload.n || []).map((qn, idx) =>
+    hydrateFloatingNodeFromQRNode(qn, catalog, `node-${Date.now()}-${idx}`)
+  );
 
   const steps: PaintingStep[] = (payload.s || []).map((qs, idx) => {
     const preset = findStepPreset(qs.a);
@@ -1130,7 +1208,7 @@ export async function createCoverThumbnail(
 }
 
 // ==========================================
-// .gkmix v2 Archive Export & Import (100% iOS Compatible)
+// .gkmix v2/rev3 Archive Export & Import (100% iOS Compatible + Lossless Web Assets)
 // ==========================================
 
 function dataUrlToBase64Bytes(dataUrl: string): string {
@@ -1138,26 +1216,159 @@ function dataUrlToBase64Bytes(dataUrl: string): string {
   return comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
 }
 
-export async function exportGKMixArchive(project: PaintProject): Promise<void> {
+function extractDataUrlMime(dataUrl: string): string | undefined {
+  const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,/i.exec(dataUrl || '');
+  return match ? match[1].toLowerCase() : undefined;
+}
+
+function detectImageMimeFromBase64(b64: string, explicitMime?: string): string {
+  if (explicitMime && explicitMime.startsWith('image/')) return explicitMime;
+  const clean = (b64 || '').trim();
+  if (clean.startsWith('iVBOR')) return 'image/png';
+  if (clean.startsWith('UklGR')) return 'image/webp';
+  if (clean.startsWith('R0lGO')) return 'image/gif';
+  return 'image/jpeg';
+}
+
+function ensureImageDataUrl(raw: string | undefined, explicitMime?: string): string {
+  if (!raw) return '';
+  if (raw.startsWith('data:image/')) return raw;
+  const mime = detectImageMimeFromBase64(raw, explicitMime);
+  return `data:${mime};base64,${raw}`;
+}
+
+function sanitizeParallaxLayerAsset(
+  raw: PartParallaxLayerAsset | undefined
+): PartParallaxLayerAsset | undefined {
+  if (!raw || typeof raw !== 'object' || !raw.dataUrl) return undefined;
+  const dataUrl = ensureImageDataUrl(raw.dataUrl, raw.hasAlpha ? 'image/png' : undefined);
+  if (!isValidImageSrc(dataUrl)) return undefined;
+  return {
+    dataUrl,
+    source: raw.source === 'banana3' || raw.source === 'local' || raw.source === 'upload' ? raw.source : 'upload',
+    hasAlpha: Boolean(raw.hasAlpha),
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
+  };
+}
+
+function sanitizeParallaxAssets(
+  raw: PartParallaxAssets | undefined
+): PartParallaxAssets | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const heroLayer = sanitizeParallaxLayerAsset(raw.heroLayer);
+  const bgLayer = sanitizeParallaxLayerAsset(raw.bgLayer);
+  const normalLayer = sanitizeParallaxLayerAsset(raw.normalLayer);
+  const hasSettings =
+    typeof raw.title === 'string' ||
+    typeof raw.subtitle === 'string' ||
+    typeof raw.badgeText === 'string' ||
+    typeof raw.fontFamily === 'string' ||
+    typeof raw.customFontDataUrl === 'string' ||
+    typeof raw.depth === 'number';
+  if (!heroLayer && !bgLayer && !normalLayer && !hasSettings) return undefined;
+  const safeCustomFontDataUrl =
+    typeof raw.customFontDataUrl === 'string' &&
+    raw.customFontDataUrl.startsWith('data:') &&
+    raw.customFontDataUrl.length <= 5_600_000
+      ? raw.customFontDataUrl
+      : undefined;
+  return {
+    heroLayer,
+    bgLayer,
+    normalLayer,
+    title: typeof raw.title === 'string' ? raw.title : undefined,
+    subtitle: typeof raw.subtitle === 'string' ? raw.subtitle : undefined,
+    badgeText: typeof raw.badgeText === 'string' ? raw.badgeText : undefined,
+    fontFamily: typeof raw.fontFamily === 'string' ? raw.fontFamily.trim().slice(0, 120) : undefined,
+    customFontName:
+      typeof raw.customFontName === 'string' ? raw.customFontName.trim().slice(0, 120) : undefined,
+    customFontDataUrl: safeCustomFontDataUrl,
+    showFrame: typeof raw.showFrame === 'boolean' ? raw.showFrame : undefined,
+    showSwatches: typeof raw.showSwatches === 'boolean' ? raw.showSwatches : undefined,
+    depth: typeof raw.depth === 'number' && Number.isFinite(raw.depth) ? raw.depth : undefined,
+    tiltMax: typeof raw.tiltMax === 'number' && Number.isFinite(raw.tiltMax) ? raw.tiltMax : undefined,
+    relight: typeof raw.relight === 'number' && Number.isFinite(raw.relight) ? raw.relight : undefined,
+    lightColorHex: typeof raw.lightColorHex === 'string' ? raw.lightColorHex : undefined,
+    particleMode:
+      raw.particleMode === 'none' ||
+      raw.particleMode === 'embers' ||
+      raw.particleMode === 'stardust' ||
+      raw.particleMode === 'cyber'
+        ? raw.particleMode
+        : undefined,
+    idleSway: typeof raw.idleSway === 'boolean' ? raw.idleSway : undefined,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
+  };
+}
+
+function sanitizePartsChecklist(raw: PartsChecklist | undefined): PartsChecklist | undefined {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.runners) || !Array.isArray(raw.regions)) {
+    return undefined;
+  }
+  return {
+    ...raw,
+    version: 1,
+    mergeConsecutive: raw.mergeConsecutive !== false,
+    coverImageDataUrl: raw.coverImageDataUrl
+      ? ensureImageDataUrl(raw.coverImageDataUrl)
+      : undefined,
+    runners: raw.runners.map((r) => ({
+      ...r,
+      partColors: r.partColors && typeof r.partColors === 'object' ? { ...r.partColors } : undefined,
+    })),
+    regions: raw.regions.map((reg) => ({
+      ...reg,
+      parts: Array.isArray(reg.parts) ? reg.parts.map((p) => ({ ...p })) : [],
+    })),
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
+  };
+}
+
+export async function exportGKMixArchive(
+  project: PaintProject,
+  activePartIndex?: number
+): Promise<void> {
   const archiveParts: GKMixArchivePart[] = project.parts.map((part) => {
-    const qrPayload = buildQRSharePayload(project.title, part);
+    const qrPayload = buildQRSharePayload(project.title, part, [0, 0, 1, 0.58], true);
+    const effectiveSrc = resolvePartImageSrc(part) || part.sourceImageDataUrl || '';
     return {
       partName: part.partName,
-      cleanSourceImageData: dataUrlToBase64Bytes(part.sourceImageDataUrl),
+      cleanSourceImageData: dataUrlToBase64Bytes(effectiveSrc),
+      sourceMime: extractDataUrlMime(effectiveSrc),
       nodes: qrPayload.n,
       steps: qrPayload.s,
+      originalBeforeAiImageData: part.originalBeforeAiImageDataUrl || undefined,
+      aiLastAppliedLabel: part.aiLastAppliedLabel || undefined,
+      createdAt: part.createdAt,
+      studioSession: part.studioSession || undefined,
+      parallaxAssets: sanitizeParallaxAssets(part.parallaxAssets),
     };
   });
 
+  const resolvedActiveIdx =
+    typeof activePartIndex === 'number' && Number.isFinite(activePartIndex)
+      ? Math.max(0, Math.min(Math.max(0, archiveParts.length - 1), Math.floor(activePartIndex)))
+      : typeof project.lastActivePartIndex === 'number' && Number.isFinite(project.lastActivePartIndex)
+      ? Math.max(
+          0,
+          Math.min(Math.max(0, archiveParts.length - 1), Math.floor(project.lastActivePartIndex))
+        )
+      : undefined;
+
   const archive: GKMixArchivePayload = {
     version: 2,
+    formatRev: 3,
     projectTitle: project.title,
     createdAt: Math.floor(project.createdAt / 1000),
     parts: archiveParts,
+    activePartIndex: resolvedActiveIdx,
     customCoverData: project.customCoverImageDataUrl
       ? dataUrlToBase64Bytes(project.customCoverImageDataUrl)
       : undefined,
-    partsChecklist: project.partsChecklist,
+    customCoverMime: project.customCoverImageDataUrl
+      ? extractDataUrlMime(project.customCoverImageDataUrl)
+      : undefined,
+    partsChecklist: sanitizePartsChecklist(project.partsChecklist),
   };
 
   const jsonStr = JSON.stringify(archive);
@@ -1182,26 +1393,13 @@ export async function importGKMixArchive(
 
   const now = Date.now();
   const parts: PartCanvas[] = (archive.parts || []).map((ap, pIdx) => {
-    const rawB64 = ap.cleanSourceImageData || '';
-    const sourceImageDataUrl = rawB64.startsWith('data:')
-      ? rawB64
-      : `data:image/jpeg;base64,${rawB64}`;
+    const sourceImageDataUrl = ap.cleanSourceImageData
+      ? ensureImageDataUrl(ap.cleanSourceImageData, ap.sourceMime)
+      : '';
 
-    const nodes: FloatingSwatchNode[] = (ap.nodes || []).map((qn, nIdx) => {
-      const resolved = lookupCatalogPaint(catalog, qn.b, qn.pid, qn.c);
-      const pos = qn.pos || [0.3, 0.3, 0.05, 0.25];
-      return {
-        id: `node-${now}-${pIdx}-${nIdx}`,
-        anchorX: pos[0] ?? 0.3,
-        anchorY: pos[1] ?? 0.3,
-        offsetX: pos[2] ?? 0.05,
-        offsetY: pos[3] ?? 0.25,
-        paintBrand: resolved.brand,
-        paintCode: resolved.code,
-        paintName: resolved.name,
-        hex: resolved.hex,
-      };
-    });
+    const nodes: FloatingSwatchNode[] = (ap.nodes || []).map((qn, nIdx) =>
+      hydrateFloatingNodeFromQRNode(qn, catalog, `node-${now}-${pIdx}-${nIdx}`)
+    );
 
     const steps: PaintingStep[] = (ap.steps || []).map((qs, sIdx) => {
       const preset = findStepPreset(qs.a);
@@ -1225,24 +1423,40 @@ export async function importGKMixArchive(
       };
     });
 
+    const originalBeforeAiImageDataUrl = ap.originalBeforeAiImageData
+      ? ensureImageDataUrl(ap.originalBeforeAiImageData)
+      : undefined;
+
     return {
       id: `part-${now}-${pIdx}`,
       partName: ap.partName || `零件 ${pIdx + 1}`,
       sourceImageDataUrl,
+      originalBeforeAiImageDataUrl,
+      aiLastAppliedLabel: ap.aiLastAppliedLabel || undefined,
       nodes,
       steps,
-      createdAt: now + pIdx,
+      createdAt: typeof ap.createdAt === 'number' ? ap.createdAt : now + pIdx,
+      studioSession: ap.studioSession && typeof ap.studioSession === 'object' ? ap.studioSession : undefined,
+      parallaxAssets: sanitizeParallaxAssets(ap.parallaxAssets),
     };
   });
 
   let customCoverUrl: string | undefined = undefined;
   if (archive.customCoverData) {
-    const raw = archive.customCoverData;
-    customCoverUrl = raw.startsWith('data:') ? raw : `data:image/jpeg;base64,${raw}`;
+    customCoverUrl = ensureImageDataUrl(archive.customCoverData, archive.customCoverMime);
   }
 
-  const effectiveCover = customCoverUrl || parts.find((p) => Boolean(p.sourceImageDataUrl))?.sourceImageDataUrl;
+  const effectiveCover =
+    customCoverUrl ||
+    parts.find((p) => Boolean(resolvePartImageSrc(p)))?.sourceImageDataUrl;
   const coverThumbnail = effectiveCover ? await createCoverThumbnail(effectiveCover) : undefined;
+
+  const restoredActivePartIdx =
+    typeof archive.activePartIndex === 'number' &&
+    Number.isFinite(archive.activePartIndex) &&
+    parts.length > 0
+      ? Math.max(0, Math.min(parts.length - 1, Math.floor(archive.activePartIndex)))
+      : 0;
 
   return {
     id: `proj-${now}`,
@@ -1252,6 +1466,7 @@ export async function importGKMixArchive(
     createdAt: now,
     updatedAt: now,
     parts,
-    partsChecklist: archive.partsChecklist,
+    lastActivePartIndex: restoredActivePartIdx,
+    partsChecklist: sanitizePartsChecklist(archive.partsChecklist),
   };
 }

@@ -9,7 +9,6 @@ import {
   PaletteCategory,
   PartCanvas,
 } from "../types";
-import OverlayScrollArea from "./OverlayScrollArea";
 import { GlisseClearWrapper } from "./GlisseGlassBox";
 import { ExtractMarkerOverlay } from "./ExtractMarkerOverlay";
 import { ProjectAnnotatedCanvas } from "./ProjectAnnotatedCanvas";
@@ -996,7 +995,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
 
           {/* Row 2: Horizontally Scrollable Part Pills + Always-Pinned '+' Add Part Button */}
           <div className="flex items-center gap-1.5 min-w-0">
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pr-0.5">
+            <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 -my-2 px-1 -mx-1">
               {project.parts.map((partItem, pIdx) => (
                 <button
                   key={partItem.id}
@@ -1024,14 +1023,24 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Stage Body inside card borders */}
-        <OverlayScrollArea className={`${isProjectArcAutoHide ? "lg:flex-1" : "flex-initial"} min-h-0`}>
-        <div className="p-3 sm:p-4 pt-3 space-y-3">
+        {/* Native Scrollable Stage Body inside card borders (guaranteed macOS trackpad & wheel scrolling in both Docked and Arc Floating modes) */}
+        <div
+          className={
+            detailSubTab === "checklist"
+              ? "min-h-0"
+              : "lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain"
+          }
+        >
+        <div className="p-3 sm:p-4 pt-3 space-y-2.5">
 
-        {/* 1:1 Export Aspect Ratio Annotated Preview Stage (Neutral Studio Backdrop — 3-mode switchable) */}
+        {/* Annotated Preview Stage OR Full Unclipped AI Comparison Stage */}
         <div
           data-stage-backdrop={stageBackdrop}
-          className={`bp-canvas-stage relative flex items-center justify-center min-h-[280px] sm:min-h-[360px] lg:min-h-[380px] lg:max-h-[calc(100dvh-230px)] rounded-2xl overflow-hidden p-2.5 border transition-colors ${
+          className={`bp-canvas-stage relative rounded-2xl border transition-colors ${
+            detailSubTab === "ai" && aiLiveStage
+              ? "flex flex-col items-stretch justify-start min-h-[240px] p-2 sm:p-2.5 overflow-visible"
+              : "flex items-center justify-center min-h-[280px] sm:min-h-[360px] lg:min-h-[380px] lg:max-h-[calc(100dvh-230px)] overflow-hidden p-2.5"
+          } ${
             stageBackdrop === "dark"
               ? "bg-[#121620] border-slate-800"
               : stageBackdrop === "neutral"
@@ -1052,7 +1061,11 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setActivePartIndex(safePartIdx - 1)}
-              className="bp-btn absolute left-3 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer"
+              className={`bp-btn absolute left-3 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer ${
+                detailSubTab === "ai" && aiLiveStage
+                  ? "top-[160px] -translate-y-1/2"
+                  : "top-1/2 -translate-y-1/2"
+              }`}
               title="上一个零件"
             >
               <CaretLeftIcon className="h-4 w-4" weight="bold" />
@@ -1093,7 +1106,11 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setActivePartIndex(safePartIdx + 1)}
-              className="bp-btn absolute right-3 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer"
+              className={`bp-btn absolute right-3 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer ${
+                detailSubTab === "ai" && aiLiveStage
+                  ? "top-[160px] -translate-y-1/2"
+                  : "top-1/2 -translate-y-1/2"
+              }`}
               title="下一个零件"
             >
               <CaretRightIcon className="h-4 w-4" weight="bold" />
@@ -1146,7 +1163,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           )}
         </div>
         </div>
-        </OverlayScrollArea>
+        </div>
       </div>
     ) : null;
 

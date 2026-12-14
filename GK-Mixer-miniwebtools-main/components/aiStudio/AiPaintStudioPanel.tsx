@@ -27,6 +27,7 @@ import {
   POSTER_PAPER_OPTIONS,
   PosterAbstractPaperId,
   PosterAspectId,
+  PosterCustomTexts,
   PosterStyleTemplate,
   REFINE_FINISH_OPTIONS,
   RefineFinishStyle,
@@ -43,6 +44,7 @@ import {
   fetchPresetStyles,
   fetchWalletStatus,
   getOrCreateWalletPasskey,
+  getPosterTextSlots,
   loadByokConfig,
   loadCustomPosterTemplates,
   loadPreferredChannel,
@@ -217,7 +219,7 @@ export const AiLiveComparisonStage: React.FC<{
   }
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center select-none min-h-[260px] sm:min-h-[340px] gap-2">
+    <div className="relative w-full flex flex-col items-stretch justify-start select-none gap-2">
       {stage.rendering && (
         <div
           role="status"
@@ -258,7 +260,7 @@ export const AiLiveComparisonStage: React.FC<{
       {stage.generatedImageUrl ? (
         <>
           <div
-            className="bp-stage-img relative w-full flex-1 flex items-center justify-center rounded-lg overflow-hidden"
+            className="bp-stage-img relative w-full flex items-center justify-center rounded-lg overflow-hidden"
             style={
               stage.generatedImageUrl.startsWith("data:image/png")
                 ? {
@@ -283,7 +285,7 @@ export const AiLiveComparisonStage: React.FC<{
                   }
                 }
               }}
-              className="bp-stage-img max-h-[430px] w-auto max-w-full object-contain rounded-lg block"
+              className="bp-stage-img max-h-[320px] sm:max-h-[360px] lg:max-h-[min(390px,45dvh)] w-auto max-w-full object-contain rounded-lg block"
               draggable={false}
             />
 
@@ -319,7 +321,7 @@ export const AiLiveComparisonStage: React.FC<{
                       setBeforeAspect(img.naturalWidth / img.naturalHeight);
                     }
                   }}
-                  className="bp-stage-img max-h-[430px] w-auto max-w-full object-contain rounded-lg block"
+                  className="bp-stage-img max-h-[320px] sm:max-h-[360px] lg:max-h-[min(390px,45dvh)] w-auto max-w-full object-contain rounded-lg block"
                   draggable={false}
                 />
               </div>
@@ -360,7 +362,7 @@ export const AiLiveComparisonStage: React.FC<{
                 原图 (图1)
               </span>
             )}
-            <span className="bp-compare-badge bp-compare-badge-accent absolute top-2 right-2 z-10 rounded-md bg-accent/95 border border-slate-900 px-2 py-0.5 text-[10px] font-extrabold text-white pointer-events-none">
+            <span className="bp-compare-badge bp-compare-badge-accent absolute top-2 right-2 z-10 max-w-[calc(100%-96px)] truncate rounded-md bg-accent/92 border border-slate-900/70 px-2 py-0.5 text-[9.5px] font-extrabold text-white pointer-events-none">
               ✓ {stage.generatedLabel || "AI 效果图"} · {stage.renderQuality === "1K" ? "1080p" : "2K"}
             </span>
             <button
@@ -535,7 +537,7 @@ export const AiLiveComparisonStage: React.FC<{
           <img
             src={stage.beforeSrc}
             alt="待处理模型底图"
-            className="bp-stage-img max-h-[430px] w-auto max-w-full object-contain rounded-lg block"
+            className="bp-stage-img max-h-[320px] sm:max-h-[360px] lg:max-h-[min(390px,45dvh)] w-auto max-w-full object-contain rounded-lg block"
             draggable={false}
           />
           <span className="bp-swatch-overlay-badge absolute top-2 left-2 z-10 rounded-full bg-slate-900/80 border border-white/15 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-200 pointer-events-none">
@@ -748,6 +750,38 @@ const PosterTemplateThumb: React.FC<{
             <text x="33" y="42" fill="#ECECE6" fontSize="9.5" fontWeight="900" fontFamily="sans-serif">08</text>
             <rect x="46" y="36" width="9" height="1.5" fill="#ECECE6" opacity="0.85" />
             <rect x="46" y="39.5" width="7" height="1.2" fill="#ECECE6" opacity="0.65" />
+          </svg>
+        );
+      case "serenity_echo_editorial":
+        return (
+          <svg viewBox="0 0 60 80" className="h-full w-full block" aria-hidden="true">
+            {/* Crisp white editorial outer frame + powder ice-blue inner poster field */}
+            <rect width="60" height="80" fill="#FFFFFF" />
+            <rect x="2.2" y="2.2" width="55.6" height="75.6" fill="#B8CCE4" />
+            {/* Solid editorial serif masthead + cascading hollow outline echo rows */}
+            <text x="30" y="14" textAnchor="middle" fill="#FFFFFF" fontSize="9.8" fontWeight="700" fontFamily="Georgia, serif" letterSpacing="0.5">SERENITY</text>
+            <text x="30" y="24" textAnchor="middle" fill="none" stroke="#FFFFFF" strokeWidth="0.45" opacity="0.72" fontSize="9.8" fontFamily="Georgia, serif" letterSpacing="0.5">SERENITY</text>
+            <text x="30" y="34" textAnchor="middle" fill="none" stroke="#FFFFFF" strokeWidth="0.45" opacity="0.6" fontSize="9.8" fontFamily="Georgia, serif" letterSpacing="0.5">SERENITY</text>
+            <text x="30" y="44" textAnchor="middle" fill="none" stroke="#FFFFFF" strokeWidth="0.45" opacity="0.48" fontSize="9.8" fontFamily="Georgia, serif" letterSpacing="0.5">SERENITY</text>
+            {/* Break-out V-fin tips extending past the white side borders */}
+            <polygon points="0,8 23,23 21,27 0,13" fill="#B5B2BE" stroke="#525366" strokeWidth="0.6" />
+            <polygon points="60,8 37,23 39,27 60,13" fill="#B5B2BE" stroke="#525366" strokeWidth="0.6" />
+            {/* Heroic close-up cool grey-lavender mecha bust breaking past bottom border */}
+            <polygon points="26,12 34,12 36,24 44,32 45,45 60,50 60,80 0,80 0,52 15,45 16,32 24,24" fill="#B9B7C5" stroke="#4B4C5E" strokeWidth="0.7" />
+            {/* Visor shadow & glowing emerald twin eyes + glowing red chin */}
+            <polygon points="20,30 40,30 37,37 23,37" fill="#1E1B29" />
+            <polygon points="22,33 28,34 27,36 22,35.5" fill="#4ADE80" />
+            <polygon points="38,33 32,34 33,36 38,35.5" fill="#4ADE80" />
+            <rect x="28.4" y="40" width="3.2" height="5.5" rx="1" fill="#F43F5E" />
+            {/* Vivid glowing neon crimson-magenta psycho-frame chest core */}
+            <polygon points="24,52 53,51 50,68 25,67" fill="#E11D48" />
+            <polygon points="27,54 49,53.5 47,65 28,64.5" fill="#FB7185" opacity="0.72" />
+            {/* Delicate tilted white wireframe square accent over cheek/visor */}
+            <rect x="31" y="29" width="11" height="10" fill="none" stroke="#FFFFFF" strokeWidth="0.55" opacity="0.75" transform="rotate(14 36.5 34)" />
+            {/* Tiny centered white geometric emblem & editorial caption footer */}
+            <circle cx="30" cy="67" r="2" fill="none" stroke="#FFFFFF" strokeWidth="1" />
+            <rect x="13" y="72" width="34" height="1.2" fill="#FFFFFF" opacity="0.9" />
+            <rect x="18" y="74.5" width="24" height="1" fill="#FFFFFF" opacity="0.75" />
           </svg>
         );
       default:
@@ -1081,6 +1115,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   const [selectedPosterTemplateId, setSelectedPosterTemplateId] = useState<string>(
     DEFAULT_POSTER_TEMPLATES[0].id
   );
+  const [posterTextsByTemplate, setPosterTextsByTemplate] = useState<
+    Record<string, PosterCustomTexts>
+  >({});
   const activePosterTemplate = useMemo(
     () =>
       allPosterTemplates.find((t) => t.id === selectedPosterTemplateId) ||
@@ -1088,6 +1125,34 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
       DEFAULT_POSTER_TEMPLATES[0],
     [allPosterTemplates, selectedPosterTemplateId]
   );
+  const activePosterTextSlots = useMemo(
+    () => getPosterTextSlots(activePosterTemplate.id),
+    [activePosterTemplate.id]
+  );
+  const activePosterTexts: PosterCustomTexts = useMemo(
+    () => posterTextsByTemplate[activePosterTemplate.id] || {},
+    [posterTextsByTemplate, activePosterTemplate.id]
+  );
+  const handleChangePosterTextField = (
+    key: "mainTitle" | "issueTag" | "subtitle",
+    value: string
+  ) => {
+    setPosterTextsByTemplate((prev) => ({
+      ...prev,
+      [activePosterTemplate.id]: {
+        ...(prev[activePosterTemplate.id] || {}),
+        [key]: value,
+      },
+    }));
+  };
+  const handleResetActivePosterTexts = () => {
+    setPosterTextsByTemplate((prev) => {
+      if (!prev[activePosterTemplate.id]) return prev;
+      const next = { ...prev };
+      delete next[activePosterTemplate.id];
+      return next;
+    });
+  };
   const [posterAspect, setPosterAspect] = useState<PosterAspectId>("auto");
   const [posterPaper, setPosterPaper] = useState<PosterAbstractPaperId>("vintage_cream");
   const [posterIncludeGuides, setPosterIncludeGuides] = useState<boolean>(true);
@@ -1647,6 +1712,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         includeMiniSwatches: posterIncludeSwatches,
         nodes,
         injectPalette,
+        posterTexts: activePosterTexts,
         extraUserPrompt: extraPrompt,
       });
     }
@@ -1684,6 +1750,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
     refineFinish,
     unpaintedPolicy,
     activePosterTemplate,
+    activePosterTexts,
     posterAspect,
     posterPaper,
     posterIncludeGuides,
@@ -4405,29 +4472,81 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
           </div>
         )}
 
-        {/* Extra Prompt Tweak & Built-in Prompt Preview */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
+        {/* Extra Prompt Tweak (Mode 1/2) OR Per-Poster Typography Customization (Mode 3) + Prompt Preview */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
             <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-              追加细节指令（选填）
+              {mode === "poster"
+                ? `海报标题与文案定制（${activePosterTemplate.name} · 留空用默认）`
+                : "追加细节指令（选填）"}
             </label>
-            <button
-              type="button"
-              onClick={() => setShowFullPromptPreview((v) => !v)}
-              className="text-[11px] font-bold text-coral hover:underline cursor-pointer"
-            >
-              {showFullPromptPreview
-                ? "收起积木提示词"
-                : `查看积木提示词 (${promptAssembly.blocks.length} 块)`}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {mode === "poster" &&
+                Object.values(activePosterTexts).some((v) => Boolean(v && v.trim())) && (
+                  <button
+                    type="button"
+                    onClick={handleResetActivePosterTexts}
+                    className="text-[10px] font-bold text-slate-400 hover:text-coral transition cursor-pointer"
+                  >
+                    恢复默认字
+                  </button>
+                )}
+              <button
+                type="button"
+                onClick={() => setShowFullPromptPreview((v) => !v)}
+                className="text-[11px] font-bold text-coral hover:underline cursor-pointer"
+              >
+                {showFullPromptPreview
+                  ? "收起积木提示词"
+                  : `查看积木提示词 (${promptAssembly.blocks.length} 块)`}
+              </button>
+            </div>
           </div>
-          <input
-            type="text"
-            value={extraPrompt}
-            onChange={(e) => setExtraPrompt(e.target.value)}
-            placeholder="例如：天线改成金属金色、胸口加一点轻微掉漆、盾牌做红色分色..."
-            className="bp-input w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-          />
+
+          {mode === "poster" ? (
+            <div className="bp-subcard rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/60 p-2.5 space-y-2">
+              <div
+                className={`grid grid-cols-1 ${
+                  activePosterTextSlots.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"
+                } gap-2`}
+              >
+                {activePosterTextSlots.map((slot) => (
+                  <div key={slot.key} className="space-y-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1 text-[10px]">
+                      <span className="font-black text-slate-700 dark:text-slate-200 truncate">
+                        {slot.label}
+                      </span>
+                      <span className="font-mono text-[9.5px] text-slate-400 shrink-0">
+                        默认 {slot.defaultText}
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={activePosterTexts[slot.key] || ""}
+                      onChange={(e) => handleChangePosterTextField(slot.key, e.target.value)}
+                      placeholder={slot.placeholder}
+                      className="bp-input w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400"
+                    />
+                  </div>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={extraPrompt}
+                onChange={(e) => setExtraPrompt(e.target.value)}
+                placeholder="补充排版或文字配色微调（选填，例如：大标题改成暗红色、左下角小字改中文、保留无字留白...）"
+                className="bp-input w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white"
+              />
+            </div>
+          ) : (
+            <input
+              type="text"
+              value={extraPrompt}
+              onChange={(e) => setExtraPrompt(e.target.value)}
+              placeholder="例如：天线改成金属金色、胸口加一点轻微掉漆、盾牌做红色分色..."
+              className="bp-input w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
+            />
+          )}
           {showFullPromptPreview && (
             <div className="bp-subcard rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 space-y-1.5 max-h-60 overflow-y-auto">
               <div className="flex items-center justify-between px-0.5 pb-1 text-[10px] text-slate-500 dark:text-slate-400">

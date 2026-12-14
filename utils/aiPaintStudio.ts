@@ -8,6 +8,206 @@ export type PosterSplitAspect = PosterAspectId;
 export type PosterPhotoGradingId = "editorial" | "dramatic" | "clean_daylight";
 export type PosterAbstractPaperId = "vintage_cream" | "blueprint_cool" | "bauhaus_dark";
 
+export interface PosterTextSlotDef {
+  key: "mainTitle" | "issueTag" | "subtitle";
+  label: string;
+  defaultText: string;
+  placeholder: string;
+  promptTarget: string;
+}
+
+export type PosterCustomTexts = Partial<Record<PosterTextSlotDef["key"], string>>;
+
+export function getPosterTextSlots(templateId: string): PosterTextSlotDef[] {
+  switch (templateId) {
+    case "dark_magazine_cover":
+      return [
+        {
+          key: "mainTitle",
+          label: "顶部巨型大刊头",
+          defaultText: "GKM",
+          placeholder: "如：RX-93 / HI-NU / ACE / 机动",
+          promptTarget: "顶部巨幅纯白极粗无衬线压头大刊头（精准替换默认 GKM）",
+        },
+        {
+          key: "issueTag",
+          label: "右上角期号",
+          defaultText: "017",
+          placeholder: "如：001 / 093 / 2026",
+          promptTarget: "右上角浅灰垂直栏内的期刊期号数字（精准替换默认 017）",
+        },
+        {
+          key: "subtitle",
+          label: "封面专题副标题",
+          defaultText: "CUSTOM ACE",
+          placeholder: "如：HI-NU VER.KA / 海牛精涂特辑",
+          promptTarget: "画面中部宽字距副标题与左侧斜体专题主标",
+        },
+      ];
+    case "constructivist_geo":
+      return [
+        {
+          key: "mainTitle",
+          label: "右下机型主标题",
+          defaultText: "PROJECT-01",
+          placeholder: "如：HI-NU GUNDAM / RX-93",
+          promptTarget: "海报右下角现代几何版画主标题与机体代号",
+        },
+        {
+          key: "issueTag",
+          label: "角落编号",
+          defaultText: "00-01",
+          placeholder: "如：00-93 / NO.01",
+          promptTarget: "海报右下角极简几何编号数字",
+        },
+        {
+          key: "subtitle",
+          label: "左上标注短语",
+          defaultText: "SYSTEM-DESIGN",
+          placeholder: "如：CUSTOM BUILD / 构成主义特装",
+          promptTarget: "海报左上角极简工程标注短语",
+        },
+      ];
+    case "enamel_pin_card":
+      return [
+        {
+          key: "mainTitle",
+          label: "黑色涂鸦大字",
+          defaultText: "MECHA",
+          placeholder: "如：HI-NU / AERIAL / FREEDOM",
+          promptTarget: "白色纸卡中下方张力十足的黑色手写涂鸦滴墨大字机体代号",
+        },
+        {
+          key: "issueTag",
+          label: "红色斜切标签",
+          defaultText: "CUSTOM",
+          placeholder: "如：UNIT-01 / LIMITED / ACE",
+          promptTarget: "纸卡左上方醒目红色斜切装饰标签块内的白色斜体文字",
+        },
+        {
+          key: "subtitle",
+          label: "左下撞色标语",
+          defaultText: "MECHA ART",
+          placeholder: "如：GK MIXER / STUDIO PIN",
+          promptTarget: "纸卡左下角粗体蓝红撞色无衬线标语",
+        },
+      ];
+    case "sky_hobby_special":
+      return [
+        {
+          key: "mainTitle",
+          label: "左上粗黑主标题",
+          defaultText: "CUSTOM UNIT",
+          placeholder: "如：ENHANCED HI-NU / RX-93 VER.KA",
+          promptTarget: "左上角晴空区域的大型粗黑几何无衬线机型主标题",
+        },
+        {
+          key: "issueTag",
+          label: "超大号期数",
+          defaultText: "012",
+          placeholder: "如：001 / 093 / 2026",
+          promptTarget: "左上角晴空区域的超大号半透明粗体期数编号（精准替换默认 012）",
+        },
+        {
+          key: "subtitle",
+          label: "刊眉 / 规格副标",
+          defaultText: "MECHA HOBBY SPECIAL",
+          placeholder: "如：1/100 MASTER GRADE CUSTOM",
+          promptTarget: "左上角最上方刊眉与主标题下方的规格副标题",
+        },
+      ];
+    case "swiss_grain_archive":
+      return [
+        {
+          key: "mainTitle",
+          label: "顶部机体大标题",
+          defaultText: "PROTOTYPE UNIT",
+          placeholder: "如：HI-NU GUNDAM / SAZABI",
+          promptTarget: "海报顶部瑞士网格中的白色粗体机体大标题",
+        },
+        {
+          key: "issueTag",
+          label: "左上型号代码",
+          defaultText: "RX-00",
+          placeholder: "如：RX-93-v2 / MSN-04",
+          promptTarget: "海报左上角超粗无衬线型号代码",
+        },
+        {
+          key: "subtitle",
+          label: "规格横幅副标",
+          defaultText: "FULL ARMOR SPECIFICATION",
+          placeholder: "如：PSYCHO-FRAME CUSTOM",
+          promptTarget: "主标题下方左右对齐的白色无衬线规格副标题",
+        },
+      ];
+    case "monochrome_chiaroscuro":
+      return [
+        {
+          key: "mainTitle",
+          label: "右侧核心编号",
+          defaultText: "08",
+          placeholder: "如：93 / 01 / ν",
+          promptTarget: "画面右侧深炭黑负空间内的浅灰白色核心编号大字",
+        },
+        {
+          key: "subtitle",
+          label: "旁侧极简代号",
+          defaultText: "CUSTOM UNIT",
+          placeholder: "如：海牛特装型 / HI-NU CUSTOM",
+          promptTarget: "编号旁侧极度克制的浅灰白色中/英文机型或作品名称",
+        },
+      ];
+    case "serenity_echo_editorial":
+      return [
+        {
+          key: "mainTitle",
+          label: "顶部衬线残影大字",
+          defaultText: "SERENITY",
+          placeholder: "如：SERENITY / ETERNITY / HI-NU / SOLACE",
+          promptTarget: "背景顶部满宽的纯白高瘦现代衬线主标题与其下方 4 层纵向重复的极细白色镂空描边残影大字",
+        },
+        {
+          key: "issueTag",
+          label: "右侧日期 / 编号",
+          defaultText: "260412",
+          placeholder: "如：240213 / NO.093 / 2026",
+          promptTarget: "画面中右侧边缘的小号纯白无衬线日期编号",
+        },
+        {
+          key: "subtitle",
+          label: "底部居中宣言短句",
+          defaultText: "FINDING TRANQUILITY AND INNER HARMONY IN STEEL AND LIGHT",
+          placeholder: "如：静谧钢铁与微光 / CALMNESS AMIDST CHAOS",
+          promptTarget: "画面底部居中 2~3 行紧凑全大写纯白无衬线诗意宣言短句",
+        },
+      ];
+    default:
+      return [
+        {
+          key: "mainTitle",
+          label: "海报主标题",
+          defaultText: "MECHA SPEC",
+          placeholder: "如：HI-NU GUNDAM / 海牛改色",
+          promptTarget: "海报最醒目的主标题文字",
+        },
+        {
+          key: "issueTag",
+          label: "编号 / 期数",
+          defaultText: "NO.01",
+          placeholder: "如：001 / 093",
+          promptTarget: "海报角落或刊头的编号/期数文字",
+        },
+        {
+          key: "subtitle",
+          label: "副标题 / 标注",
+          defaultText: "CUSTOM EDITION",
+          placeholder: "如：1/100 精涂收藏版",
+          promptTarget: "海报副标题与版面标注文字",
+        },
+      ];
+  }
+}
+
 export interface PosterStyleTemplate {
   id: string;
   name: string;
@@ -125,6 +325,20 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
       "将图1的模型主体高度提炼为一幅极简主义「双色高反差明暗丝网版画海报」（Two-Tone High-Contrast Chiaroscuro Silkscreen Poster）：整幅画面严格限定仅使用两种哑光平面油墨色——深邃纯正的哑光炭黑底色（#1D1E20）与温润干净的浅象牙灰白（#ECECE6），完全剔除所有中间灰阶、渐变过渡与彩色；100% 依据图1模型的真实机械轮廓、装甲块面、武器枪械与姿态朝向，施以极具戏剧张力的强侧逆光硬边明暗切割，使模型的受光装甲棱面、监视器高光、肩部刻线与手持武装转化为刀刻般锐利精准的灰白几何块面与纤细黑线细节，而背光侧的躯干与背景则彻底融隐于大面积深炭黑负空间之中，形成惊艳的虚实留白想象力；在画面中右侧大块沉静黑色负空间内，仅以极度克制的浅灰白色无衬线字体排布一行精炼雅致的机型编号与中/英文代号（如「UNIT 08 // CUSTOM」风格，不喧宾夺主），呈现顶级独立艺术展馆限量双色丝网版画的高级冷峻美学",
     negativePrompt:
       "严禁出现彩色、中间灰阶渐变、写实照片阴影、模糊素描笔触、上下左右分屏，严禁照抄「第08MS小队」或「機動戦士ガンダム」等原作品固定IP标题，避免细节糊成白块或丢失机械硬朗折面",
+  },
+  {
+    id: "serenity_echo_editorial",
+    name: "衬线残影噪点画报",
+    badge: "衬线残影",
+    desc: "浅雾蓝白边破框胸像 + 高瘦衬线镂空叠影 + 重颗粒发光核心",
+    defaultAspect: "4:5",
+    supportsPaper: false,
+    compositionMode: "reframe",
+    enabled: true,
+    prompt:
+      "将图1的模型主体演绎为一幅极具先锋独立平面美学的「浅雾蓝白边破框 · 衬线残影重噪点艺术画报」（Editorial Serif Echo & Heavy Film Grain Mecha Poster）：严格忠实保留图1模型的头部面罩、V字天线、肩胸装甲刻线、微缩警示水贴与核心配色特征，重构为极具压迫感与雕塑感的微仰「头部与胸甲近景大特写」；① 构图与破框景深：画面外缘包裹一圈利落克制的窄纯白印刷白边，内部为低饱和哑光浅雾冰蓝色（#B8CCE4）底面，而机甲宽阔的头部天线尖端与两侧肩甲大胆冲破白边延伸至画幅最边缘，形成极强的前景破框立体层次；② 标志性衬线残影背景排版：在浅雾蓝背景顶部满宽排布一行高瘦优雅、笔画粗细对比强烈的纯白现代艺术衬线英文大标题（如「SERENITY」风格），并在其正下方纵向连续叠印 3～4 行完全相同的极细白色镂空描边轮廓残影字，机甲头雕与天线稳稳立于文字前方形成前后遮挡纵深；③ 重胶片噪点与发光核心反差：对整幅画面（包括冷雾白灰哑光装甲、背景与发光区）统一覆盖细腻密集的复古高感光胶片颗粒与 Risograph 细砂印刷噪点质感，令装甲呈低饱和微冷淡紫灰白柔光阴影；同时让双目监视器透出清冽通透的翠绿/青色微光，并让胸口内构装甲缝隙、下巴或能量槽散发出极具情绪张力的炽热霓虹洋红/猩红（或呼应原机核心发光色）自发光辉，带有微弱网点星斑与漫射溢光映照在邻近装甲内壁上；④ 克制细节与底部诗歌脚注：在眼部与面颊斜上方叠印一枚极其纤细的微倾半透明白色线框小方框取景器；胸口发光区下方居中点缀一枚极简白色几何星徽小图腾，底部居中排布 2～3 行紧凑的全大写纯白小号几何无衬线诗意短句，并在中左（DAILY POSTER）、中右（六位日期码）、左下与右下四角对称点缀极小号白色元数据标注，呈现独立海报设计师每日限定艺术印刷品的高级空灵质感",
+    negativePrompt:
+      "上下拼接，左右分屏，严禁出现 GNENDRAAW 等第三方个人署名或 BANDAI、GUNDAM 商标字样，避免光滑无颗粒的廉价 3D 塑料渲染感、过度花哨的多彩霓虹光污染、遮挡眼睛的杂乱大字或机械结构变形",
   },
 ];
 
@@ -1915,6 +2129,7 @@ export function buildPosterPromptBlocks(opts: {
   includeMiniSwatches: boolean;
   nodes: FloatingSwatchNode[];
   injectPalette: boolean;
+  posterTexts?: PosterCustomTexts;
   extraUserPrompt?: string;
 }): { blocks: PromptBlock[]; prompt: string; overriddenLabels: string[] } {
   const tpl = opts.template || DEFAULT_POSTER_TEMPLATES[0];
@@ -1989,11 +2204,32 @@ export function buildPosterPromptBlocks(opts: {
     });
   }
 
+  const textSlots = getPosterTextSlots(tpl.id);
+  const customTextDirectives: string[] = [];
+  if (opts.posterTexts) {
+    for (const slot of textSlots) {
+      const val = (opts.posterTexts[slot.key] || "").trim();
+      if (val) {
+        customTextDirectives.push(`${slot.promptTarget}精准渲染为「${val}」`);
+      }
+    }
+  }
+  if (customTextDirectives.length > 0) {
+    blocks.push({
+      id: "poster_custom_texts",
+      label: `海报文字定制 · ${customTextDirectives.length} 处`,
+      text: `请严格按以下用户自定义文案渲染海报对应位置的文字（逐字准确拼写、字体风格与版面融为一体，严禁拼错字母或把默认旧字与新字重叠在一起）：${customTextDirectives.join("；")}`,
+      kind: "extra",
+      section: "positive",
+      isOverride: true,
+    });
+  }
+
   const extra = (opts.extraUserPrompt || "").trim();
   if (extra) {
     blocks.push({
       id: "extra",
-      label: "追加海报指令",
+      label: "追加海报文字/画面微调",
       text: extra,
       kind: "extra",
       section: "positive",

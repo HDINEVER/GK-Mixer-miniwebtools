@@ -43,6 +43,11 @@ import {
 import { FEATURED_BRANDS, loadPaintCatalog, localizedBrand, nearestCatalogPaintWithDeltaE } from "../utils/paintCatalog";
 import { IS_NIGHTWORKS_EDITION, IS_SINGLE_BRAND_EDITION } from "../utils/brandEdition";
 import { paintBottleUrls } from "../utils/paintBottle";
+import {
+  extractDroppedImageFile,
+  isExternalFileDrag,
+  loadImageFromFile,
+} from "../utils/droppedImage";
 import PaintBottleHover from "./PaintBottleHover";
 import ShoulderPad3DStudio from "./ShoulderPad3DStudio";
 import { deltaE2000, labFromHex } from "../utils/ciede2000";
@@ -796,6 +801,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
   const [activeTool, setActiveTool] = useState<ActiveTool>("fill");
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [isComparingOriginal, setIsComparingOriginal] = useState(false);
+  const [isFileDragOver, setIsFileDragOver] = useState(false);
   const [mobileDrawer, setMobileDrawer] = useState<"palette" | "params" | "used" | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDesktopPaletteCollapsed, setIsDesktopPaletteCollapsed] = useState(false);
@@ -4133,22 +4139,83 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
     onSyncSandboxState,
   ]);
 
+  const loadDroppedOrPickedFile = useCallback(
+    async (file: File) => {
+      try {
+        const { dataUrl } = await loadImageFromFile(file);
+        loadImageSource(dataUrl, {
+          crop: "full",
+          autoDetectPreset: true,
+          label: `已加载图像：${file.name || "拖入图片"}（已自动匹配防漏色与光影参数）`,
+        });
+      } catch (err: any) {
+        setStatusMessage(
+          err?.message || "无法读取该图片格式，请确认是 JPG / PNG / WEBP 图片"
+        );
+      }
+    },
+    [loadImageSource]
+  );
+
   const handleUploadFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        loadImageSource(reader.result, {
-          crop: "full",
-          autoDetectPreset: true,
-          label: `已加载图像：${file.name}（已自动匹配防漏色与光影参数）`,
-        });
-      }
-    };
-    reader.readAsDataURL(file);
+    void loadDroppedOrPickedFile(file);
     e.target.value = "";
   };
+
+  const handleCanvasDragEnter = useCallback(
+    (e: React.DragEvent) => {
+      if (is3DShoulderMode || !isExternalFileDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setIsFileDragOver(true);
+    },
+    [is3DShoulderMode]
+  );
+
+  const handleCanvasDragOver = useCallback(
+    (e: React.DragEvent) => {
+      if (is3DShoulderMode || !isExternalFileDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        e.dataTransfer.dropEffect = "copy";
+      } catch {
+        /* ignore */
+      }
+      if (!isFileDragOver) setIsFileDragOver(true);
+    },
+    [is3DShoulderMode, isFileDragOver]
+  );
+
+  const handleCanvasDragLeave = useCallback(
+    (e: React.DragEvent) => {
+      if (!isExternalFileDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+      setIsFileDragOver(false);
+    },
+    []
+  );
+
+  const handleCanvasDrop = useCallback(
+    (e: React.DragEvent) => {
+      if (is3DShoulderMode) return;
+      if (!isExternalFileDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setIsFileDragOver(false);
+      const file = extractDroppedImageFile(e.dataTransfer);
+      if (file) {
+        void loadDroppedOrPickedFile(file);
+      } else {
+        setStatusMessage("未检测到图片文件，请从相册或文件夹拖入 JPG / PNG / WEBP 图片");
+      }
+    },
+    [is3DShoulderMode, loadDroppedOrPickedFile]
+  );
 
   // ---------------------------------------------------------------------------
   // Render
@@ -8120,6 +8187,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               if (is3DShoulderMode) return;
               handleDoubleClick(e);
             }}
+            onDragEnter={handleCanvasDragEnter}
+            onDragOver={handleCanvasDragOver}
+            onDragLeave={handleCanvasDragLeave}
+            onDrop={handleCanvasDrop}
             onContextMenu={(e) => e.preventDefault()}
             className={`gk-canvas-backdrop engineering-viewport-grid relative w-full ${
               isFullscreen
@@ -8208,6 +8279,19 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
             {/* 4-Way Draggable & Collapsible Square Floating Tool Dock */}
             {!is3DShoulderMode && renderFloatingToolDock()}
+
+            {!is3DShoulderMode && isFileDragOver && (
+              <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-2xl border-2 border-dashed border-[var(--accent-color)] bg-white/82 dark:bg-slate-900/82 backdrop-blur-sm">
+                <div className="flex flex-col items-center gap-1.5 text-center px-4">
+                  <span className="text-sm sm:text-base font-black text-[var(--accent-color)]">
+                    松开即可导入图片开始试色
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300">
+                    支持相册与本地文件拖入（JPG / PNG / WEBP）
+                  </span>
+                </div>
+              </div>
+            )}
 
             {!is3DShoulderMode && imageToken === 0 && (
               <div

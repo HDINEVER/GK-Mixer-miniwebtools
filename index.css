@@ -6556,6 +6556,36 @@ html[data-ui-style="glisse"] .bp-fab {
   }
 }
 
+/* Keep pills inside horizontally scrollable rows crisp and never hard-clipped by overflow-x: auto */
+html[data-ui-style="glisse"] .overflow-x-auto .bp-pill {
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.62),
+    inset 1px 0 0.5px rgba(255, 255, 255, 0.72),
+    inset -1px 0 0.5px rgba(255, 255, 255, 0.52),
+    0 0 0 0.75px rgba(0, 0, 0, 0.11),
+    0 2px 5px -1px rgba(0, 0, 0, 0.08),
+    0 1px 1.5px rgba(0, 0, 0, 0.05) !important;
+}
+
+html.dark[data-ui-style="glisse"] .overflow-x-auto .bp-pill {
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.24),
+    inset 0 -0.75px 0.5px rgba(255, 255, 255, 0.08),
+    0 0 0 0.75px rgba(255, 255, 255, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.32) !important;
+}
+
+html[data-ui-style="glisse"] .overflow-x-auto .bp-pill-active,
+html[data-ui-style="glisse"] .overflow-x-auto .bp-pill-active:not(:disabled):hover {
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.28),
+    0 0 0 0.75px color-mix(in srgb, var(--accent-color) 48%, rgba(0, 0, 0, 0.12)),
+    0 2px 6px -1px color-mix(in srgb, var(--accent-color) 40%, transparent),
+    0 1px 2px rgba(0, 0, 0, 0.12) !important;
+}
+
 html[data-ui-style="glisse"] .bp-delete-btn {
   border-radius: 9999px !important;
   background: color-mix(in srgb, var(--lg-destructive, #ff383c) 12%, rgba(255, 255, 255, 0.22)) !important;

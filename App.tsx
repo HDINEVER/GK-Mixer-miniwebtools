@@ -36,6 +36,11 @@ import ProTabConfigPopover, {
   ProTabsConfig,
 } from './components/ProTabConfigPopover';
 import OverlayScrollArea from './components/OverlayScrollArea';
+import {
+  extractDroppedImageFile,
+  isExternalFileDrag,
+  loadImageFromFile,
+} from './utils/droppedImage';
 import DropZone from './components/DropZone';
 import ColorPalette from './components/ColorPalette';
 import MixerResult from './components/MixerResult';
@@ -502,6 +507,33 @@ const App: React.FC = () => {
   }, []);
 
   const handleCloseSettings = useCallback(() => setIsSettingsOpen(false), []);
+
+  // Global guard: prevent the browser/PWA/WebView from ever navigating to a
+  // fullscreen native file viewer (grey screen) when a user drags & drops a
+  // photo/file anywhere outside an active drop zone.
+  useEffect(() => {
+    const onWindowDragOver = (e: DragEvent) => {
+      if (!isExternalFileDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      if (!e.defaultPrevented) return;
+      // Only mark 'none' if not already handled by an inner dropzone (which stops propagation)
+      try {
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+      } catch {
+        /* ignore */
+      }
+    };
+    const onWindowDrop = (e: DragEvent) => {
+      if (!isExternalFileDrag(e.dataTransfer)) return;
+      e.preventDefault();
+    };
+    window.addEventListener('dragover', onWindowDragOver);
+    window.addEventListener('drop', onWindowDrop);
+    return () => {
+      window.removeEventListener('dragover', onWindowDragOver);
+      window.removeEventListener('drop', onWindowDrop);
+    };
+  }, []);
 
   const handleSwitchMobileTab = useCallback((tab: MobileMainTab) => {
     resetPageScrollInstant();
@@ -2645,7 +2677,31 @@ const App: React.FC = () => {
               </div>
 
               <OverlayScrollArea className={`${isArcAutoHideMode ? 'lg:flex-1' : 'flex-initial'} min-h-0`}>
-              <div className="p-2.5 sm:p-3.5 md:p-4 pt-3">
+              <div
+                className="p-2.5 sm:p-3.5 md:p-4 pt-3"
+                onDragOver={(e) => {
+                  if (!isExternalFileDrag(e.dataTransfer)) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  try {
+                    e.dataTransfer.dropEffect = 'copy';
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+                onDrop={(e) => {
+                  if (!isExternalFileDrag(e.dataTransfer)) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const file = extractDroppedImageFile(e.dataTransfer);
+                  if (!file) return;
+                  void loadImageFromFile(file)
+                    .then(({ img }) => handleImageLoaded(file, img))
+                    .catch(() => {
+                      /* invalid image format ignored safely without navigating */
+                    });
+                }}
+              >
             
             {!sourceImage ? (
                 <div className="relative">

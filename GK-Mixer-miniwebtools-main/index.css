@@ -1271,7 +1271,6 @@ html[data-ui-style="blueprint"]
     box-shadow 0.22s cubic-bezier(0.34, 1.65, 0.64, 1),
     background-color 0.12s ease,
     border-color 0.12s ease !important;
-  will-change: transform, box-shadow;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -2799,7 +2798,6 @@ html[data-ui-style="ascii"] .bp-dashed-box {
       background-color 80ms ease,
       color 80ms ease,
       border-color 80ms ease !important;
-    will-change: transform, box-shadow;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -6142,6 +6140,33 @@ html.dark[data-ui-style="glisse"] .bp-modal-shell {
     0 28px 68px -12px rgba(0, 0, 0, 0.72) !important;
 }
 
+/* Elevated Floating Dropdown Popovers & Menus in Liquid Glass:
+   High-opacity frosted glass so underlying text NEVER bleeds through,
+   while keeping zero backdrop-filter overhead on static in-flow cards (120Hz safe). */
+html[data-ui-style="glisse"] .bp-subcard-lg:is(.absolute, .fixed):not([data-backdrop-theme]),
+html[data-ui-style="glisse"] .bp-subcard:is(.absolute, .fixed):not([data-backdrop-theme]):not(.text-white) {
+  border-radius: 18px !important;
+  corner-shape: squircle;
+  background: rgba(255, 255, 255, 0.91) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  border: 0.75px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.98),
+    inset 0 -0.5px 0 rgba(0, 0, 0, 0.04),
+    0 18px 42px -10px rgba(15, 23, 42, 0.22),
+    0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.dark[data-ui-style="glisse"] .bp-subcard-lg:is(.absolute, .fixed):not([data-backdrop-theme]),
+html.dark[data-ui-style="glisse"] .bp-subcard:is(.absolute, .fixed):not([data-backdrop-theme]):not(.text-white) {
+  background: rgba(24, 26, 34, 0.92) !important;
+  border: 0.75px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.16),
+    0 22px 48px -10px rgba(0, 0, 0, 0.72) !important;
+}
+
 html[data-ui-style="glisse"] .bp-project-card {
   overflow: hidden !important;
   transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 240ms ease !important;
@@ -7533,10 +7558,479 @@ html.dark:is([data-ui-style="glisse"], [data-ui-style="glass"], [data-ui-style="
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
+/* 12.4 AI Studio Craft: Optical Thumbnails, 5-Dot Legend Popover & Command Shutter Dock */
+.gk-optical-thumb {
+  position: relative;
+}
+
+.gk-optical-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
+}
+
+html.dark .gk-optical-thumb::after {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.gk-optical-thumb-img {
+  transition: transform 220ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .gk-optical-thumb-img {
+    transform: scale(1.045);
+  }
+}
+
+/* 5-dot biomechanics hover legend popover */
+.gk-legend-popover {
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: bottom left;
+  transform: scale(0.96) translateY(4px);
+  transition:
+    opacity 150ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 150ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.gk-legend-trigger:hover .gk-legend-popover,
+.gk-legend-trigger:focus-within .gk-legend-popover {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+}
+
+/* Origin-aware in-place engine popover anchored above Command Shutter Dock */
+@keyframes gk-popover-up-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.gk-engine-popover {
+  transform-origin: bottom left;
+  animation: gk-popover-up-in 175ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+html[data-ui-style="glisse"] .gk-engine-popover {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 0.75px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 20px 44px -10px rgba(15, 23, 42, 0.22),
+    0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.dark[data-ui-style="glisse"] .gk-engine-popover {
+  background: rgba(20, 22, 30, 0.9) !important;
+  border: 0.75px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 22px 48px -10px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Sliding 1K / 2K Segmented Switch */
+.gk-quality-seg {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.07);
+}
+
+html.dark .gk-quality-seg {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.gk-quality-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.12),
+    0 0 0 0.5px rgba(15, 23, 42, 0.06);
+  transition: transform 200ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  pointer-events: none;
+}
+
+html.dark .gk-quality-seg-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+html[data-ui-style="glisse"] .gk-quality-seg {
+  border-radius: 9999px;
+  background: var(--gl-well-bg, rgba(15, 23, 42, 0.055));
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.06),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.72);
+}
+
+html[data-ui-style="glisse"] .gk-quality-seg-thumb {
+  border-radius: 9999px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.56) 100%);
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 1),
+    0 0 0 0.6px rgba(0, 0, 0, 0.08),
+    0 3px 8px -2px rgba(0, 0, 0, 0.12);
+}
+
+html.dark[data-ui-style="glisse"] .gk-quality-seg-thumb {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.3),
+    0 0 0 0.6px rgba(255, 255, 255, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+html[data-ui-style="blueprint"] .gk-quality-seg,
+html[data-ui-style="ascii"] .gk-quality-seg,
+html[data-ui-style="catalog"] .gk-quality-seg {
+  border-radius: 6px;
+}
+
+html[data-ui-style="blueprint"] .gk-quality-seg-thumb,
+html[data-ui-style="ascii"] .gk-quality-seg-thumb,
+html[data-ui-style="catalog"] .gk-quality-seg-thumb {
+  border-radius: 4px;
+}
+
+/* Native Double-Ring Camera Shutter Island + Circular Progress Ring */
+.gk-camera-island {
+  border-radius: 9999px !important;
+  corner-shape: round !important;
+}
+
+html[data-ui-style="blueprint"] .gk-camera-island {
+  border-radius: 8px !important;
+}
+
+html[data-ui-style="ascii"] .gk-camera-island {
+  border-radius: 0px !important;
+  outline: none !important;
+}
+
+html[data-ui-style="catalog"] .gk-camera-island {
+  border-radius: 0px !important;
+}
+
+/* Keep the optical camera shutter core strictly circular inside its circular SVG bezel across ALL 6 themes (including 0px ascii/catalog & blueprint) */
+html[data-ui-style="ascii"] .gk-camera-shutter,
+html[data-ui-style="ascii"] .gk-camera-shutter-core,
+html[data-ui-style="catalog"] .gk-camera-shutter,
+html[data-ui-style="catalog"] .gk-camera-shutter-core,
+html[data-ui-style="blueprint"] .gk-camera-shutter,
+html[data-ui-style="blueprint"] .gk-camera-shutter-core {
+  border-radius: 9999px !important;
+}
+
+html[data-ui-style="blueprint"] .gk-camera-shutter-core {
+  border: 1.5px solid #0F172A !important;
+  box-shadow: 2px 2px 0px #0F172A !important;
+}
+
+html.dark[data-ui-style="blueprint"] .gk-camera-shutter-core {
+  border-color: #64748B !important;
+  box-shadow: 2px 2px 0px #020617 !important;
+}
+
+html[data-ui-style="ascii"] .gk-camera-shutter-core {
+  border: 1.5px solid var(--tui-border) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-style="catalog"] .gk-camera-shutter-core {
+  border: 1px solid var(--ft-ink) !important;
+  box-shadow: none !important;
+}
+
+html[data-ui-style="blueprint"] .gk-camera-shutter.gk-shutter-rendering .gk-camera-shutter-core,
+html[data-ui-style="ascii"] .gk-camera-shutter.gk-shutter-rendering .gk-camera-shutter-core,
+html[data-ui-style="catalog"] .gk-camera-shutter.gk-shutter-rendering .gk-camera-shutter-core {
+  border-radius: 6px !important;
+}
+
+.gk-camera-shutter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 9999px;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  isolation: isolate;
+  transition: transform 160ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)), opacity 150ms ease;
+}
+
+.gk-camera-shutter:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gk-camera-shutter-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform: rotate(-90deg);
+}
+
+.gk-camera-shutter-track {
+  fill: none;
+  stroke: rgba(15, 23, 42, 0.16);
+  stroke-width: 2.4;
+}
+
+html.dark .gk-camera-shutter-track {
+  stroke: rgba(255, 255, 255, 0.24);
+}
+
+.gk-camera-shutter-arc {
+  fill: none;
+  stroke: var(--accent-color, #2563eb);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 520ms linear;
+}
+
+.gk-camera-shutter-core {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent-color, #2563eb) 88%, #ffffff 12%) 0%,
+    var(--accent-color, #2563eb) 100%
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0.75px rgba(0, 0, 0, 0.14),
+    0 4px 14px -3px color-mix(in srgb, var(--accent-color, #2563eb) 55%, transparent);
+  transition:
+    transform 150ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    width 220ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    height 220ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-radius 220ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow 180ms ease;
+}
+
+html[data-ui-style="glisse"] .gk-camera-shutter-core {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent-color, #2563eb) 68%, transparent) 0%,
+    color-mix(in srgb, var(--accent-color, #2563eb) 86%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0.75px rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.25),
+    0 0 0 0.75px color-mix(in srgb, var(--accent-color, #2563eb) 46%, rgba(0, 0, 0, 0.1)),
+    0 6px 18px -4px color-mix(in srgb, var(--accent-color, #2563eb) 50%, transparent);
+}
+
+/* Native DSLR half-press focus feel on desktop hover */
+@media (hover: hover) and (pointer: fine) {
+  .gk-camera-shutter:not(:disabled):not(.gk-shutter-rendering):hover .gk-camera-shutter-core {
+    transform: scale(0.935);
+    box-shadow:
+      inset 0 1.5px 0.75px rgba(255, 255, 255, 0.75),
+      0 8px 22px -4px color-mix(in srgb, var(--accent-color, #2563eb) 60%, transparent);
+  }
+}
+
+/* Mechanical shutter release snap on press */
+.gk-camera-shutter:not(:disabled):active .gk-camera-shutter-core {
+  transform: scale(0.84) !important;
+  transition-duration: 95ms !important;
+}
+
+/* Capturing / Rendering Morph: Circle -> Rounded Stop Square (iOS Camera Recording Style) */
+.gk-camera-shutter.gk-shutter-rendering .gk-camera-shutter-core {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+@keyframes gk-shutter-thumb-in {
+  from {
+    opacity: 0.45;
+    filter: blur(2.5px);
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1);
+  }
+}
+
+.gk-shutter-thumb-swap {
+  animation: gk-shutter-thumb-in 210ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+/* 12.5 Magnetic Blockly-Style Coating Craft Spine */
+.gk-spine-connector {
+  position: relative;
+  height: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.gk-spine-notch {
+  position: relative;
+  width: 22px;
+  height: 7px;
+  border-left: 1px solid rgba(15, 23, 42, 0.14);
+  border-right: 1px solid rgba(15, 23, 42, 0.14);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.04) 0%,
+    rgba(15, 23, 42, 0.09) 100%
+  );
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+html.dark .gk-spine-notch {
+  border-left-color: rgba(255, 255, 255, 0.18);
+  border-right-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+}
+
+.gk-spine-notch-active {
+  border-left-color: color-mix(in srgb, var(--accent-color, #2563eb) 60%, transparent) !important;
+  border-right-color: color-mix(in srgb, var(--accent-color, #2563eb) 60%, transparent) !important;
+  background: color-mix(in srgb, var(--accent-color, #2563eb) 22%, transparent) !important;
+}
+
+@keyframes gk-block-snap-settle {
+  0% {
+    transform: scale(0.985);
+  }
+  55% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.gk-block-snap-pop {
+  animation: gk-block-snap-settle 260ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+.gk-spine-drop-ready {
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.gk-spine-drop-hot {
+  transform: scale(1.012);
+  transition: transform 150ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)), border-color 120ms ease;
+}
+
+/* GPU-composited opacity pulse (zero box-shadow main-thread repaint at 120Hz) */
+.gk-spine-block {
+  position: relative;
+}
+
+@keyframes gk-spine-flow-opacity {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+.gk-spine-rendering::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1.5px solid color-mix(in srgb, var(--accent-color, #2563eb) 52%, transparent);
+  opacity: 0;
+  animation: gk-spine-flow-opacity 1.5s ease-in-out infinite;
+  animation-delay: var(--gk-spine-delay, 0ms);
+}
+
+@keyframes gk-pipeline-drop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.gk-pipeline-drop-bar {
+  animation: gk-pipeline-drop-in 140ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gk-drag-card:hover {
+    transform: translateY(-1px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gk-empty-plate,
-  .gk-empty-plate-active {
+  .gk-empty-plate-active,
+  .gk-optical-thumb-img,
+  .gk-legend-popover,
+  .gk-engine-popover,
+  .gk-quality-seg-thumb,
+  .gk-camera-shutter,
+  .gk-camera-shutter-core,
+  .gk-shutter-thumb-swap,
+  .gk-block-snap-pop,
+  .gk-spine-drop-hot,
+  .gk-spine-rendering,
+  .gk-pipeline-drop-bar,
+  .gk-drag-card {
+    animation: none !important;
     transform: none !important;
-    transition: border-color 120ms ease, background-color 120ms ease !important;
+    transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease !important;
   }
 }

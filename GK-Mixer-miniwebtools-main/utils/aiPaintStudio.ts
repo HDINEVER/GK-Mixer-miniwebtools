@@ -220,7 +220,7 @@ export interface PosterStyleTemplate {
   supportsPaper?: boolean;
   /** preserve = 尽量保留原图全身比例与构图；reframe = 允许按海报特征重塑镜头（如 Q 版挂卡 / 晴空低角仰拍 / 胸像特写） */
   compositionMode?: "preserve" | "reframe";
-  /** 可选局部裁切安全缩略图路径（如 /ai-style-thumbs/poster_constructivist_geo.jpg） */
+  /** 原创无 IP 测试素体安全预览缩略图路径（如 /ai-style-thumbs/poster_constructivist_geo.webp） */
   thumbImage?: string;
   isCustom?: boolean;
   enabled?: boolean;
@@ -249,7 +249,7 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
     defaultPaper: "vintage_cream",
     supportsPaper: true,
     compositionMode: "preserve",
-    thumbImage: "/ai-style-thumbs/poster_constructivist_geo.jpg",
+    thumbImage: "/ai-style-thumbs/poster_constructivist_geo.webp",
     enabled: true,
     prompt:
       "将图1的完整模型主体整体演绎为一幅统一的现代构成主义（Constructivist / Bauhaus）几何平面艺术海报：严格保留图1模型的完整轮廓、机械比例、姿态朝向与核心配色，把整台机体与背景融入同一套精密几何块面、斜切色带、圆弧与充裕负空间留白的现代艺术版画构图中；不要做成粗糙低幼的 Low-Poly 或简单线条描边，呈现出美术馆限量丝网版画与独立设计画册的高级印刷质感",
@@ -264,6 +264,7 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
     defaultAspect: "1:1",
     supportsPaper: false,
     compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_enamel_pin_card.webp",
     enabled: true,
     prompt:
       "将图1的模型主体创意演绎为一幅高质感「潮玩机甲金属烤漆徽章与潮流背卡」平拍棚拍作品：在纯净柔和的浅灰白影棚背景正中，摆放一张切角异形哑光白色厚纸质收藏挂卡（左上角带圆角长条吊挂孔，卡片边缘在桌面投下真实柔和自然投影）。卡片整体呈现三层视觉编排：① 卡片顶部约 1/4 区域铺满锐利赛璐璐风格的图1机甲半身斜角特写彩绘，严格还原图1模型的头部天线、装甲造型与核心配色；② 卡片正中央固定一枚立体的「二头身 Q 版（SD Chibi）硬质珐琅金属烤漆徽章」，将图1完整机甲（含主武器与核心涂装配色）转化为粗黑电镀金属包边、高亮泽填色烤漆质感的 Q 版金属胸针，表面带细微金属反光并在白纸背卡上投下清晰真实的立体悬浮阴影；③ 白色纸卡留白区铺陈酷炫的工业潮玩平面设计：微弱浅灰电路板几何底纹、醒目的红色斜切装饰标签块、张力十足的黑色手写涂鸦滴墨英文机体代号（如 MECHA / UNIT 风格，严禁照抄外部商标）、蓝红撞色无衬线标语「MECHA ART」、极细微机械参数算式、三角警示符、点阵圆孔、垂直条形码与右下角亮黄斜纹警示条，呈现出独立潮玩品牌限量实拍周边质感",
@@ -278,6 +279,7 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
     defaultAspect: "2:3",
     supportsPaper: false,
     compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_sky_hobby_special.webp",
     enabled: true,
     prompt:
       "将图1的模型主体演绎为一幅「晴空低机位巨构机甲特刊」摄影海报：严格忠实保留图1模型的完整机械设计、头部造型、外甲刻线、水贴细节与核心涂装配色，将拍摄机位下沉为极具仰视压迫感的广角低角度仰拍（Low-Angle Heroic Shot），使模型主体从画面右下方拔地而起、巍峨耸立，呈现仿佛 18 米真实巨型机甲矗立户外的宏伟尺度感；背景为清澈通透的晴朗日光蔚蓝天空与蓬松柔和的逆光白云，自然太阳高光在装甲棱边勾勒出通透的大气空气透视与真实金属/消光漆面反光；画面左上角充裕的晴空负空间中，叠印呼应机体主色的半透明瑞士几何无衬线杂志排版——上方小号刊眉、超大粗体期数编号（如 012）、紧凑粗黑全大写英文型号与规格副标题、几行整齐的极细机械技术说明文字，以及下方一排利落的 45° 倾斜平行条纹装饰带，文字自然穿插于机甲肩甲与天线后方形成真实空间纵深",
@@ -292,6 +294,7 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
     defaultAspect: "3:4",
     supportsPaper: false,
     compositionMode: "preserve",
+    thumbImage: "/ai-style-thumbs/poster_dark_magazine_cover.webp",
     enabled: true,
     prompt:
       "将图1的模型主体打造为一幅顶级日系硬核模型收藏志（Dark Studio Mecha Magazine Cover）完整封面大片：100% 保持图1模型的精确机械比例、站姿轮廓、装甲分色、精细刻线与核心配色不变，置于深邃高级的哑光暗炭灰影棚背景中，施加锐利克制的棚拍硬朗主光与边缘轮廓光，淋漓尽致地凸显每块装甲的折面明暗、细微涂装质感与高精度金属内构细节；画面编排极具出版物级空间层级感：① 顶部铺满巨幅纯白极粗无衬线英文大刊头（如「GKM」或「MHL」三字母巨型标题），机甲头部与天线自然穿插遮挡在大刊头前方形成立体破框景深；右上角配浅灰垂直条状期刊期号栏（如「017」与细微目录标签）；② 画面左侧机身旁排布一行动感倾斜粗体专题主标与贯穿画面中部的极细字重宽字距英文大副标题（如「MY CUSTOM ACE」风格，与机甲胸腹自然叠加）；③ 左下角暗部留白整齐排布克制的白字杂志特辑目录条与小号灰色分栏小字，整体宛如书店精装实体高端模型特刊封面",
@@ -306,6 +309,7 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
     defaultAspect: "2:3",
     supportsPaper: false,
     compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_swiss_grain_archive.webp",
     enabled: true,
     prompt:
       "将图1的模型主体演绎为一幅现代瑞士平面主义「冷调胶片颗粒机设档案海报」（Swiss Brutalist Mecha Graphic Poster）：严格忠实保留图1模型的头部面罩、V字天线、肩胸装甲几何结构与核心主色系，重构为极具视觉冲击力的对称微仰「头部与胸甲大特写近景」构图，背景为高级低饱和冷雾灰蓝色（Periwinkle Slate Blue）哑光海报底面；大幅强化实体模型摄影的暗部体积阴影，令双目监视器与胸口核心装甲缝隙散发出炽热通透的自发光辉（呼应原机监视器/内构发光色），并在整幅画面施加细腻均匀的复古胶片噪点与 Risograph 油墨印刷颗粒质感；版面精准覆盖纯粹洁白的瑞士网格信息图表：顶部极细横线与左右角标元数据、醒目极粗无衬线英文型号与机体大标题、四角精致的「+」十字套准准星、左右两侧小号工整的武装与装备参数清单、机身左中部的地球经纬线方向图标，以及叠印在深色胸甲右侧的精细白色纯矢量线稿（包含该机体的迷你全身正面/侧面三视图线稿、武装轮廓图与底部圆角细框内的轨道星图），底部以三栏极细英文档案简介与细横线收尾，宛如独立平面设计大师限量丝网印刷海报",
@@ -320,6 +324,7 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
     defaultAspect: "3:4",
     supportsPaper: false,
     compositionMode: "preserve",
+    thumbImage: "/ai-style-thumbs/poster_monochrome_chiaroscuro.webp",
     enabled: true,
     prompt:
       "将图1的模型主体高度提炼为一幅极简主义「双色高反差明暗丝网版画海报」（Two-Tone High-Contrast Chiaroscuro Silkscreen Poster）：整幅画面严格限定仅使用两种哑光平面油墨色——深邃纯正的哑光炭黑底色（#1D1E20）与温润干净的浅象牙灰白（#ECECE6），完全剔除所有中间灰阶、渐变过渡与彩色；100% 依据图1模型的真实机械轮廓、装甲块面、武器枪械与姿态朝向，施以极具戏剧张力的强侧逆光硬边明暗切割，使模型的受光装甲棱面、监视器高光、肩部刻线与手持武装转化为刀刻般锐利精准的灰白几何块面与纤细黑线细节，而背光侧的躯干与背景则彻底融隐于大面积深炭黑负空间之中，形成惊艳的虚实留白想象力；在画面中右侧大块沉静黑色负空间内，仅以极度克制的浅灰白色无衬线字体排布一行精炼雅致的机型编号与中/英文代号（如「UNIT 08 // CUSTOM」风格，不喧宾夺主），呈现顶级独立艺术展馆限量双色丝网版画的高级冷峻美学",
@@ -334,6 +339,7 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
     defaultAspect: "4:5",
     supportsPaper: false,
     compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_serenity_echo_editorial.webp",
     enabled: true,
     prompt:
       "将图1的模型主体演绎为一幅极具先锋独立平面美学的「浅雾蓝白边破框 · 衬线残影重噪点艺术画报」（Editorial Serif Echo & Heavy Film Grain Mecha Poster）：严格忠实保留图1模型的头部面罩、V字天线、肩胸装甲刻线、微缩警示水贴与核心配色特征，重构为极具压迫感与雕塑感的微仰「头部与胸甲近景大特写」；① 构图与破框景深：画面外缘包裹一圈利落克制的窄纯白印刷白边，内部为低饱和哑光浅雾冰蓝色（#B8CCE4）底面，而机甲宽阔的头部天线尖端与两侧肩甲大胆冲破白边延伸至画幅最边缘，形成极强的前景破框立体层次；② 标志性衬线残影背景排版：在浅雾蓝背景顶部满宽排布一行高瘦优雅、笔画粗细对比强烈的纯白现代艺术衬线英文大标题（如「SERENITY」风格），并在其正下方纵向连续叠印 3～4 行完全相同的极细白色镂空描边轮廓残影字，机甲头雕与天线稳稳立于文字前方形成前后遮挡纵深；③ 重胶片噪点与发光核心反差：对整幅画面（包括冷雾白灰哑光装甲、背景与发光区）统一覆盖细腻密集的复古高感光胶片颗粒与 Risograph 细砂印刷噪点质感，令装甲呈低饱和微冷淡紫灰白柔光阴影；同时让双目监视器透出清冽通透的翠绿/青色微光，并让胸口内构装甲缝隙、下巴或能量槽散发出极具情绪张力的炽热霓虹洋红/猩红（或呼应原机核心发光色）自发光辉，带有微弱网点星斑与漫射溢光映照在邻近装甲内壁上；④ 克制细节与底部诗歌脚注：在眼部与面颊斜上方叠印一枚极其纤细的微倾半透明白色线框小方框取景器；胸口发光区下方居中点缀一枚极简白色几何星徽小图腾，底部居中排布 2～3 行紧凑的全大写纯白小号几何无衬线诗意短句，并在中左（DAILY POSTER）、中右（六位日期码）、左下与右下四角对称点缀极小号白色元数据标注，呈现独立海报设计师每日限定艺术印刷品的高级空灵质感",
@@ -2113,7 +2119,10 @@ export async function fetchPosterTemplates(): Promise<PosterStyleTemplate[]> {
         defaultPaper: (item.defaultPaper as PosterAbstractPaperId) || "vintage_cream",
         supportsPaper: item.supportsPaper !== false,
         compositionMode: item.compositionMode === "reframe" ? "reframe" : "preserve",
-        thumbImage: typeof item.thumbImage === "string" ? item.thumbImage : undefined,
+        thumbImage:
+          typeof item.thumbImage === "string"
+            ? item.thumbImage
+            : DEFAULT_POSTER_TEMPLATES.find((d) => d.id === String(item.id))?.thumbImage,
         isCustom: false,
         enabled: true,
       }));

@@ -1,5 +1,5 @@
-import React, { useId } from "react";
-import type { PoseOverlayData, PosePresetId } from "../../utils/poseStudio";
+import React, { useEffect, useId, useState } from "react";
+import { getPosePresetById, type PoseOverlayData, type PosePresetId } from "../../utils/poseStudio";
 
 interface PoseOverlaySvgProps {
   overlays: PoseOverlayData;
@@ -447,13 +447,39 @@ export const PoseOverlaySvg: React.FC<PoseOverlaySvgProps> = ({
 };
 
 /**
- * Original abstract mecha-skeleton SVG preview thumbnail for each of our 8 Pose Presets.
- * Visually encodes the 6-layer posing grammar (green spine, cyan tilt, red legs, purple space box).
+ * Preview thumbnail for each of our 8 Pose Presets:
+ * - Renders the 100% original zero-IP GK-00 studio test figure WebP preview when available;
+ * - Gracefully falls back to the abstract 6-layer biomechanical SVG skeleton on load error.
  */
 export const PosePresetThumb: React.FC<{
   poseId: PosePresetId;
+  thumbImage?: string;
   className?: string;
-}> = ({ poseId, className = "h-[58px] w-[44px]" }) => {
+}> = ({ poseId, thumbImage, className = "h-[58px] w-[44px]" }) => {
+  const preset = getPosePresetById(poseId);
+  const resolvedThumb = thumbImage ?? preset?.thumbImage;
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedThumb]);
+
+  if (resolvedThumb && !imgFailed) {
+    return (
+      <div
+        className={`gk-optical-thumb relative shrink-0 overflow-hidden rounded-[10px] bg-slate-100 dark:bg-slate-800 ${className}`}
+      >
+        <img
+          src={resolvedThumb}
+          alt={`${preset?.name || poseId} 摆拍动作预览`}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className="gk-optical-thumb-img h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+
   const renderArt = () => {
     switch (poseId) {
       case "heroic_s_stand":

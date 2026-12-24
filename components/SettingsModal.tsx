@@ -17,9 +17,22 @@ import {
   CheckIcon,
   SwatchesIcon,
   SquaresFour as SquaresFourIcon,
+  WrenchIcon,
+  CompassIcon,
+  WarningIcon,
+  PushPinIcon,
+  ListIcon,
+  CirclesFourIcon,
+  CompassToolIcon,
+  TerminalWindowIcon,
+  DropIcon,
+  ScalesIcon,
+  TextAaIcon,
 } from '@phosphor-icons/react';
 import { ColorSpace, Language } from '../types';
 import { AfdianSponsorWall } from './AfdianSponsorWall';
+import MorphStateIcon from './MorphStateIcon';
+import { toast } from '../utils/toastBus';
 import {
   ACCENT_THEMES,
   AccentThemeId,
@@ -110,6 +123,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
   const handleCopyQQ = () => {
     navigator.clipboard?.writeText('701691238');
     setCopiedQQ(true);
+    toast.success('已复制 QQ 交流群号 701691238');
     setTimeout(() => setCopiedQQ(false), 2000);
   };
 
@@ -180,7 +194,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
-                    <span className="text-xs font-extrabold">🛠️ 专业喷涂动线</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                      <WrenchIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" weight="duotone" />
+                      <span>专业喷涂动线</span>
+                    </span>
                     {workflowMode === 'pro' && (
                       <span
                         className="flex h-4 w-4 items-center justify-center rounded-full text-white"
@@ -191,7 +208,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                     )}
                   </div>
                   <span className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
-                    参考图取色 ➔ 调色分解 ➔ 明度色卡 ➔ 自选混色 ➔ 试色台
+                    参考图取色 → 调色分解 → 明度色卡 → 自选混色 → 试色台
                   </span>
                 </button>
 
@@ -206,7 +223,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
-                    <span className="text-xs font-extrabold">🌱 新手引导模式</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                      <CompassIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" weight="duotone" />
+                      <span>新手引导模式</span>
+                    </span>
                     {workflowMode === 'beginner' && (
                       <span
                         className="flex h-4 w-4 items-center justify-center rounded-full text-white"
@@ -217,7 +237,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                     )}
                   </div>
                   <span className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
-                    ① 模拟试色 ➔ ② 选品牌漆+几滴微调 ➔ ③ 导出色卡讨论/存库
+                    模拟试色 → 选品牌漆与微调 → 导出色卡与存库
                   </span>
                 </button>
               </div>
@@ -234,8 +254,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                     ? '混色モード案内（ガンプラ/GKエアブラシ調色）'
                     : 'Mixing Modes (Gundam/GK Airbrush Self-Mixing)'}
                 </label>
-                <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300/70 dark:border-amber-700/60 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-300">
-                  {lang === 'zh' ? '⚠️ 笔涂玩家仅供参考' : '⚠️ Brush painters: reference only'}
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300/70 dark:border-amber-700/60 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                  <WarningIcon className="w-3 h-3 shrink-0" weight="bold" />
+                  <span>{lang === 'zh' ? '笔涂玩家仅供参考' : 'Brush painters: reference only'}</span>
                 </span>
               </div>
 
@@ -248,10 +269,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
               <div className="grid grid-cols-1 gap-2 text-xs">
                 <div className="rounded-xl border border-blue-200/70 bg-white/90 p-2.5 dark:border-blue-900/40 dark:bg-slate-900/70">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-blue-600 dark:text-blue-400">
-                      🎨 {lang === 'zh' ? '方案一 · Mixbox（含红黄蓝实色）' : 'Scheme 1 · Mixbox (Solid RYB)'}
+                    <span className="inline-flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400">
+                      <PaletteIcon className="w-3.5 h-3.5 shrink-0" weight="duotone" />
+                      <span>{lang === 'zh' ? '方案一 · Mixbox（含红黄蓝实色）' : 'Scheme 1 · Mixbox (Solid RYB)'}</span>
                     </span>
-                    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
                       {lang === 'zh' ? '无全套色源 · 常规实色' : 'Standard Solids'}
                     </span>
                   </div>
@@ -264,10 +286,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
 
                 <div className="rounded-xl border border-cyan-200/70 bg-white/90 p-2.5 dark:border-cyan-900/40 dark:bg-slate-900/70">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-cyan-600 dark:text-cyan-400">
-                      ✨ {lang === 'zh' ? '方案二 · HSB（纯色源·无实色）' : 'Scheme 2 · HSB (Pure CMY Sources)'}
+                    <span className="inline-flex items-center gap-1.5 font-bold text-cyan-600 dark:text-cyan-400">
+                      <SparkleIcon className="w-3.5 h-3.5 shrink-0" weight="duotone" />
+                      <span>{lang === 'zh' ? '方案二 · HSB（纯色源·无实色）' : 'Scheme 2 · HSB (Pure CMY Sources)'}</span>
                     </span>
-                    <span className="rounded bg-cyan-100 px-1.5 py-0.5 text-[10px] font-bold text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300">
+                    <span className="rounded bg-cyan-100 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300">
                       {lang === 'zh' ? '备齐CMY全套色源' : 'Full CMY Sources'}
                     </span>
                   </div>
@@ -431,7 +454,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
                   }`}
                 >
-                  <span>📌 {lang === 'zh' ? '显示顶部栏' : lang === 'ja' ? '表示する' : 'Show Top Bar'}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <PushPinIcon className="w-3.5 h-3.5 shrink-0" weight="regular" />
+                    <span>{lang === 'zh' ? '显示顶部栏' : lang === 'ja' ? '表示する' : 'Show Top Bar'}</span>
+                  </span>
                   <span className="text-[10px] opacity-80 font-normal">
                     {lang === 'zh' ? '常驻 GK-Mixer 标题与按钮' : 'Standard top header'}
                   </span>
@@ -446,7 +472,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
                   }`}
                 >
-                  <span>☰ {lang === 'zh' ? '隐藏顶部栏 (悬浮方块)' : lang === 'ja' ? '非表示 (フローティング)' : 'Hide (Floating Cube)'}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ListIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                    <span>{lang === 'zh' ? '隐藏顶部栏 (悬浮方块)' : lang === 'ja' ? '非表示 (フローティング)' : 'Hide (Floating Cube)'}</span>
+                  </span>
                   <span className="text-[10px] opacity-80 font-normal">
                     {lang === 'zh' ? '右上角保留三横杠方块开设置' : 'Floating 3-bar button'}
                   </span>
@@ -457,7 +486,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
             {/* 3.3. 网页字体大小比例缩放 / UI Font Scale */}
             <div>
               <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <SquaresFourIcon className="h-3.5 w-3.5" />{' '}
+                <TextAaIcon className="h-3.5 w-3.5" />{' '}
                 {lang === 'zh' ? '网页字体大小缩放 (Font Scale)' : lang === 'ja' ? '文字サイズ倍率' : 'UI Font Scale'}
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -518,8 +547,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
-                    <span className="text-xs font-extrabold">
-                      🔮 {lang === 'zh' ? '流体毛玻璃 (Glass)' : lang === 'ja' ? 'リキッドガラス' : 'Liquid Glass'}
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                      <CirclesFourIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" weight="duotone" />
+                      <span>{lang === 'zh' ? '流体毛玻璃 (Glass)' : lang === 'ja' ? 'リキッドガラス' : 'Liquid Glass'}</span>
                     </span>
                     {uiStyle === 'glass' && (
                       <span
@@ -555,10 +585,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                 >
                   <div className="flex w-full items-center justify-between">
                     <span
-                      className="text-xs font-extrabold"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold"
                       style={{ fontFamily: '"Chakra Petch", "Smiley Sans", sans-serif' }}
                     >
-                      📐 {lang === 'zh' ? '工程线框风 (Blueprint)' : lang === 'ja' ? 'ブループリント' : 'Blueprint Wireframe'}
+                      <CompassToolIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" weight="duotone" />
+                      <span>{lang === 'zh' ? '工程线框风 (Blueprint)' : lang === 'ja' ? 'ブループリント' : 'Blueprint Wireframe'}</span>
                     </span>
                     {uiStyle === 'blueprint' && (
                       <span
@@ -594,10 +625,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                 >
                   <div className="flex w-full items-center justify-between">
                     <span
-                      className="text-xs font-extrabold"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold"
                       style={{ fontFamily: '"Plus Jakarta Sans", "Noto Sans JP", "Noto Sans SC", sans-serif' }}
                     >
-                      ☁️ {lang === 'zh' ? '新拟态软浮雕 (Neumorphism)' : lang === 'ja' ? 'ニューモーフィズム (Soft UI)' : 'Neumorphism (Soft UI)'}
+                      <CircleHalfIcon className="w-3.5 h-3.5 opacity-70 shrink-0" weight="duotone" />
+                      <span>{lang === 'zh' ? '新拟态软浮雕 (Neumorphism)' : lang === 'ja' ? 'ニューモーフィズム (Soft UI)' : 'Neumorphism (Soft UI)'}</span>
                     </span>
                     {uiStyle === 'craft' && (
                       <span
@@ -633,10 +665,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                 >
                   <div className="flex w-full items-center justify-between">
                     <span
-                      className="text-xs font-bold tracking-wider"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider"
                       style={{ fontFamily: '"Silkscreen", "Geist Mono", "Zpix", "DotGothic16", monospace' }}
                     >
-                      📟 {lang === 'zh' ? '终端字符风 (ASCII)' : lang === 'ja' ? 'ASCII ターミナル' : 'ASCII Terminal'}
+                      <TerminalWindowIcon className="w-3.5 h-3.5 opacity-80 shrink-0" weight="regular" />
+                      <span>{lang === 'zh' ? '终端字符风 (ASCII)' : lang === 'ja' ? 'ASCII ターミナル' : 'ASCII Terminal'}</span>
                     </span>
                     {uiStyle === 'ascii' && (
                       <span
@@ -726,10 +759,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                   <div className="relative z-10 flex h-full w-full flex-col items-start gap-1 text-left">
                     <div className="flex w-full items-center justify-between gap-1.5">
                       <span
-                        className="text-xs font-semibold tracking-tight text-slate-900 dark:text-white"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight text-slate-900 dark:text-white"
                         style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "MiSans", sans-serif' }}
                       >
-                        💧 {lang === 'zh' ? '液态光学玻璃 (Glisse)' : lang === 'ja' ? 'リキッドグラス (Glisse)' : 'Liquid Glass (Glisse)'}
+                        <DropIcon className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0" weight="duotone" />
+                        <span>{lang === 'zh' ? '液态光学玻璃 (Glisse)' : lang === 'ja' ? 'リキッドグラス (Glisse)' : 'Liquid Glass (Glisse)'}</span>
                       </span>
                       {uiStyle === 'glisse' ? (
                         <span
@@ -886,10 +920,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                 <button
                   type="button"
                   onClick={handleCopyQQ}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white py-2 text-xs font-medium text-slate-700 transition-all hover:text-sky-500 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white py-2 text-xs font-medium text-slate-700 transition-colors hover:text-sky-500 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
                 >
-                  <ChatCircleDotsIcon className="h-4 w-4" />
-                  <span>{copiedQQ ? '已复制！' : 'QQ群: 701691238'}</span>
+                  <MorphStateIcon
+                    active={copiedQQ}
+                    idle={<ChatCircleDotsIcon className="h-4 w-4" />}
+                    done={<CheckIcon className="h-4 w-4 text-emerald-500" weight="bold" />}
+                  />
+                  <span className={copiedQQ ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : ''}>
+                    {copiedQQ ? '已复制群号' : 'QQ群: 701691238'}
+                  </span>
                 </button>
               </div>
 
@@ -959,8 +999,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = React.memo(({
                   Powered by: Mixbox 2.0 · CIEDE2000 · RAL Classic · OpenSCAD CSG & PBR/NPR Shader Engine
                 </div>
                 <div className="rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 p-2 text-[9.5px] leading-relaxed text-slate-500 dark:text-slate-400 space-y-1">
-                  <div className="font-bold text-slate-700 dark:text-slate-200">
-                    ⚖️ 开源协议与防抄袭合规声明 (PolyForm Noncommercial 1.0.0)
+                  <div className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200">
+                    <ScalesIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+                    <span>开源协议与防抄袭合规声明 (PolyForm Noncommercial 1.0.0)</span>
                   </div>
                   <div>
                     1. <strong>非商业开源授权</strong>：本仓库基于 <strong>PolyForm Noncommercial License 1.0.0</strong> 发布，仅供个人涂装爱好者学习与非商业使用，严禁任何未经授权的商业用途；核心调色与光影推导算法已做加密保护。

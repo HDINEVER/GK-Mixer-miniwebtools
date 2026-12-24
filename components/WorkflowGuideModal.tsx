@@ -10,6 +10,8 @@ import {
   DownloadSimpleIcon,
   ArrowRightIcon,
   CheckCircleIcon,
+  CompassIcon,
+  LightbulbIcon,
 } from "@phosphor-icons/react";
 
 interface WorkflowGuideModalProps {
@@ -43,9 +45,9 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
         {/* Header */}
         <div className="bp-modal-header relative z-20 shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 sm:px-5 py-3.5 bg-slate-50/80 dark:bg-slate-900/90">
           <div className="flex items-center gap-2">
-            <span className="text-base">🧭</span>
+            <CompassIcon className="w-5 h-5 text-accent shrink-0" weight="duotone" />
             <div>
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 色卡保存与涂装项目库全流程指引
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -66,13 +68,13 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 text-xs">
           {/* Core Distinction Banner */}
           <div className="rounded-2xl border border-amber-300/85 dark:border-amber-700/75 bg-amber-50/90 dark:bg-amber-950/35 p-3.5 space-y-2">
-            <div className="font-black text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-              <span>💡</span>
+            <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+              <LightbulbIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" weight="duotone" />
               <span>制作完色卡后，两种保存方式有什么区别？</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
               <div className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-2.5 space-y-1">
-                <div className="font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <div className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                   <DownloadSimpleIcon className="h-4 w-4 text-slate-600 dark:text-slate-300 shrink-0" weight="bold" />
                   <span>① 导出 PNG（纯静态色卡图）</span>
                 </div>
@@ -82,7 +84,7 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
               </div>
 
               <div className="rounded-xl bg-white/95 dark:bg-slate-900/95 border-2 border-accent/60 p-2.5 space-y-1 shadow-2xs">
-                <div className="font-black text-accent flex items-center gap-1.5">
+                <div className="font-semibold text-accent flex items-center gap-1.5">
                   <FolderPlusIcon className="h-4 w-4 shrink-0" weight="bold" />
                   <span>② 存入「涂装项目库」（强烈推荐）</span>
                 </div>
@@ -95,7 +97,7 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
 
           {/* 3 Key Capabilities inside Paint Project Library */}
           <div className="space-y-2">
-            <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-0.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-0.5">
               存入「涂装项目库」后可解锁的 3 大核心功能：
             </div>
 
@@ -104,7 +106,7 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
                 <ListChecksIcon className="h-4 w-4" weight="bold" />
               </div>
               <div className="space-y-0.5">
-                <div className="font-black text-slate-900 dark:text-white">
+                <div className="font-semibold text-slate-900 dark:text-white">
                   1. 继续添加涂装工序（底漆 / 阴影 / 主色 / 消光封层）
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -118,7 +120,7 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
                 <QrCodeIcon className="h-4 w-4" weight="bold" />
               </div>
               <div className="space-y-0.5">
-                <div className="font-black text-slate-900 dark:text-white">
+                <div className="font-semibold text-slate-900 dark:text-white">
                   2. 制作别人也可扫码导入的「项目二维码名片」
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -132,7 +134,7 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
                 <PackageIcon className="h-4 w-4" weight="bold" />
               </div>
               <div className="space-y-0.5">
-                <div className="font-black text-slate-900 dark:text-white">
+                <div className="font-semibold text-slate-900 dark:text-white">
                   3. 打包导出 `.gkmix` 完整项目工程文件
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -144,7 +146,7 @@ export const WorkflowGuideModal: React.FC<WorkflowGuideModalProps> = ({
 
           {/* Bonus Tips */}
           <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-1.5">
-            <div className="font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+            <div className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
               <FlaskIcon className="h-4 w-4 text-accent" weight="fill" />
               <span>贴心小技巧：准星选取器 & 双品牌漆试混</span>
             </div>

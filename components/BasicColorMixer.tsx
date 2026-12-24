@@ -17,6 +17,8 @@ import DropRatioBar from './DropRatioBar';
 import IOSColorSlider from './IOSColorSlider';
 import PigmentFlowBeakerStage from './basicMixer/PigmentFlowBeakerStage';
 import PigmentRibbonCascadeStage from './basicMixer/PigmentRibbonCascadeStage';
+import MorphStateIcon from './MorphStateIcon';
+import { toast } from '../utils/toastBus';
 import { translations as uiText } from '../utils/translations';
 
 interface BasicColorMixerProps {
@@ -350,20 +352,19 @@ const BasicColorMixer: React.FC<BasicColorMixerProps> = ({
                   <div className="absolute bottom-2.5 left-2.5">
                     <button
                       type="button"
-                      onClick={() => handleCopyHex(finalColor)}
-                      className="bp-pill bg-white/85 dark:bg-black/70 backdrop-blur-md px-3 py-1 rounded-full text-xs font-mono font-bold text-slate-800 dark:text-slate-100 border border-black/10 dark:border-white/15 shadow-sm hover:scale-105 active:scale-95 transition-transform flex items-center gap-1.5 cursor-pointer"
+                      onClick={() => {
+                        handleCopyHex(finalColor);
+                        toast.success(`已复制色值 ${finalColor.toUpperCase()}`);
+                      }}
+                      className="bp-pill bg-white/85 dark:bg-black/70 backdrop-blur-md px-3 py-1 rounded-full text-xs font-mono font-bold text-slate-800 dark:text-slate-100 border border-black/10 dark:border-white/15 shadow-sm flex items-center gap-1.5 cursor-pointer"
                       title="点击复制 Hex 色号"
                     >
                       <span>{finalColor.toUpperCase()}</span>
-                      <span className="text-[10px] text-slate-400">
-                        {copiedHex ? (
-                          <span className="inline-flex items-center gap-0.5 text-emerald-500">
-                            <CheckIcon className="w-3 h-3" />已复制
-                          </span>
-                        ) : (
-                          <ClipboardTextIcon className="w-3.5 h-3.5 inline-block" />
-                        )}
-                      </span>
+                      <MorphStateIcon
+                        active={copiedHex}
+                        idle={<ClipboardTextIcon className="w-3.5 h-3.5 text-slate-400" />}
+                        done={<CheckIcon className="w-3.5 h-3.5 text-emerald-500" weight="bold" />}
+                      />
                     </button>
                   </div>
                 </div>

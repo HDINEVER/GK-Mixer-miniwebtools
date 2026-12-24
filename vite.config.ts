@@ -142,6 +142,40 @@ function aiStudioProxy(env: Record<string, string>): Plugin {
     }
   };
 
+  const poseCoachHandler = async (req: any, res: any) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    try {
+      const body = await readJsonBody(req);
+      const { processPoseCoachRequest } = await import('./functions/_lib/aiStudio.js');
+      const result = await processPoseCoachRequest(env, body, '127.0.0.1');
+      res.statusCode = 200;
+      res.end(JSON.stringify(result));
+    } catch (err: any) {
+      res.statusCode =
+        err?.code === 'INSUFFICIENT_CREDITS'
+          ? 402
+          : err?.code === 'OFFICIAL_NOT_CONFIGURED'
+          ? 503
+          : 400;
+      res.end(
+        JSON.stringify({
+          ok: false,
+          code: err?.code || 'POSE_COACH_FAILED',
+          error: err?.message || '摆拍视觉诊断失败',
+          wallet: err?.wallet || undefined,
+        })
+      );
+    }
+  };
+
   const shareApiHandler = async (req: any, res: any) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -261,6 +295,7 @@ function aiStudioProxy(env: Record<string, string>): Plugin {
     configureServer(server) {
       server.middlewares.use('/api/ai-wallet', walletHandler);
       server.middlewares.use('/api/ai-render', renderHandler);
+      server.middlewares.use('/api/ai-pose-coach', poseCoachHandler);
       server.middlewares.use('/api/share', shareApiHandler);
       server.middlewares.use('/api/afdian-sponsors', sponsorsHandler);
       server.middlewares.use('/api/afdian-oauth', oauthHandler);
@@ -269,6 +304,7 @@ function aiStudioProxy(env: Record<string, string>): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use('/api/ai-wallet', walletHandler);
       server.middlewares.use('/api/ai-render', renderHandler);
+      server.middlewares.use('/api/ai-pose-coach', poseCoachHandler);
       server.middlewares.use('/api/share', shareApiHandler);
       server.middlewares.use('/api/afdian-sponsors', sponsorsHandler);
       server.middlewares.use('/api/afdian-oauth', oauthHandler);

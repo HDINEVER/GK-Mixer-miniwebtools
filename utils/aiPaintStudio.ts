@@ -1,7 +1,7 @@
 import { FloatingSwatchNode } from "../types";
 import { localizedBrand } from "./paintCatalog";
 
-export type AiStudioMode = "preset" | "refine" | "poster";
+export type AiStudioMode = "preset" | "refine" | "poster" | "pose";
 
 export type PosterAspectId = "auto" | "3:4" | "4:3" | "2:3" | "4:5" | "1:1";
 export type PosterSplitAspect = PosterAspectId;
@@ -611,6 +611,8 @@ export interface WalletStatusResponse {
   costPerRender: number;
   costPerRender1k?: number;
   costPerRender2k?: number;
+  poseCoachCost?: number;
+  poseCoachModel?: string;
   shareRewardCredits?: number;
   afdianConfig?: AfdianRuntimeConfig;
   pricingMatrix?: Partial<OfficialPricingMatrix>;
@@ -2130,6 +2132,7 @@ export function buildPosterPromptBlocks(opts: {
   nodes: FloatingSwatchNode[];
   injectPalette: boolean;
   posterTexts?: PosterCustomTexts;
+  autoFixStiffPose?: boolean;
   extraUserPrompt?: string;
 }): { blocks: PromptBlock[]; prompt: string; overriddenLabels: string[] } {
   const tpl = opts.template || DEFAULT_POSTER_TEMPLATES[0];
@@ -2138,11 +2141,11 @@ export function buildPosterPromptBlocks(opts: {
     : null;
 
   const isAutoRatio = opts.aspectRatio === "auto";
-  const isReframe = tpl.compositionMode === "reframe";
+  const isReframe = tpl.compositionMode === "reframe" || Boolean(opts.autoFixStiffPose);
   const framingClause = isReframe
     ? isAutoRatio
-      ? "严格忠实保留图1模型的机体型号、头部天线、装甲特征、装备轮廓与核心配色方案；允许完全按照下方海报风格指令重新编排机位镜头与主体表现形式（如 Q 版搪瓷徽章背卡、低机位晴空仰拍或胸像大特写），严禁擅自更换机体或扭曲机械结构"
-      : `输出纵横比为 ${opts.aspectRatio} 的完整单幅海报；严格忠实保留图1模型的机体型号、装甲特征与核心配色方案，并完全按照下方海报风格的专属镜头构图与版面层次进行编排，严禁横向/纵向压扁拉伸`
+      ? "严格忠实保留图1模型的机体型号、头部天线、装甲特征、装备轮廓与核心配色方案；允许按照下方海报风格与去站尸微调指令优化机位与姿态（微耸肩、收下巴、微拧腰与自然分腿），严禁擅自更换机体或扭曲机械结构"
+      : `输出纵横比为 ${opts.aspectRatio} 的完整单幅海报；严格忠实保留图1模型的机体型号、装甲特征与核心配色方案，并按照下方海报风格的镜头构图与姿态微调进行编排，严禁横向/纵向压扁拉伸`
     : isAutoRatio
     ? "严格保持与图1一致的原始画幅比例与完整构图，100% 锁定图1模型主体的原始外形轮廓、机械比例、视角朝向与动作姿态，严禁拉伸、压扁或扭曲主体"
     : `输出纵横比为 ${opts.aspectRatio} 的完整单幅海报；100% 锁定图1模型主体的自然机械比例、外形轮廓、视角朝向与动作姿态，严禁任何横向或纵向拉伸/压扁变形，仅通过自然延展或合理留白构图四周背景来适配 ${opts.aspectRatio} 画幅`;
@@ -2169,6 +2172,16 @@ export function buildPosterPromptBlocks(opts: {
       id: "poster_paper",
       label: `02 纸底与色调 · ${paperObj.name.replace(/（.*）/, "")}`,
       text: paperObj.promptFragment,
+      kind: "process",
+      section: "positive",
+    });
+  }
+
+  if (opts.autoFixStiffPose) {
+    blocks.push({
+      id: "poster_destiff_pose",
+      label: "去站尸姿态微调（6层摆拍语法）",
+      text: "在严格锁定图1机体型号、装甲分色与武装前提下，自然消除原始站尸僵硬感：微耸双肩（怒り肩）并下巴微收，令肩线与髋线呈轻微反向倾斜，躯干带克制的 S 字微扭与前倾，双臂手肘略外张露出腋下负空间缝隙，武器/盾牌自然转出宽面以平衡画面留白，双腿微开并呈现重心蹬地感",
       kind: "process",
       section: "positive",
     });

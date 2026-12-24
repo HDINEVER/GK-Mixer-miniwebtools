@@ -479,7 +479,7 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
       }
       handleLocalUpdateImageAndColors(res.imageSrc, res.colors as ColorData[]);
       showQuickToast(
-        `✅ 已更新画布尺寸 (${origW + safeState.leftPx + safeState.rightPx}×${origH + safeState.topPx + safeState.bottomPx})，可直接拖动色卡至扩边区`
+        `已更新画布尺寸 (${origW + safeState.leftPx + safeState.rightPx}×${origH + safeState.topPx + safeState.bottomPx})，可直接拖动色卡至扩边区`
       );
     } catch (err) {
       console.error("[SwatchEditorModal] Free expand commit failed:", err);
@@ -503,7 +503,7 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
       await handleCommitFreeExpand(pendingState, blankCustomColor, false);
     }
     setActiveTool("none");
-    showQuickToast("✅ 已确认画布扩边尺寸，现在可自由拖拽色卡至扩边区域");
+    showQuickToast("已确认画布扩边尺寸，现在可自由拖拽色卡至扩边区域");
   };
 
   useEffect(() => {
@@ -792,7 +792,7 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
                     title="开启四周 8 手柄自由拖拽扩边，向外拉出留白区域"
                   >
                     <ScissorsIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
-                    <span>✂️ 自由拖拽扩边</span>
+                    <span>自由拖拽扩边</span>
                   </button>
 
                   {activeTool === "expand" && (
@@ -928,7 +928,7 @@ export const SwatchEditorModal: React.FC<SwatchEditorModalProps> = ({
                   ) : (
                     <>
                       <span className="pointer-events-none">
-                        ✂️ 拖动四周手柄调节留白 · 总画布 {totalStageW} × {totalStageH}
+                        拖动四周手柄调节留白 · 总画布 {totalStageW} × {totalStageH}
                       </span>
                       <button
                         type="button"

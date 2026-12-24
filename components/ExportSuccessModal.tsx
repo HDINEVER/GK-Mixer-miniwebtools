@@ -12,10 +12,13 @@ import {
   PackageIcon,
   LinkSimpleIcon,
   CircleNotchIcon,
+  CompassIcon,
 } from '@phosphor-icons/react';
 import { Language } from '../types';
 import { ExportResult, shareExportedImage } from '../utils/exportAnnotatedImage';
 import { createAndCopyShareLink } from '../utils/shareLink';
+import { toast } from '../utils/toastBus';
+import MorphStateIcon from './MorphStateIcon';
 
 interface ExportSuccessModalProps {
   isOpen: boolean;
@@ -52,14 +55,20 @@ export const ExportSuccessModal: React.FC<ExportSuccessModalProps> = ({
         imageDataUrl: result.dataUrl,
       });
       if (res.rewardGranted && res.addedPoints > 0) {
-        setLinkStatusMsg(`🎉 链接已复制！首次分享已赠 +${res.addedPoints} AI 灵感点`);
+        const msg = `链接已复制，首次分享已赠 +${res.addedPoints} AI 灵感点`;
+        setLinkStatusMsg(msg);
+        toast.success(msg);
       } else {
-        setLinkStatusMsg('✓ 分享链接已复制（微信/X/Telegram 粘贴自带预览卡）');
+        const msg = '分享链接已复制（微信/X/Telegram 粘贴自带预览卡）';
+        setLinkStatusMsg(msg);
+        toast.success(msg);
       }
-      setTimeout(() => setLinkStatusMsg(null), 5000);
+      setTimeout(() => setLinkStatusMsg(null), 3200);
     } catch (err: any) {
-      setLinkStatusMsg(err?.message || '生成分享链接失败');
-      setTimeout(() => setLinkStatusMsg(null), 4000);
+      const errText = err?.message || '生成分享链接失败';
+      setLinkStatusMsg(errText);
+      toast.error(errText);
+      setTimeout(() => setLinkStatusMsg(null), 3200);
     } finally {
       setIsCreatingLink(false);
     }
@@ -179,8 +188,8 @@ export const ExportSuccessModal: React.FC<ExportSuccessModalProps> = ({
           {/* Next-Step Workflow Guidance Card: Pure Swatch Image vs Paint Project Library */}
           <div className="rounded-xl border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/90 dark:bg-amber-950/35 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-black text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                <span>🧭</span>
+              <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                <CompassIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" weight="duotone" />
                 <span>进阶操作指引：纯色卡图片 vs 涂装项目库</span>
               </span>
               <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
@@ -234,27 +243,30 @@ export const ExportSuccessModal: React.FC<ExportSuccessModalProps> = ({
 
         {/* Action Footer */}
         <div className="space-y-2 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 px-4 py-3">
-          {linkStatusMsg && (
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-              {linkStatusMsg}
-            </div>
-          )}
           <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleCopyShareLink}
             disabled={isCreatingLink}
-            className="flex items-center gap-1.5 rounded-lg border border-coral/50 bg-coral/10 px-3 py-1.5 text-xs font-extrabold text-coral shadow-sm hover:bg-coral/15 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg border border-coral/50 bg-coral/10 px-3 py-1.5 text-xs font-semibold text-coral shadow-sm hover:bg-coral/15 transition-colors active:scale-[0.97] disabled:opacity-50 cursor-pointer"
             title="生成带预览图的站内分享链接（首次分享赠 +5 AI 灵感点）"
           >
             {isCreatingLink ? (
               <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <LinkSimpleIcon className="h-3.5 w-3.5" weight="bold" />
+              <MorphStateIcon
+                active={Boolean(linkStatusMsg)}
+                idle={<LinkSimpleIcon className="h-3.5 w-3.5" weight="bold" />}
+                done={<CheckIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" weight="bold" />}
+              />
             )}
-            <span>
+            <span className={linkStatusMsg ? 'text-emerald-600 dark:text-emerald-400' : ''}>
               {isCreatingLink
                 ? '生成中...'
+                : linkStatusMsg
+                ? lang === 'zh'
+                  ? '已复制链接'
+                  : 'Link Copied'
                 : lang === 'zh'
                 ? '复制分享链接 (+5点)'
                 : 'Copy Share Link (+5pt)'}

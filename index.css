@@ -4,6 +4,19 @@
 @tailwind utilities;
 
 /* ==========================================================================
+   Unified Motion Design Tokens (Sprint 2 — Craft Easing & Snappy Durations)
+   ========================================================================== */
+:root {
+  --gk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --gk-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --gk-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --gk-duration-press: 140ms;
+  --gk-duration-ui: 180ms;
+  --gk-duration-popover: 170ms;
+  --gk-duration-sheet: 240ms;
+}
+
+/* ==========================================================================
    Android APK & Mobile Native App Resets
    ========================================================================== */
 
@@ -95,7 +108,7 @@ button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active,
 .pressable:active {
   transform: scale(0.97);
-  transition: transform 0.1s ease;
+  transition: transform var(--gk-duration-press) var(--gk-ease-out);
 }
 
 /* Fix overscroll background color issue on mobile (iOS Safari bounce effect) */
@@ -117,7 +130,7 @@ html.dark {
 
 body {
   font-family: "Plus Jakarta Sans", "MiSans", "HarmonyOS Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
-  transition: background-color 0.3s, color 0.3s;
+  transition: background-color 200ms var(--gk-ease-out), color 200ms var(--gk-ease-out);
   background-color: #f8fafc; /* slate-50 */
   min-height: 100vh;
   min-height: 100dvh; /* Use dynamic viewport height for mobile */
@@ -271,26 +284,27 @@ html.dark .os-theme-gk {
   }
 }
 
-/* Color card hover lift effect */
+/* Color card hover lift effect (explicit GPU properties — never transition: all) */
 .color-card {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--gk-duration-ui) var(--gk-ease-out),
+    box-shadow var(--gk-duration-ui) var(--gk-ease-out),
+    border-color var(--gk-duration-ui) ease;
 }
 
-.color-card:hover {
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-}
-
-/* Quick color button pulse on hover */
-.hex-input-container button[style*="background-color"]:hover {
-  animation: color-pulse 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes color-pulse {
-  from {
-    box-shadow: 0 0 0 0 currentColor;
+@media (hover: hover) and (pointer: fine) {
+  .color-card:hover {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   }
-  to {
-    box-shadow: 0 0 10px 2px currentColor;
+
+  /* Calm tactile hover feedback on quick color swatches (no noisy infinite pulse) */
+  .hex-input-container button[style*="background-color"] {
+    transition: transform var(--gk-duration-press) var(--gk-ease-out), box-shadow var(--gk-duration-press) ease;
+  }
+
+  .hex-input-container button[style*="background-color"]:hover {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 4px 10px -2px rgba(15, 23, 42, 0.25);
   }
 }
 
@@ -588,11 +602,11 @@ html.dark[data-ui-style="blueprint"] nav.gk-mobile-dock {
 .gk-tab-transition,
 .gk-tab-transition-forward,
 .gk-tab-transition-backward {
-  animation: gk-tab-fade-in 150ms ease-out;
+  animation: gk-tab-fade-in 140ms var(--gk-ease-out);
 }
 
 .gk-studio-focus-anim {
-  animation: gk-studio-focus-zoom 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: gk-studio-focus-zoom 260ms var(--gk-ease-out);
 }
 
 /* ==========================================================================
@@ -7216,5 +7230,313 @@ html.dark[data-ui-style="glass"] .gk-fab-popover {
   html[data-ui-style="glisse"] .bp-fab {
     transition: none !important;
     transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   11. Sprint 2: Unified In-Place Morph Icons, Six-Theme Global Toast Stack,
+       Origin-Aware Popovers & Full Reduced-Motion Hygiene
+   ========================================================================== */
+
+/* 11.1 Blur + Scale + Opacity In-Place State Morph (Copy -> Check) */
+.gk-morph-icon-layer {
+  transition:
+    opacity 160ms var(--gk-ease-out),
+    transform 160ms var(--gk-ease-out),
+    filter 160ms var(--gk-ease-out);
+  will-change: opacity, transform, filter;
+}
+.gk-morph-icon-in {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+.gk-morph-icon-out {
+  opacity: 0;
+  transform: scale(0.72);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+/* 11.2 Origin-Aware FAB Popover Entrance (scale 0.96 -> 1, never scale 0) */
+@keyframes gk-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.gk-fab-popover {
+  transform-origin: bottom right;
+  animation: gk-popover-in var(--gk-duration-popover) var(--gk-ease-out) both;
+}
+
+/* 11.3 Global Floating Toast Stack (6 Native UI Themes + Hover Gap Bridge) */
+.gk-toast-item::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+  z-index: -1;
+}
+
+.gk-toast-surface {
+  box-sizing: border-box;
+}
+
+/* Theme 1: Liquid Glass (glass) */
+.gk-toast-glass {
+  border-radius: 9999px;
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow:
+    0 16px 36px -12px rgba(15, 23, 42, 0.2),
+    0 2px 6px rgba(15, 23, 42, 0.06);
+}
+html.dark .gk-toast-glass {
+  border-color: rgba(71, 85, 105, 0.72);
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  box-shadow:
+    0 18px 42px -10px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+/* Theme 2: Blueprint Wireframe (blueprint) */
+.gk-toast-blueprint {
+  border-radius: 6px;
+  border: 1.5px solid #0f172a;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 3px 3px 0px #0f172a;
+}
+html.dark .gk-toast-blueprint {
+  border-color: #94a3b8;
+  background: #111827;
+  color: #f1f5f9;
+  box-shadow: 3px 3px 0px #020617;
+}
+
+/* Theme 3: Neumorphism Soft UI (craft) */
+.gk-toast-craft {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: var(--neu-light-base, #e0e5ec);
+  color: var(--neu-light-text, #0f172a);
+  box-shadow:
+    6px 6px 14px var(--neu-light-dark, #bec3c9),
+    -6px -6px 14px var(--neu-light-light, #ffffff);
+}
+html.dark .gk-toast-craft {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: var(--neu-dark-base, #23272e);
+  color: var(--neu-dark-text, #f6f5f7);
+  box-shadow:
+    6px 6px 14px var(--neu-dark-dark, #16181d),
+    -6px -6px 14px var(--neu-dark-light, #2e333c);
+}
+
+/* Theme 4: ASCII Terminal (ascii) */
+.gk-toast-ascii {
+  border-radius: 0px;
+  border: 1.5px solid var(--tui-border, #1b2f4a);
+  background: var(--tui-surface, #ebf2fa);
+  color: var(--tui-ink, #101c2b);
+  font-family: "Geist Mono", "Zpix", ui-monospace, monospace;
+  box-shadow: 3px 3px 0px var(--accent-color);
+}
+html.dark .gk-toast-ascii {
+  border-color: #3e5c82;
+  background: #0d1522;
+  color: #e2ecf7;
+  box-shadow: 3px 3px 0px var(--accent-color);
+}
+
+/* Theme 5: FT Specimen Catalog (catalog) */
+.gk-toast-catalog {
+  border-radius: 0px;
+  border: 1px solid var(--ft-light-stage-ink, #24352b);
+  background: var(--ft-light-acid, #e5ed85);
+  color: var(--ft-light-stage-ink, #24352b);
+  box-shadow: none;
+}
+html.dark .gk-toast-catalog {
+  border-color: var(--ft-dark-acid, #e5ed85);
+  background: var(--ft-dark-surface, #24352b);
+  color: var(--ft-dark-ink, #f7f8f2);
+}
+
+/* Theme 6: Glisse Crystal Optical Glass Toast Surface Refinement */
+html[data-ui-style="glisse"] .gk-glisse-toast.gk-toast-surface {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) !important;
+  backdrop-filter: blur(18px) saturate(190%) !important;
+}
+html.dark[data-ui-style="glisse"] .gk-glisse-toast.gk-toast-surface {
+  background-color: rgba(24, 24, 32, 0.76) !important;
+}
+
+/* 11.4 Global Tactile Button Curve for Liquid Glass Mode */
+html[data-ui-style="glass"] :where(.bp-btn, .bp-pill, .gk-btn-primary, .gk-btn-secondary, .bp-segmented-item):not(:disabled) {
+  transition:
+    transform var(--gk-duration-press) var(--gk-ease-out),
+    background-color var(--gk-duration-ui) ease,
+    border-color var(--gk-duration-ui) ease,
+    color var(--gk-duration-ui) ease,
+    box-shadow var(--gk-duration-ui) var(--gk-ease-out);
+}
+html[data-ui-style="glass"] :where(.bp-btn, .bp-pill, .gk-btn-primary, .gk-btn-secondary):not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* 11.5 Comprehensive Global prefers-reduced-motion Accessibility (All 6 Themes) */
+@media (prefers-reduced-motion: reduce) {
+  .gk-tab-transition,
+  .gk-tab-transition-forward,
+  .gk-tab-transition-backward,
+  .gk-studio-focus-anim,
+  .gk-fab-popover {
+    animation-duration: 0.01ms !important;
+  }
+
+  .gk-toast-item {
+    transition: opacity 120ms ease !important;
+  }
+
+  .gk-morph-icon-layer {
+    transition: opacity 120ms ease !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .color-card,
+  html[data-ui-style] :where(
+    button,
+    [role="button"],
+    .bp-btn,
+    .bp-pill,
+    .bp-pill-active,
+    .gk-btn-primary,
+    .gk-btn-secondary,
+    .bp-fab
+  ) {
+    transition-property: opacity, background-color, border-color, color !important;
+    transition-duration: 120ms !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   12. Sprint 3: Precision Studio Empty Plates, Optical Swatch Hairlines &
+       Tabular Numerals Across All 6 UI Themes
+   ========================================================================== */
+
+/* 12.1 Instrument-Grade Tabular Numerals for Monospace Readouts (ΔE, %, HEX, px) */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 12.2 Studio Empty Plate with Hairline Registration Corner Ticks */
+.gk-empty-plate {
+  position: relative;
+  transition:
+    transform var(--gk-duration-ui) var(--gk-ease-out),
+    border-color var(--gk-duration-ui) ease,
+    background-color var(--gk-duration-ui) ease,
+    box-shadow var(--gk-duration-ui) var(--gk-ease-out);
+}
+
+.gk-empty-plate-active {
+  transform: scale(1.008);
+}
+
+.gk-plate-corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
+  transition: border-color var(--gk-duration-ui) ease, opacity var(--gk-duration-ui) ease;
+  opacity: 0.72;
+}
+
+.gk-plate-corner-tl {
+  top: 10px;
+  left: 10px;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+}
+
+.gk-plate-corner-tr {
+  top: 10px;
+  right: 10px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+}
+
+.gk-plate-corner-bl {
+  bottom: 10px;
+  left: 10px;
+  border-bottom: 1.5px solid;
+  border-left: 1.5px solid;
+}
+
+.gk-plate-corner-br {
+  bottom: 10px;
+  right: 10px;
+  border-bottom: 1.5px solid;
+  border-right: 1.5px solid;
+}
+
+.gk-empty-plate:hover .gk-plate-corner,
+.gk-empty-plate-active .gk-plate-corner {
+  border-color: var(--accent-color);
+  opacity: 0.95;
+}
+
+html[data-ui-style="blueprint"] .gk-empty-plate {
+  border-radius: 6px !important;
+}
+
+html[data-ui-style="craft"] .gk-empty-plate {
+  border-color: transparent !important;
+  background: var(--neu-light-base, #e0e5ec) !important;
+  box-shadow:
+    inset 4px 4px 9px var(--neu-light-dark, #bec3c9),
+    inset -4px -4px 9px var(--neu-light-light, #ffffff) !important;
+}
+
+html.dark[data-ui-style="craft"] .gk-empty-plate {
+  background: var(--neu-dark-base, #23272e) !important;
+  box-shadow:
+    inset 4px 4px 9px var(--neu-dark-dark, #16181d),
+    inset -4px -4px 9px var(--neu-dark-light, #2e333c) !important;
+}
+
+html[data-ui-style="ascii"] .gk-empty-plate,
+html[data-ui-style="catalog"] .gk-empty-plate {
+  border-radius: 0px !important;
+}
+
+/* 12.3 Optical Hairline Inner Stroke on Color Swatches
+   Prevents pure white (#FFFFFF) & pure black (#090B0E) paints from bleeding into backgrounds */
+html:is([data-ui-style="glisse"], [data-ui-style="glass"], [data-ui-style="craft"]) .bp-swatch {
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
+}
+
+html.dark:is([data-ui-style="glisse"], [data-ui-style="glass"], [data-ui-style="craft"]) .bp-swatch {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-empty-plate,
+  .gk-empty-plate-active {
+    transform: none !important;
+    transition: border-color 120ms ease, background-color 120ms ease !important;
   }
 }

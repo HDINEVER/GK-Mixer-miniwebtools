@@ -892,7 +892,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           {/* Row 1: Current Part Title (Left) + Always-Pinned Backdrop Picker & Arc Auto-Hide Toggle (Right) */}
           <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="bp-badge rounded-full bg-coral/15 border border-coral/35 px-2.5 py-0.5 font-mono text-[11px] font-black text-coral whitespace-nowrap shrink-0 tabular-nums">
+              <span className="bp-badge rounded-full bg-coral/15 border border-coral/35 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-coral whitespace-nowrap shrink-0 tabular-nums">
                 {activePart
                   ? `零件 ${safePartIdx + 1}/${project.parts.length}`
                   : "AI 润色画布"}
@@ -1058,18 +1058,20 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           }
         >
           {project.parts.length > 1 && safePartIdx > 0 && (
-            <button
-              type="button"
-              onClick={() => setActivePartIndex(safePartIdx - 1)}
-              className={`bp-btn absolute left-3 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer ${
-                detailSubTab === "ai" && aiLiveStage
-                  ? "top-[160px] -translate-y-1/2"
-                  : "top-1/2 -translate-y-1/2"
+            <div
+              className={`absolute left-3 z-30 -translate-y-1/2 ${
+                detailSubTab === "ai" && aiLiveStage ? "top-[160px]" : "top-1/2"
               }`}
-              title="上一个零件"
             >
-              <CaretLeftIcon className="h-4 w-4" weight="bold" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setActivePartIndex(safePartIdx - 1)}
+                className="bp-btn flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer"
+                title="上一个零件"
+              >
+                <CaretLeftIcon className="h-4 w-4" weight="bold" />
+              </button>
+            </div>
           )}
 
           {detailSubTab === "ai" && aiLiveStage ? (
@@ -1103,18 +1105,20 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           ) : null}
 
           {project.parts.length > 1 && safePartIdx < project.parts.length - 1 && (
-            <button
-              type="button"
-              onClick={() => setActivePartIndex(safePartIdx + 1)}
-              className={`bp-btn absolute right-3 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer ${
-                detailSubTab === "ai" && aiLiveStage
-                  ? "top-[160px] -translate-y-1/2"
-                  : "top-1/2 -translate-y-1/2"
+            <div
+              className={`absolute right-3 z-30 -translate-y-1/2 ${
+                detailSubTab === "ai" && aiLiveStage ? "top-[160px]" : "top-1/2"
               }`}
-              title="下一个零件"
             >
-              <CaretRightIcon className="h-4 w-4" weight="bold" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setActivePartIndex(safePartIdx + 1)}
+                className="bp-btn flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/75 text-white border border-white/20 backdrop-blur-md hover:bg-slate-900 transition cursor-pointer"
+                title="下一个零件"
+              >
+                <CaretRightIcon className="h-4 w-4" weight="bold" />
+              </button>
+            </div>
           )}
         </div>
 
@@ -1144,7 +1148,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                       { projectId: project.id, partId: activePart.id }
                     )
                   }
-                  className="bp-pill gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:border-coral border border-slate-200 dark:border-slate-700 px-3 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                  className="bp-pill gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:border-coral border border-slate-200 dark:border-slate-700 px-3 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="返回模拟试色台继续对当前试色项目进行上色与调整"
                 >
                   <PaintBrushIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
@@ -1154,7 +1158,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsSwatchEditorOpen(true)}
-                className="bp-pill-active gk-btn-primary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-accent hover:bg-accent-hover px-3.5 text-xs font-extrabold text-white shadow-sm transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                className="bp-pill-active gk-btn-primary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-accent hover:bg-accent-hover px-3.5 text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <SlidersHorizontalIcon className="h-3.5 w-3.5 shrink-0" weight="bold" />
                 <span>进入排版工作台 →</span>
@@ -1178,7 +1182,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       badge: (
         <>
           {aiLiveStage?.rendering && detailSubTab !== "ai" && (
-            <span className="ml-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-black text-amber-600 dark:text-amber-300 animate-pulse">
+            <span className="ml-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-amber-600 dark:text-amber-300 animate-pulse">
               生成中 {aiLiveStage.elapsedSec}s
             </span>
           )}
@@ -1279,7 +1283,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                   setDragOverDetailTab(null);
                 }}
                 onClick={() => setDetailSubTab(tabId)}
-                className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                   isActive
                     ? "bp-segmented-item-active bg-coral text-white shadow-sm"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -1311,7 +1315,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
           >
             <ArrowsLeftRightIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
             {hiddenDetailTabs.length > 0 && (
-              <span className="font-mono text-[10px] font-black leading-none tabular-nums">
+              <span className="font-mono text-[10px] font-semibold leading-none tabular-nums">
                 +{hiddenDetailTabs.length}
               </span>
             )}
@@ -1321,7 +1325,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             <div className="bp-subcard-lg absolute right-0 top-full mt-2 z-50 w-68 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 shadow-2xl space-y-2.5">
               <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-slate-800">
                 <div className="min-w-0">
-                  <div className="text-xs font-black text-slate-800 dark:text-slate-100">
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                     自定义详情标签栏
                   </div>
                   <div className="text-[10px] text-slate-400">
@@ -1514,7 +1518,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
               onBlur={handleSaveTitle}
               onKeyDown={(e) => e.key === "Enter" && handleSaveTitle()}
               autoFocus
-              className="bp-input h-9 lg:h-[34px] box-border rounded-[6px] border border-coral bg-white dark:bg-slate-900 px-2.5 text-sm font-black text-slate-900 dark:text-white focus:outline-none"
+              className="bp-input h-9 lg:h-[34px] box-border rounded-[6px] border border-coral bg-white dark:bg-slate-900 px-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none"
             />
           ) : (
             <button
@@ -1523,7 +1527,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
               className="group flex items-center gap-1 text-left min-w-0 cursor-pointer h-9 lg:h-[34px]"
               title="点击修改工程名称"
             >
-              <h2 className="truncate text-sm sm:text-base font-black text-slate-900 dark:text-white max-w-[105px] sm:max-w-[260px] lg:max-w-[320px]">
+              <h2 className="truncate text-sm sm:text-base font-bold text-slate-900 dark:text-white max-w-[105px] sm:max-w-[260px] lg:max-w-[320px]">
                 {project.title}
               </h2>
               <PencilSimpleIcon className="h-3.5 w-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
@@ -1609,7 +1613,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleQuickRenameCategory(cat.id)}
-                                className="bp-pill rounded-lg bg-coral px-2 py-1 text-[10px] font-black text-white cursor-pointer shrink-0"
+                                className="bp-pill rounded-lg bg-coral px-2 py-1 text-[10px] font-semibold text-white cursor-pointer shrink-0"
                               >
                                 保存
                               </button>
@@ -1680,7 +1684,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                         type="button"
                         disabled={!newCategoryDraft.trim()}
                         onClick={handleQuickAddCategory}
-                        className="bp-btn gk-btn-primary rounded-lg bg-coral px-2.5 py-1 text-[11px] font-black text-white disabled:opacity-40 cursor-pointer shrink-0"
+                        className="bp-btn gk-btn-primary rounded-lg bg-coral px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40 cursor-pointer shrink-0"
                       >
                         + 新建
                       </button>
@@ -2041,7 +2045,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                           className="bp-swatch relative h-14 w-14 rounded-xl border border-black/10 dark:border-white/10 shrink-0 overflow-hidden flex items-center justify-center"
                           style={{ backgroundColor: node.hex }}
                         >
-                          <span className="bp-badge absolute left-1 top-1 rounded bg-slate-900/80 px-1 py-px font-mono text-[9px] font-black text-white">
+                          <span className="bp-badge absolute left-1 top-1 rounded bg-slate-900/80 px-1 py-px font-mono text-[9px] font-semibold text-white">
                             #{idx + 1}
                           </span>
                           {isFineTuned && baseHexForBadge && (
@@ -2070,7 +2074,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                             {node.hex}
                           </span>
                         </div>
-                        <div className="truncate text-xs font-black text-slate-900 dark:text-white">
+                        <div className="truncate text-xs font-bold text-slate-900 dark:text-white">
                           {node.paintName}
                         </div>
                         {isFineTuned && compactBadge && baseHexForBadge ? (
@@ -2082,7 +2086,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                               <span className="flex-1 h-full" style={{ backgroundColor: baseHexForBadge }} />
                               <span className="flex-1 h-full" style={{ backgroundColor: node.hex }} />
                             </span>
-                            <span className="text-[9px] font-mono font-black truncate">{compactBadge}</span>
+                            <span className="text-[9px] font-mono font-semibold truncate">{compactBadge}</span>
                           </div>
                         ) : (
                           <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 truncate flex items-center">
@@ -2143,8 +2147,8 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
               className="fixed inset-0 z-40 bg-slate-950/12 dark:bg-black/30 backdrop-blur-[1px]"
               onClick={() => setShowExportFabMenu(false)}
             />
-            <div className="gk-fab-popover bp-subcard-lg absolute bottom-[72px] right-0 z-50 w-[284px] sm:w-[304px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2 shadow-[0_20px_48px_-12px_rgba(15,23,42,0.28)] space-y-1 animate-fadeIn">
-              <div className="px-2.5 pt-1 pb-1 text-[11px] font-black tracking-wide text-slate-400 dark:text-slate-500">
+            <div className="gk-fab-popover bp-subcard-lg absolute bottom-[72px] right-0 z-50 w-[284px] sm:w-[304px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2 shadow-[0_20px_48px_-12px_rgba(15,23,42,0.28)] space-y-1">
+              <div className="px-2.5 pt-1 pb-1 text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
                 导出与分享工程
               </div>
               <button
@@ -2177,7 +2181,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                   <QrCodeIcon className="h-[18px] w-[18px]" weight="bold" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                  <span className="block text-[13.5px] font-bold leading-snug text-slate-900 dark:text-white">
                     导出涂装方案名片
                   </span>
                   <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
@@ -2215,7 +2219,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                   <SparkleIcon className="h-[18px] w-[18px]" weight="fill" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                  <span className="block text-[13.5px] font-bold leading-snug text-slate-900 dark:text-white">
                     2.5D 视差卡片（Banana 3）
                   </span>
                   <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
@@ -2235,7 +2239,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
                   <DownloadSimpleIcon className="h-[18px] w-[18px]" weight="bold" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                  <span className="block text-[13.5px] font-bold leading-snug text-slate-900 dark:text-white">
                     导出 .gkmix 完整工程包
                   </span>
                   <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">

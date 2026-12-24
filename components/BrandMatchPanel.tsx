@@ -20,6 +20,8 @@ import {
   SparkleIcon,
   PlusIcon,
   XIcon,
+  DropIcon,
+  TagIcon,
 } from "@phosphor-icons/react";
 import {
   FEATURED_BRANDS,
@@ -521,7 +523,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
               style={{ backgroundColor: hex }}
             />
             <div className="min-w-0 leading-tight">
-              <div className="font-mono text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight whitespace-nowrap">
+              <div className="font-mono text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight whitespace-nowrap">
                 {hex.toUpperCase()}
               </div>
               <div className="text-[11px] font-medium text-slate-400 dark:text-slate-500 truncate mt-0.5">
@@ -552,8 +554,9 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                   <div className="bp-subcard-lg absolute right-0 top-full mt-1.5 z-40 w-60 rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-1.5 shadow-xl space-y-1 max-h-72 overflow-y-auto">
                     {beginnerSandboxMode ? (
                       <>
-                        <div className="px-2.5 py-1 text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                          🎨 模拟试色台（备选且已上色）
+                        <div className="px-2.5 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                          <PaletteIcon className="w-3 h-3 shrink-0" weight="regular" />
+                          <span>模拟试色台（备选且已上色）</span>
                         </div>
                         {sandboxSwatches.length > 0 ? (
                           sandboxSwatches.map((sw) => {
@@ -603,7 +606,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                             }}
                             className="w-full rounded-xl px-2.5 py-2 text-left text-xs font-bold text-accent hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                           >
-                            暂无已上色备选 ➔ 前往模拟试色台涂色
+                            暂无已上色备选 · 前往模拟试色台涂色 →
                           </button>
                         )}
                         {sourceOptions?.libraryHex && (
@@ -650,8 +653,9 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                         {sandboxSwatches.length > 0 && (
                           <>
                             <div className="h-[1px] bg-slate-100 dark:bg-slate-800 my-1" />
-                            <div className="px-2.5 py-1 text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                              🎨 模拟试色台（备选且已上色）
+                            <div className="px-2.5 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                              <PaletteIcon className="w-3 h-3 shrink-0" weight="regular" />
+                              <span>模拟试色台（备选且已上色）</span>
                             </div>
                             {sandboxSwatches.map((sw) => {
                               const isCurrent = sw.hex.toUpperCase() === hex.toUpperCase();
@@ -794,14 +798,15 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
           {/* Header Row */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bp-badge px-2 py-0.5 rounded-md bg-accent/15 text-accent dark:text-white text-[10px] font-black font-mono">
-                🍼 滴数微调助手
+              <span className="bp-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/12 text-accent dark:text-white text-[10px] font-semibold font-mono">
+                <DropIcon className="w-3 h-3 shrink-0" weight="duotone" />
+                <span>滴数微调</span>
               </span>
-              <span className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white">
-                现成品牌漆 + 几滴微调补正配方 (Smart Tint Corrector)
+              <span className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white">
+                品牌漆微调补正配方
               </span>
-              <span className="hidden sm:inline-block text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                — 按 ①选明暗 ➔ ②选基底漆指派 ➔ ③按滴数补正 三步即可调出目标色
+              <span className="hidden sm:inline-block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                选明暗 · 定基底漆 · 按滴数补正
               </span>
             </div>
             {onOpenChromaMatrix && (
@@ -821,10 +826,10 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
             {/* STEP ①: 点选期望明暗变化 */}
             <div className="bp-subcard lg:col-span-5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-2.5 flex flex-col justify-between gap-2 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
-                <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0">
-                  ① 点选期望明暗变化
+                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0">
+                  ① 期望明暗变化
                 </span>
-                <span className="bp-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
+                <span className="bp-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
                   <span
                     className="bp-swatch w-2.5 h-2.5 rounded-xs border border-black/20 shrink-0"
                     style={{ backgroundColor: tintedTargetHex }}
@@ -864,7 +869,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                           active ? "bg-accent text-white" : "bg-black/65 text-white"
                         }`}
                       >
-                        <span className="font-mono text-[8.5px] font-black leading-none tracking-tight">
+                        <span className="font-mono text-[8.5px] font-semibold leading-none tracking-tight">
                           {step.shortTag}
                         </span>
                         <span className="text-[8px] font-bold leading-none mt-0.5">
@@ -883,11 +888,11 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
             {/* STEP ②: 选择并指派主基底品牌漆 (3 Equal-Width Cards) */}
             <div className="bp-subcard lg:col-span-7 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-2.5 flex flex-col justify-between gap-2 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
-                  ② 点选并指派主基底品牌漆
+                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                  ② 选择主基底品牌漆
                 </span>
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                  点击任意候选漆即可设为基底主漆并同步指派
+                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                  点击候选漆设为基底并指派
                 </span>
               </div>
 
@@ -922,25 +927,25 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                           className="bp-swatch w-4 h-4 rounded-md border border-black/20 shrink-0"
                           style={{ backgroundColor: paint.hex }}
                         />
-                        <span className="font-mono text-[11px] font-black text-slate-900 dark:text-white truncate">
+                        <span className="font-mono text-[11px] font-bold text-slate-900 dark:text-white truncate">
                           {brandZh} {cleanCode}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
                         <span
-                          className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 truncate min-w-0"
+                          className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate min-w-0"
                           title={paint.name}
                         >
                           {cleanName}
                         </span>
                         <span
-                          className={`bp-badge shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold leading-none whitespace-nowrap ${
+                          className={`bp-badge shrink-0 px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none whitespace-nowrap ${
                             active
                               ? "bg-accent text-white"
                               : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                           }`}
                         >
-                          {active ? "✓ 已指派" : idx === 0 ? "首推" : "指派"}
+                          {active ? "已指派" : idx === 0 ? "首推" : "指派"}
                         </span>
                       </div>
                     </button>
@@ -953,8 +958,8 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
           {/* Bottom Full-Width Row: STEP ③ 滴数微调补正实操方案 (Full width so paint names never truncate!) */}
           <div className="bp-subcard rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/60 p-2.5 sm:p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
-                ③ 实操调漆与黑白补正配方
+              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                ③ 实操调漆与补正配方
                 {tintDeltaL !== 0 && (
                   <span className="bp-badge ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono text-[10px]">
                     针对 {tintDeltaL > 0 ? `+${tintDeltaL}%L 提亮` : `${tintDeltaL}%L 压暗`} 目标 {tintedTargetHex}
@@ -999,14 +1004,14 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                         style={{ backgroundColor: activeTintRecipe.basePaint.hex }}
                       />
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold text-slate-400 leading-none">🧴 基底主漆</div>
-                        <div className="font-black text-slate-900 dark:text-white truncate mt-0.5">
+                        <div className="text-[10px] font-medium text-slate-400 leading-none">基底主漆</div>
+                        <div className="font-bold text-slate-900 dark:text-white truncate mt-0.5">
                           {activeTintRecipe.basePaint.brandZh} {activeTintRecipe.basePaint.code}{" "}
                           {activeTintRecipe.basePaint.name.split("/")[0].trim()}
                         </div>
                       </div>
                     </div>
-                    <span className="font-mono text-xs font-black text-accent shrink-0">
+                    <span className="font-mono text-xs font-bold text-accent shrink-0">
                       {activeTintRecipe.basePct}% (约{activeTintRecipe.baseDrops}滴)
                     </span>
                   </div>
@@ -1019,20 +1024,20 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                           style={{ backgroundColor: activeTintRecipe.modifier.hex }}
                         />
                         <div className="min-w-0">
-                          <div className="text-[10px] font-bold text-slate-400 leading-none">➕ 微调补正漆</div>
-                          <div className="font-black text-slate-900 dark:text-white truncate mt-0.5">
+                          <div className="text-[10px] font-medium text-slate-400 leading-none">微调补正漆</div>
+                          <div className="font-bold text-slate-900 dark:text-white truncate mt-0.5">
                             {activeTintRecipe.modifier.name.split(" ")[0]}
                           </div>
                         </div>
                       </div>
-                      <span className="font-mono text-xs font-black text-amber-600 dark:text-amber-400 shrink-0">
+                      <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0">
                         {activeTintRecipe.modifier.pct}% (约{activeTintRecipe.modifier.drops}滴)
                       </span>
                     </div>
                   )}
 
                   {/* 零接缝对比条 */}
-                  <div className="md:col-span-3 bp-swatch grid grid-cols-2 min-h-[42px] rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-black">
+                  <div className="md:col-span-3 bp-swatch grid grid-cols-2 min-h-[42px] rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-semibold">
                     <div
                       className="px-2 flex flex-col justify-center text-white leading-tight"
                       style={{ backgroundColor: activeTintRecipe.basePaint.hex }}
@@ -1082,7 +1087,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
             <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
+                  <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                     ④ 色卡叠喷 / 复合调色配方（主色 ＋ 金属 / 光油 / 辅色）
                   </span>
                   <span className="text-[10px] text-slate-400 hidden sm:inline">
@@ -1106,7 +1111,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
               {/* Visual Formula Chain Preview (`主色 + 补正 + 金属 + 光油`) */}
               <div className="flex flex-wrap items-center gap-1.5">
                 {/* Base paint chip */}
-                <span className="bp-subcard inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-black text-slate-900 dark:text-white">
+                <span className="bp-subcard inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-900 dark:text-white">
                   <span
                     className="w-3.5 h-3.5 rounded border border-black/15 shrink-0"
                     style={{ backgroundColor: activeTintRecipe.basePaint.hex }}
@@ -1128,7 +1133,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                     : "border-rose-400/60 bg-rose-50/80 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200";
                   return (
                     <React.Fragment key={item.id}>
-                      <span className="font-mono text-xs font-black text-slate-400 select-none">＋</span>
+                      <span className="font-mono text-xs font-semibold text-slate-400 select-none">＋</span>
                       <span
                         className={`bp-subcard inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-extrabold ${chipTone}`}
                       >
@@ -1144,7 +1149,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                         />
                         <span className="max-w-[140px] truncate">{item.shortLabel || item.label}</span>
                         {isTint ? (
-                          <span className="font-mono text-[10px] font-black opacity-85">
+                          <span className="font-mono text-[10px] font-semibold opacity-85">
                             {item.amount}
                           </span>
                         ) : (
@@ -1188,9 +1193,9 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                     <div className="bp-segmented inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200/80 dark:border-slate-700">
                       {(
                         [
-                          { id: "metallic", label: "⚡ 金属 / 珠光" },
-                          { id: "topcoat", label: "✨ 光油 / 透明叠喷" },
-                          { id: "all", label: "🎨 任意品牌辅色" },
+                          { id: "metallic", label: "金属 / 珠光" },
+                          { id: "topcoat", label: "光油 / 透明叠喷" },
+                          { id: "all", label: "任意品牌辅色" },
                         ] as const
                       ).map((tab) => (
                         <button
@@ -1200,7 +1205,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                             setAdditiveCategory(tab.id);
                             setAdditiveSearch("");
                           }}
-                          className={`bp-segmented-item rounded-md px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap ${
+                          className={`bp-segmented-item rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                             additiveCategory === tab.id
                               ? "bp-segmented-item-active bg-accent text-white shadow-2xs"
                               : "text-slate-600 dark:text-slate-300"
@@ -1292,7 +1297,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                               }}
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="truncate font-mono text-[10px] font-black text-slate-900 dark:text-white leading-tight">
+                              <div className="truncate font-mono text-[10px] font-bold text-slate-900 dark:text-white leading-tight">
                                 {localizedBrand(p.brand, lang)} {p.code}
                               </div>
                               <div className="truncate text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
@@ -1419,7 +1424,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
       {!compact && top6Matches.length > 0 && viewMode === "card" && (
         <div className="space-y-2 pr-1.5 pb-1.5">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <SparkleIcon className="h-3.5 w-3.5 text-amber-500" weight="fill" />
               <span>精选匹配 TOP 6</span>
             </span>
@@ -1471,7 +1476,7 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
                       style={{ backgroundColor: match.paint.hex }}
                     >
                       <span
-                        className={`bp-badge absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-black leading-none shadow-sm ${
+                        className={`bp-badge absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold leading-none shadow-sm ${
                           rank === 1
                             ? "bg-amber-400 text-slate-950 border border-white/60"
                             : "bg-slate-900/82 text-white backdrop-blur-md border border-white/25"
@@ -1509,11 +1514,9 @@ export const BrandMatchPanel: React.FC<BrandMatchPanelProps> = ({
       {paints && groups.length > 1 && (
         <div className="bp-subcard rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 p-2.5 pr-3 space-y-1.5">
           <div className="flex items-center justify-between gap-2 px-0.5">
-            <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-              <span>🏷️ {lang === "zh" ? "快速打开品牌" : "Quick Brand Select"}</span>
-              <span className="text-[10px] font-normal text-slate-400">
-                {lang === "zh" ? "（点击即刻展开对应品牌，免翻页）" : "(Click to view brand directly)"}
-              </span>
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <TagIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+              <span>{lang === "zh" ? "快速切换品牌" : "Quick Brand Select"}</span>
             </span>
             {effectiveQuickBrand !== "all" && (
               <button
@@ -1859,7 +1862,7 @@ export const NearestMatchesModule: React.FC<{
             <SparkleIcon className="h-4 w-4" weight="fill" />
           </span>
           <div>
-            <h4 className="text-xs font-black text-slate-900 dark:text-white">
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">
               跨品牌近似油漆推荐 (CIEDE2000)
             </h4>
             <p className="text-[10px] text-slate-400">
@@ -1887,7 +1890,7 @@ export const NearestMatchesModule: React.FC<{
                     style={{ backgroundColor: match.paint.hex }}
                   >
                     <span
-                      className={`bp-badge absolute left-0.5 top-0.5 rounded px-1 py-px font-mono text-[8px] font-black leading-none ${
+                      className={`bp-badge absolute left-0.5 top-0.5 rounded px-1 py-px font-mono text-[8px] font-semibold leading-none ${
                         rank === 1
                           ? "bg-amber-400 text-slate-950"
                           : "bg-slate-900/80 text-white backdrop-blur-xs"

@@ -18,6 +18,8 @@ import {
   DropIcon,
   SprayBottleIcon,
   PaintBrushIcon,
+  GlobeIcon,
+  StarIcon,
 } from "@phosphor-icons/react";
 import {
   COMMON_MODEL_BRANDS,
@@ -84,12 +86,12 @@ const FINISH_LABELS: Record<string, { zh: string; colorClass: string }> = {
 };
 
 const QUICK_CHIPS = [
-  { id: "primer", label: "🔥 常用底漆", keyword: "补土 底漆 primer" },
-  { id: "metallic", label: "✨ 金属漆", finish: "metallic", keyword: "金 银 铁 铜 金属" },
-  { id: "matte", label: "🌫️ 消光/半光", keyword: "消光 半光 哑光" },
-  { id: "fluorescent", label: "🎨 荧光色", keyword: "荧光" },
-  { id: "pearl", label: "🫧 珍珠/魔幻", keyword: "珍珠 偏光 魔幻 棱镜" },
-  { id: "clear", label: "💎 透明色", keyword: "透明 滤镜 阴影" },
+  { id: "primer", label: "常用底漆", keyword: "补土 底漆 primer" },
+  { id: "metallic", label: "金属漆", finish: "metallic", keyword: "金 银 铁 铜 金属" },
+  { id: "matte", label: "消光 / 半光", keyword: "消光 半光 哑光" },
+  { id: "fluorescent", label: "荧光色", keyword: "荧光" },
+  { id: "pearl", label: "珍珠 / 偏光", keyword: "珍珠 偏光 魔幻 棱镜" },
+  { id: "clear", label: "透明 / 滤镜", keyword: "透明 滤镜 阴影" },
 ];
 
 const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
@@ -561,7 +563,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                 className="h-3.5 w-3.5 rounded-full border border-black/15 shrink-0"
                 style={{ backgroundColor: activeSampleColor.hex }}
               />
-              <span className="font-mono font-black text-accent dark:text-accent-light">
+              <span className="font-mono font-semibold text-accent dark:text-accent-light">
                 {activeSampleColor.hex}
               </span>
             </div>
@@ -696,7 +698,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                   setBrand("ALL");
                 }
               }}
-              className={`bp-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap ${
+              className={`bp-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                 showUncommonBrands
                   ? "bp-pill-active border-amber-400 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200"
                   : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-accent"
@@ -707,7 +709,12 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                   : "默认隐藏不常用的海外小众品牌，点击可展开并允许搜索全部品牌"
               }
             >
-              <span>{showUncommonBrands ? "🌐 已含生僻品牌 (点击收起)" : `🌟 默认仅常用品牌 (展开 +${uncommonBrandCount} 个不常用品牌)`}</span>
+              {showUncommonBrands ? (
+                <GlobeIcon className="w-3.5 h-3.5 shrink-0" weight="duotone" />
+              ) : (
+                <StarIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" weight="regular" />
+              )}
+              <span>{showUncommonBrands ? "已含小众品牌 · 收起" : `仅常用品牌 · +${uncommonBrandCount} 品牌`}</span>
             </button>
           )}
         </div>
@@ -736,7 +743,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                     key={chip.id}
                     type="button"
                     onClick={() => setActiveQuickChip(active ? null : chip.id)}
-                    className={`h-7 px-2.5 rounded-full text-[11px] font-bold shrink-0 transition cursor-pointer ${
+                    className={`h-7 px-2.5 rounded-full text-[11px] font-semibold shrink-0 transition cursor-pointer ${
                       active
                         ? "bp-pill-active bg-coral text-white shadow-2xs"
                         : "bp-pill bg-white/75 dark:bg-slate-800/75 border border-slate-200/70 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-coral/50"
@@ -759,7 +766,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                 setBrand(BRAND_EDITION);
                 setPrefix(null);
               }}
-              className="bp-pill-active min-h-[36px] px-3.5 py-1 rounded-full text-xs font-black bg-coral text-white shadow-sm shrink-0 cursor-pointer whitespace-nowrap"
+              className="bp-pill-active min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold bg-coral text-white shadow-sm shrink-0 cursor-pointer whitespace-nowrap"
             >
               {`${localizedBrand(BRAND_EDITION, lang)} (${scopedPaintsCount})`}
             </button>
@@ -771,7 +778,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                   setBrand("ALL");
                   setPrefix(null);
                 }}
-                className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-black transition shrink-0 cursor-pointer whitespace-nowrap ${
+                className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold transition shrink-0 cursor-pointer whitespace-nowrap ${
                   brand === "ALL"
                     ? "bp-pill-active bg-coral text-white shadow-sm"
                     : "bp-pill bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70 hover:bg-white"
@@ -1314,7 +1321,7 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
                             />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="font-mono text-xs font-black text-slate-900 dark:text-white shrink-0 group-hover:text-accent transition-colors">
+                                <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white shrink-0 group-hover:text-accent transition-colors">
                                   {paint.code}
                                 </span>
                                 <span className="truncate text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -1450,9 +1457,10 @@ const PaintCatalogBrowser: React.FC<PaintCatalogBrowserProps> = ({
               <button
                 type="button"
                 onClick={() => setShowUncommonBrands(true)}
-                className="bp-pill inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 dark:bg-amber-950/60 px-3.5 py-1.5 text-xs font-extrabold text-amber-800 dark:text-amber-200 cursor-pointer"
+                className="bp-pill inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 dark:bg-amber-950/60 px-3.5 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200 cursor-pointer"
               >
-                <span>🌐 展开 +{uncommonBrandCount} 个不常用品牌并重新搜索</span>
+                <GlobeIcon className="w-3.5 h-3.5 shrink-0" weight="duotone" />
+                <span>展开 +{uncommonBrandCount} 个小众品牌并重新搜索</span>
               </button>
             )}
           </div>

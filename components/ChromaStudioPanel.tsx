@@ -733,7 +733,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
               style={{ backgroundColor: pendingTonalSample.hex }}
             />
             <div>
-              <div className="text-xs font-black text-amber-950 dark:text-amber-100 flex items-center gap-1.5">
+              <div className="text-xs font-semibold text-amber-950 dark:text-amber-100 flex items-center gap-1.5">
                 <ArrowsClockwise className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>正在微调取色点颜色 (替换后需重新指派油漆)</span>
               </div>
@@ -1162,11 +1162,11 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                       >
                         <div className="flex items-center justify-start w-full z-10 pointer-events-none min-w-0 overflow-hidden">
                           {cell.isAnchor ? (
-                            <span className={`bp-badge text-[6.5px] sm:text-[7.5px] leading-none font-black px-1 py-0.5 rounded uppercase whitespace-nowrap truncate max-w-full ${isLightText ? 'bg-white text-slate-900 shadow-xs' : 'bg-slate-950 text-white shadow-xs'}`}>
+                            <span className={`bp-badge text-[6.5px] sm:text-[7.5px] leading-none font-semibold px-1 py-0.5 rounded uppercase whitespace-nowrap truncate max-w-full ${isLightText ? 'bg-white text-slate-900 shadow-xs' : 'bg-slate-950 text-white shadow-xs'}`}>
                               BASE
                             </span>
                           ) : isSelected ? (
-                            <span className={`bp-badge text-[6.5px] sm:text-[7.5px] leading-none font-black px-1 py-0.5 rounded whitespace-nowrap truncate max-w-full ${isLightText ? 'bg-black/45 text-white shadow-xs' : 'bg-white/85 text-slate-900 shadow-xs'}`}>
+                            <span className={`bp-badge text-[6.5px] sm:text-[7.5px] leading-none font-semibold px-1 py-0.5 rounded whitespace-nowrap truncate max-w-full ${isLightText ? 'bg-black/45 text-white shadow-xs' : 'bg-white/85 text-slate-900 shadow-xs'}`}>
                               PIN
                             </span>
                           ) : isHovered ? (
@@ -1478,7 +1478,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onConfirmTonalReplace(pendingTonalSample.id, activeInspectNode.hex)}
-                className="bp-btn mt-3 w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:opacity-95 text-xs font-black text-white shadow-md transition cursor-pointer"
+                className="bp-btn mt-3 w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:opacity-95 text-xs font-semibold text-white shadow-md transition cursor-pointer"
               >
                 <ArrowsClockwise className="w-4 h-4" />
                 <span>替换取色点颜色 ({activeInspectNode.hex}) 并返回重选油漆</span>
@@ -1522,7 +1522,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
               <h2 className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                 <Drop className="w-4 h-4 text-accent" />
                 <span>
-                  {recipeTab === 'brand-tint' ? '🎯 现成品牌漆微调补正方案' : '实体颜料配比换算'}
+                  {recipeTab === 'brand-tint' ? '现成品牌漆微调补正方案' : '实体颜料配比换算'}
                 </span>
               </h2>
               <span className="bp-badge text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -1535,24 +1535,24 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setRecipeTab('brand-tint')}
-                className={`bp-segmented-item py-1.5 px-2 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                className={`bp-segmented-item py-1.5 px-2 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
                   recipeTab === 'brand-tint'
                     ? 'bp-segmented-item-active bg-accent text-white shadow-2xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                🍼 品牌漆滴数微调 {workflowMode === 'beginner' ? '(推荐)' : ''}
+                品牌漆滴数微调 {workflowMode === 'beginner' ? '(推荐)' : ''}
               </button>
               <button
                 type="button"
                 onClick={() => setRecipeTab('pigment')}
-                className={`bp-segmented-item py-1.5 px-2 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                className={`bp-segmented-item py-1.5 px-2 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
                   recipeTab === 'pigment'
                     ? 'bp-segmented-item-active bg-accent text-white shadow-2xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                🧪 色母从零混色
+                色母从零混色
               </button>
             </div>
 
@@ -1606,8 +1606,8 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-black text-emerald-800 dark:text-emerald-200 truncate">
-                          🧴 {brandTintRecipe.basePaint.brandZh} {brandTintRecipe.basePaint.code} {brandTintRecipe.basePaint.name}
+                        <div className="text-xs font-bold text-emerald-800 dark:text-emerald-200 truncate">
+                          {brandTintRecipe.basePaint.brandZh} {brandTintRecipe.basePaint.code} {brandTintRecipe.basePaint.name}
                         </div>
                         <div className="text-[10px] font-mono font-bold text-emerald-700/85 dark:text-emerald-300/85 mt-0.5">
                           原瓶色 {brandTintRecipe.basePaint.hex} · ΔE {brandTintRecipe.deltaE}
@@ -1658,8 +1658,8 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                             />
                           </div>
                           <div className="min-w-0">
-                            <div className="font-extrabold text-slate-800 dark:text-slate-100 truncate">
-                              🧴 主漆基底：【{brandTintRecipe.basePaint.brandZh} {brandTintRecipe.basePaint.code} {brandTintRecipe.basePaint.name}】
+                            <div className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                              主漆基底：{brandTintRecipe.basePaint.brandZh} {brandTintRecipe.basePaint.code} {brandTintRecipe.basePaint.name}
                             </div>
                             <div className="text-[10px] font-mono text-slate-400">
                               原瓶色 {brandTintRecipe.basePaint.hex}
@@ -1667,7 +1667,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono font-black text-slate-900 dark:text-white">
+                          <div className="font-mono font-semibold text-slate-900 dark:text-white">
                             {brandTintRecipe.basePct}%
                           </div>
                           <div className="text-[10px] font-mono font-bold text-accent">
@@ -1684,8 +1684,8 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                               style={{ backgroundColor: brandTintRecipe.modifier.hex }}
                             />
                             <div className="min-w-0">
-                              <div className="font-extrabold text-slate-800 dark:text-slate-100 truncate">
-                                ➕ 微调补正：加入【{brandTintRecipe.modifier.name}】
+                              <div className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                微调补正：加入 {brandTintRecipe.modifier.name}
                               </div>
                               <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
                                 作用：{brandTintRecipe.modifier.roleLabel}
@@ -1693,7 +1693,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <div className="font-mono font-black text-slate-900 dark:text-white">
+                            <div className="font-mono font-semibold text-slate-900 dark:text-white">
                               {brandTintRecipe.modifier.pct}%
                             </div>
                             <div className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400">
@@ -1720,7 +1720,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                               : '#0F172A',
                         }}
                       >
-                        <span>🧴 原瓶直喷色</span>
+                        <span>原瓶直喷色</span>
                         <span className="font-mono">{brandTintRecipe.basePaint.hex}</span>
                       </div>
                       <div
@@ -1730,7 +1730,7 @@ export const ChromaStudioPanel: React.FC<ChromaStudioPanelProps> = ({
                           color: activeInspectNode.perceivedL <= 60 ? '#FFF' : '#0F172A',
                         }}
                       >
-                        <span>✨ 微调后目标色</span>
+                        <span>微调后目标色</span>
                         <span className="font-mono">{brandTintRecipe.effectTag}</span>
                       </div>
                     </div>
@@ -1867,7 +1867,7 @@ export const LightnessAndChromaModule: React.FC<{
             <SquaresFour className="h-4 w-4" />
           </span>
           <div>
-            <h4 className="text-xs font-black text-slate-900 dark:text-white">
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">
               明度与纯度信息卡片 (OKLCH 感知空间)
             </h4>
             <p className="text-[10px] text-slate-400">

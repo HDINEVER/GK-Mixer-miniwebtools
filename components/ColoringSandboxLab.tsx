@@ -24,6 +24,25 @@ import {
   ArrowLineLeft as ArrowLineLeftIcon,
   ArrowsOut as ArrowsOutIcon,
   ArrowsIn as ArrowsInIcon,
+  CircleHalfIcon,
+  SlidersHorizontalIcon,
+  SwatchesIcon,
+  PushPinIcon,
+  TagIcon,
+  FadersIcon,
+  TargetIcon,
+  MagicWandIcon,
+  UploadSimpleIcon,
+  DownloadSimpleIcon,
+  EyeIcon,
+  CrosshairIcon,
+  ImageIcon,
+  FileImageIcon,
+  RobotIcon,
+  LightbulbIcon,
+  XIcon,
+  CheckIcon,
+  CopyIcon,
 } from "@phosphor-icons/react";
 import {
   CatalogPaint,
@@ -50,6 +69,8 @@ import {
 } from "../utils/droppedImage";
 import PaintBottleHover from "./PaintBottleHover";
 import ShoulderPad3DStudio from "./ShoulderPad3DStudio";
+import MorphStateIcon from "./MorphStateIcon";
+import { toast } from "../utils/toastBus";
 import { deltaE2000, labFromHex } from "../utils/ciede2000";
 import { inferStepsFromNodes } from "../utils/projectSharing";
 import { computeBrandTintRecipe, BrandTintRecipe } from "../utils/brandTintRecipe";
@@ -224,11 +245,11 @@ const RIGHT_PANEL_MODULE_META: Record<
   RightPanelModuleId,
   { title: string; shortLabel: string }
 > = {
-  paintPicker: { title: "🎨 色号检索与选色面板", shortLabel: "选色面板" },
-  lightnessSteps: { title: "🌓 期望明暗变化阶梯", shortLabel: "明暗变化" },
-  sourceSettings: { title: "⚙️ 原图类型与高级设置", shortLabel: "原图设置" },
-  usedPalette: { title: "📋 本图已用色卡与导出", shortLabel: "已用色卡" },
-  stagingCache: { title: "📌 备选与最近用色缓存盘", shortLabel: "备选缓存" },
+  paintPicker: { title: "色号检索与选色面板", shortLabel: "选色面板" },
+  lightnessSteps: { title: "期望明暗变化阶梯", shortLabel: "明暗变化" },
+  sourceSettings: { title: "原图类型与高级设置", shortLabel: "原图设置" },
+  usedPalette: { title: "本图已用色卡与导出", shortLabel: "已用色卡" },
+  stagingCache: { title: "备选与最近用色缓存盘", shortLabel: "备选缓存" },
 };
 
 function normalizeRightPanelOrder(raw: unknown): RightPanelModuleId[] {
@@ -401,7 +422,7 @@ const BrandPaintCardHeader: React.FC<{
         <button
           type="button"
           onClick={onStageClick}
-          title="📌 暂存至上方备选调色盘"
+          title="暂存至上方备选调色盘"
           className={`bp-swatch-stage-btn absolute top-1 right-1 z-10 px-1.5 py-0.5 text-[8px] font-bold cursor-pointer leading-none transition-colors ${
             isBlueprint
               ? "rounded-[3px] border-[1.5px] border-slate-900 bg-white/95 dark:bg-slate-800/95 hover:bg-[var(--accent-color)] hover:text-white text-slate-900 dark:text-slate-100 shadow-[1px_1px_0px_#0F172A] font-mono"
@@ -1026,7 +1047,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
       setRenderMode(quiet ? "four-layer" : "flat");
       setLineOpacity(92);
       if (!quiet) {
-        setStatusMessage("已启用「📄 黑白线稿/试色卡」预设：XDoG 线框阻断 + 🎨 2D 纯色平涂 + 1.5px 抗锯齿下潜");
+        setStatusMessage("已启用「黑白线稿 / 试色卡」预设：XDoG 线框阻断 + 2D 纯色平涂");
       }
     } else if (preset === "cg_recolor") {
       setExtractionMode("xdog");
@@ -1048,7 +1069,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
       setLineOpacity(35);
       if (!quiet) {
         setStatusMessage(
-          "已启用「🤖 彩色官图/成品改色」预设：三合一复合阻断 (色差26 + 局部梯度15) + 💎 3D 相对光影保留 + 35% 视觉线框"
+          "已启用「彩色官图 / 成品改色」预设：色差 26 + 梯度 15 阻断 + 3D 相对光影保留"
         );
       }
     } else if (preset === "photo_miniature") {
@@ -1070,7 +1091,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
       setRenderMode("four-layer");
       setLineOpacity(65);
       if (!quiet) {
-        setStatusMessage("已启用「🗿 素组灰模/实拍照片」预设：XDoG+Canny 2px 闭运算焊死断口 + 局部梯度阻断 + ✨ 四层光影推导");
+        setStatusMessage("已启用「素组灰模 / 实拍照片」预设：2px 断口闭运算 + 局部梯度阻断 + 四层光影推导");
       }
     }
   }, []);
@@ -1231,7 +1252,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
         return next;
       });
       if (notify) {
-        setStatusMessage(`📌 已暂存备选色：${item.brand} ${item.code} ${item.name} (${normHex})`);
+        setStatusMessage(`已暂存备选色：${item.brand} ${item.code} ${item.name} (${normHex})`);
       }
     },
     []
@@ -2131,7 +2152,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
     loadImageSource(incomingImage.url, {
       crop: "full",
       autoDetectPreset: true,
-      label: `✨ 已载入模型图像${incomingImage.label ? `「${incomingImage.label}」` : ""}，请在右侧明度色板选色试涂`,
+      label: `已载入模型图像${incomingImage.label ? `「${incomingImage.label}」` : ""}，请在右侧色板选色试涂`,
     });
     return () => window.clearTimeout(animTimer);
   }, [incomingImage, loadImageSource]);
@@ -2372,7 +2393,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
       render: snap.shadingMode,
       crop: "full",
       forceDims: { w: snap.workWidth, h: snap.workHeight },
-      label: `🎨 已恢复上次的模拟上色进度${
+      label: `已恢复上次的模拟上色进度${
         incomingSession.label ? `「${incomingSession.label}」` : ""
       }（${snap.regions?.length || 0} 个已涂区域），可继续填色、擦除或换色`,
       onLoaded: () => {
@@ -2747,7 +2768,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           false
         );
         const dt = (performance.now() - t0).toFixed(1);
-        const leakHint = pixels.length > w * h * 0.6 ? " ⚠️ 面积过大，建议开启色差/梯度阻断" : "";
+        const leakHint = pixels.length > w * h * 0.6 ? "（面积过大，建议开启色差/梯度阻断）" : "";
         setStatusMessage(`已填充色块 #${region.id} · ${pixels.length.toLocaleString()} px · ${dt}ms${leakHint}`);
       } else {
         const merged = mergePixelsIntoRegion(fillStrokeActiveRegionIdRef.current, pixels);
@@ -3571,15 +3592,15 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
     setAssigningTargetHex(null);
     setStatusMessage(
       updatedRegions > 0
-        ? `🎯 已将 ${updatedRegions} 处分区指派为品牌油漆：${brandZh} ${paint.code} ${paint.name}`
-        : `🎯 已锁定当前品牌油漆：${brandZh} ${paint.code} ${paint.name} (${triad.baseHex})`
+        ? `已将 ${updatedRegions} 处分区指派为品牌油漆：${brandZh} ${paint.code} ${paint.name}`
+        : `已锁定当前品牌油漆：${brandZh} ${paint.code} ${paint.name} (${triad.baseHex})`
     );
   };
 
   /** One-click batch assigns all unassigned custom regions on the canvas to their closest CIEDE2000 commercial paint */
   const handleBatchAssignAllBrandPaints = () => {
     if (usedPaintsSummary.length === 0) return;
-    pushUndoSnapshot("🪄 一键全部指派品牌油漆");
+    pushUndoSnapshot("一键全部指派品牌油漆");
     let assignedColorCount = 0;
     let assignedRegionCount = 0;
 
@@ -3615,7 +3636,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
     setUsedRegionsVersion((v) => v + 1);
     setStatusMessage(
-      `🪄 已将 ${assignedColorCount} 款自定义色（共 ${assignedRegionCount} 处分区）全部绑定为真实品牌油漆！`
+      `已将 ${assignedColorCount} 款自定义色（共 ${assignedRegionCount} 处分区）绑定为真实品牌油漆`
     );
   };
 
@@ -4242,9 +4263,11 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
   const handleCopyHex = () => {
     try {
-      navigator.clipboard?.writeText(activeHex.toUpperCase());
+      const hexVal = activeHex.toUpperCase();
+      navigator.clipboard?.writeText(hexVal);
       setCopiedHex(true);
-      setStatusMessage(`已复制当前色值 ${activeHex.toUpperCase()}`);
+      setStatusMessage(`已复制当前色值 ${hexVal}`);
+      toast.success(`已复制色值 ${hexVal}`);
       window.setTimeout(() => setCopiedHex(false), 1600);
     } catch {
       /* ignore */
@@ -4404,7 +4427,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
     });
     setIsSpecifyingColor(false);
     setSpecifyTargetSlotHex(null);
-    setStatusMessage(`🎯 已指定并锁定常驻色：${finalBrand} ${finalCode} ${finalName} (${targetHex})`);
+    setStatusMessage(`已指定并锁定常驻色：${finalBrand} ${finalCode} ${finalName} (${targetHex})`);
   };
 
   /**
@@ -4439,7 +4462,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
       <div className="space-y-1.5 shrink-0 min-w-0" translate="no">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10.5px] font-extrabold text-slate-600 dark:text-slate-300 min-w-0">
           <span className="whitespace-nowrap shrink-0">① 点选期望明暗变化 (保持 0%L 原色)</span>
-          <span className="font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
+          <span className="font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
             主色 {baseHex}
             {baseLabel !== baseHex ? ` (${baseLabel})` : ""}
           </span>
@@ -4501,7 +4524,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                         };
                   applyPaintToSelectedRegions(stepHex, meta, undefined, undefined, true);
                   setStatusMessage(
-                    `🌓 已切换至「${step.label}」期望色 ${stepHex}${
+                    `已切换至「${step.label}」期望色 ${stepHex}${
                       closest
                         ? ` · 推荐色号：${closest.brandZh} ${closest.code ? `${closest.code} ` : ""}${closest.name}`
                         : ""
@@ -4528,10 +4551,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       }`
                 }`}
               >
-                <span className="gk-shade-step-pill w-full truncate px-0.5 py-0.5 rounded bg-black/65 text-white font-mono text-[8px] font-black leading-none tracking-tight">
+                <span className="gk-shade-step-pill w-full truncate px-0.5 py-0.5 rounded bg-black/65 text-white font-mono text-[8px] font-semibold leading-none tracking-tight">
                   {step.label}
                 </span>
-                <span className="gk-shade-step-hex my-0.5 w-full truncate font-mono text-[8px] font-black tracking-tighter px-0.5 py-0.5 rounded bg-white/92 text-slate-900 leading-none shadow-2xs">
+                <span className="gk-shade-step-hex my-0.5 w-full truncate font-mono text-[8px] font-semibold tracking-tighter px-0.5 py-0.5 rounded bg-white/92 text-slate-900 leading-none shadow-2xs">
                   {stepHex}
                 </span>
                 <span className="gk-shade-step-footer w-full px-0.5 py-0.5 rounded-[3px] bg-slate-950/70 flex flex-col items-center justify-center leading-none">
@@ -4570,7 +4593,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
         <button
           type="button"
           onClick={() => setColoringMode("brand")}
-          className={`bp-segmented-item flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+          className={`bp-segmented-item flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold transition cursor-pointer ${
             coloringMode === "brand"
               ? isBlueprint
                 ? "bp-segmented-item-active rounded-[4px] border-[1.5px] border-slate-900 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A] font-mono"
@@ -4578,7 +4601,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
           }`}
         >
-          <span>🏷️ 品牌油漆直涂</span>
+          <TagIcon className="w-3.5 h-3.5 shrink-0" weight={coloringMode === "brand" ? "fill" : "regular"} />
+          <span>品牌油漆直涂</span>
         </button>
         <button
           type="button"
@@ -4586,7 +4610,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             setColoringMode("custom");
             setAssigningTargetHex(null);
           }}
-          className={`bp-segmented-item flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+          className={`bp-segmented-item flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold transition cursor-pointer ${
             coloringMode === "custom"
               ? isBlueprint
                 ? "bp-segmented-item-active rounded-[4px] border-[1.5px] border-slate-900 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A] font-mono"
@@ -4594,7 +4618,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
           }`}
         >
-          <span>🎛️ 明度色板调色</span>
+          <FadersIcon className="w-3.5 h-3.5 shrink-0" weight={coloringMode === "custom" ? "fill" : "regular"} />
+          <span>明度色板调色</span>
         </button>
       </div>
 
@@ -4691,13 +4716,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           <div className="min-w-0 flex-1 flex flex-col justify-between gap-1.5">
             <div className="flex items-center justify-between gap-1.5 min-w-0">
               <div
-                className="min-w-0 flex-1 text-xs font-black text-slate-900 dark:text-white truncate leading-tight"
+                className="min-w-0 flex-1 text-xs font-bold text-slate-900 dark:text-white truncate leading-tight"
                 title={activePaintMeta.name || activeHex}
               >
                 {formatCleanPaintName(activePaintMeta.name) || activeHex}
               </div>
 
-              {/* Right: [📌 暂存备选] & Copy */}
+              {/* Right: 暂存备选 & Copy */}
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
@@ -4712,25 +4737,33 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     setStagingAnchor(item);
                     pushSwatchToTray(item, true);
                   }}
-                  title="将当前颜色加入「备选与最近用色缓存盘」，方便随时秒切喷涂"
-                  className={`px-2 py-0.5 text-[10px] font-black cursor-pointer transition whitespace-nowrap ${primaryActionBtnClass}`}
+                  title="将当前颜色加入备选缓存盘，方便随时切换喷涂"
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold cursor-pointer transition whitespace-nowrap ${primaryActionBtnClass}`}
                 >
-                  📌 暂存备选
+                  <PushPinIcon className="w-3 h-3 shrink-0" weight="bold" />
+                  <span>暂存备选</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCopyHex}
                   title="复制当前色值"
-                  className={`px-1.5 py-0.5 text-[10px] font-bold cursor-pointer transition whitespace-nowrap ${secondaryActionBtnClass}`}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer transition whitespace-nowrap ${secondaryActionBtnClass}`}
                 >
-                  {copiedHex ? "✓" : "复制"}
+                  <MorphStateIcon
+                    active={copiedHex}
+                    idle={<CopyIcon className="w-3 h-3 shrink-0" weight="bold" />}
+                    done={<CheckIcon className="w-3 h-3 shrink-0 text-emerald-500" weight="bold" />}
+                  />
+                  <span className={copiedHex ? "text-emerald-600 dark:text-emerald-400" : ""}>
+                    {copiedHex ? "已复制" : "复制"}
+                  </span>
                 </button>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               <span
-                className={`max-w-full px-1.5 py-0.5 text-[10px] font-extrabold leading-tight whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 max-w-full px-1.5 py-0.5 text-[10px] font-semibold leading-tight whitespace-nowrap ${
                   isBlueprint
                     ? `rounded-[3px] border-[1.5px] border-slate-900 dark:border-slate-400 font-mono shadow-[1.5px_1.5px_0px_#0F172A] ${
                         isCurrentBrandConfirmed
@@ -4744,11 +4777,19 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       }`
                 }`}
               >
-                {isCurrentBrandConfirmed
-                  ? `🏷️ ${activePaintMeta.brand} ${activePaintMeta.code}`
-                  : "🎛️ 自由调色"}
+                {isCurrentBrandConfirmed ? (
+                  <>
+                    <TagIcon className="w-2.5 h-2.5 shrink-0" weight="bold" />
+                    <span>{activePaintMeta.brand} {activePaintMeta.code}</span>
+                  </>
+                ) : (
+                  <>
+                    <FadersIcon className="w-2.5 h-2.5 shrink-0" weight="bold" />
+                    <span>自由调色</span>
+                  </>
+                )}
               </span>
-              <span className="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+              <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                 {activeHex}
               </span>
             </div>
@@ -4758,8 +4799,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
         {/* Quick 2-Paint Vertical Assignment Stack (ONLY needed in Custom Palette Mode; hidden in Direct Brand Paint Mode) */}
         {coloringMode === "custom" && activeTopMatches.length > 0 && (
           <div className={`pt-2 space-y-1.5 ${dividerTopClass}`}>
-            <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span>🎯 快速指派近似品牌漆（上下 2 款最近色，点击直接绑定色号）</span>
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <span>快速指派近似品牌漆（点击绑定色号）</span>
               {isCurrentBrandConfirmed && (
                 <span className="font-mono text-emerald-600 dark:text-emerald-400">
                   已绑定: {activePaintMeta.brand} {activePaintMeta.code}
@@ -4789,7 +4830,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       });
                     }}
                     title={`点击将当前自定义调色直接指派并绑定为实体模型漆：${m.brandZh} ${cleanCode} ${m.paint.name} (${m.paint.hex} · ΔE ${m.deltaE.toFixed(1)})`}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                       isBlueprint
                         ? `rounded-[4px] border-[1.5px] border-slate-900 dark:border-slate-500 font-mono shadow-[1.5px_1.5px_0px_#0F172A] ${
                             isAlreadyBound
@@ -4814,8 +4855,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                         }`}
                         style={{ backgroundColor: m.paint.hex }}
                       />
-                      <span className="font-black text-slate-900 dark:text-white truncate">
-                        🎯 指派 #{idx + 1}: {shortName}
+                      <span className="font-bold text-slate-900 dark:text-white truncate">
+                        #{idx + 1} {shortName}
                       </span>
                       <span className="font-mono text-[10px] text-slate-500 dark:text-slate-300 shrink-0">
                         {m.brandZh}{cleanCode ? ` ${cleanCode}` : ""}
@@ -4824,13 +4865,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="font-mono text-[9.5px] opacity-80">ΔE{m.deltaE.toFixed(1)}</span>
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-black leading-none ${
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none ${
                           isAlreadyBound
                             ? "bg-emerald-600 text-white"
                             : "bg-slate-900/10 dark:bg-white/10 text-slate-800 dark:text-slate-100"
                         }`}
                       >
-                        {isAlreadyBound ? "✓ 已指派" : "点击绑定"}
+                        {isAlreadyBound ? "已指派" : "绑定"}
                       </span>
                     </div>
                   </button>
@@ -4845,7 +4886,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
   /**
    * Module `stagingCache` (Default #5 — Screenshot 5):
-   * 📌 备选与最近用色缓存盘 (2/30) + 清空未用 + 收起 ▴ + Staged Swatches Grid
+   * 备选与最近用色缓存盘 + 清空未用 + 收起 + Staged Swatches Grid
    */
   const renderStagingCacheSection = () => (
     <div className="space-y-1.5 shrink-0" translate="no">
@@ -4853,12 +4894,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
         <button
           type="button"
           onClick={() => setIsSidebarStagingCollapsed((v) => !v)}
-          className="flex items-center gap-1 text-[11px] font-black text-slate-700 dark:text-slate-200 hover:text-[var(--accent-color)] cursor-pointer text-left truncate"
+          className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-[var(--accent-color)] cursor-pointer text-left truncate"
           title={isSidebarStagingCollapsed ? "点击展开备选与最近用色缓存盘" : "点击收起隐藏备选色卡栏，释放右侧调色台纵向空间"}
         >
           <span className="tech-prefix">[STAGING]</span>
+          <PushPinIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
           <span className="truncate">
-            📌 备选与最近用色缓存盘 ({stagedSwatches.length}/{Math.max(MAX_STAGED_SWATCHES, stagedSwatches.length)})
+            备选与最近用色缓存盘 ({stagedSwatches.length}/{Math.max(MAX_STAGED_SWATCHES, stagedSwatches.length)})
           </span>
         </button>
         <div className="flex items-center gap-2 shrink-0">
@@ -4912,7 +4954,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     name: sw.name,
                   });
                   setStatusMessage(
-                    `📌 已选备选色「${sw.brand} ${cleanCode} ${sw.name}」· 色相环已同步至 H=${hsl.h}° 供衍生明暗，和谐推荐已更新`
+                    `已选备选色「${sw.brand} ${cleanCode} ${sw.name}」· 色相环已同步至 H=${hsl.h}°`
                   );
                 }}
                 title={`${sw.brand} ${cleanCode} · ${sw.name} (${sw.hex}) — 点击自动同步 360° 色相环与和谐分色推荐`}
@@ -4947,14 +4989,14 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   {isHarmonyBase && (
                     <span
                       title="当前色相环与和谐推荐基准锚点"
-                      className="bp-swatch-overlay-badge absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-black text-white leading-none"
+                      className="bp-swatch-overlay-badge absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-semibold text-white leading-none"
                     >
                       ★
                     </span>
                   )}
                 </span>
                 {/* 大标题：油漆名称 */}
-                <span className="mt-1 shrink-0 text-[11px] font-black text-slate-900 dark:text-white truncate w-full leading-snug">
+                <span className="mt-1 shrink-0 text-[11px] font-bold text-slate-900 dark:text-white truncate w-full leading-snug">
                   {primaryName}
                 </span>
                 {/* 小标题：品牌名称 + 色号 (色号 shrink-0 绝不截断) */}
@@ -5012,7 +5054,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   className="h-3.5 w-3.5 rounded-xs border border-black/30 shrink-0"
                   style={{ backgroundColor: assigningTargetHex }}
                 />
-                <span className="truncate">🎯 点击下方任意油漆即可绑定至色块 {assigningTargetHex}</span>
+                <span className="truncate">点击下方任意油漆绑定至色块 {assigningTargetHex}</span>
               </span>
               <button
                 type="button"
@@ -5030,8 +5072,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               type="text"
               value={catalogSearch}
               onChange={(e) => setCatalogSearch(e.target.value)}
-              placeholder="🔍 搜色号/名称/品牌 (如 003 / 万蓝 / 盖亚 / NDL)..."
-              className={`w-full px-2.5 py-1.5 pr-7 text-xs font-bold outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white ${
+              placeholder="搜色号 / 名称 / 品牌 (如 003 / 万蓝 / 盖亚 / NDL)..."
+              className={`w-full px-2.5 py-1.5 pr-7 text-xs font-medium outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white ${
                 isBlueprint
                   ? "rounded-[5px] border-[1.5px] border-slate-900 dark:border-slate-500 shadow-[2px_2px_0px_#0F172A] font-mono"
                   : "rounded-lg border border-slate-300 dark:border-slate-700 focus:border-[var(--accent-color)]"
@@ -5041,7 +5083,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               <button
                 type="button"
                 onClick={() => setCatalogSearch("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 ✕
               </button>
@@ -5173,7 +5215,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       code: cleanCode || p.hex.toUpperCase(),
                       name: p.name,
                     });
-                    setStatusMessage(`🏷️ 已选品牌油漆：${brandZh} ${cleanCode} ${p.name} (${p.hex})`);
+                    setStatusMessage(`已选品牌油漆：${brandZh} ${cleanCode} ${p.name} (${p.hex})`);
                   }}
                   title={`${brandZh} ${cleanCode} · ${p.name} (${p.hex}) — 点击直接上色`}
                   className={`bp-subcard bp-subcard-interactive ${isSelected ? "bp-subcard-active" : ""} group relative flex flex-col p-1.5 text-left transition cursor-pointer ${
@@ -5209,7 +5251,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   />
                   {/* 大标题：油漆名称 */}
                   <div
-                    className="text-[11px] font-black text-slate-900 dark:text-white truncate leading-snug"
+                    className="text-[11px] font-bold text-slate-900 dark:text-white truncate leading-snug"
                     title={p.name}
                   >
                     {displayPaintName}
@@ -5241,7 +5283,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           {/* MODULE 2A: 10-Step Neutral Grayscale Bar */}
           <div className="space-y-1.5 shrink-0">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black text-slate-700 dark:text-slate-200">
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                 <span className="tech-prefix">[GRAY_10]</span>
                 10 阶素组与机械骨架标准灰阶
               </span>
@@ -5300,12 +5342,12 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           {/* MODULE 2B: 360° Hue Spectrum Slider + 5×5 Value × Chroma Matrix */}
           <div className={`space-y-2 pt-2 shrink-0 ${dividerTopClass}`}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 truncate">
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
                 <span className="tech-prefix">[HVC_5x5]</span>
                 360° 色相环 + 明度×纯度 5×5 阶梯矩阵
               </span>
               <span
-                className={`shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-black flex items-center gap-1 ${
+                className={`shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-semibold flex items-center gap-1 ${
                   isBlueprint
                     ? "rounded-[3px] border-[1.5px] border-slate-900 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-[1.5px_1.5px_0px_#0F172A]"
                     : "rounded bg-[var(--accent-soft)] text-[var(--accent-color)]"
@@ -5444,7 +5486,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                           {isAnchorCell && (
                             <span
                               title={`备选基准色 (${harmonyAnchorLabel}) 所在近似明度/纯度位置`}
-                              className="pointer-events-none px-1 py-0.5 rounded-[2px] bg-black/55 border border-dashed border-white/85 text-[8px] font-mono font-black text-white leading-none"
+                              className="pointer-events-none px-1 py-0.5 rounded-[2px] bg-black/55 border border-dashed border-white/85 text-[8px] font-mono font-semibold text-white leading-none"
                             >
                               ★基准
                             </span>
@@ -5461,13 +5503,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           {/* MODULE 2C: Smart Color Harmony Generator */}
           <div className={`space-y-1.5 pt-2 shrink-0 ${dividerTopClass}`}>
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 truncate">
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
                 <span className="tech-prefix">[HARMONY]</span>
                 色相环和谐分色推荐
               </span>
               <span
                 title={`当前和谐分色推荐以「${harmonyAnchorLabel} (${stagingAnchor.hex})」的色相/明度/纯度为基准实时推导`}
-                className={`shrink-0 flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-black truncate max-w-[165px] ${
+                className={`shrink-0 flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-semibold truncate max-w-[165px] ${
                   isBlueprint
                     ? "rounded-[3px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-[1.5px_1.5px_0px_#0F172A]"
                     : "rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
@@ -5484,10 +5526,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             <div className="grid grid-cols-4 gap-1 shrink-0">
               {(
                 [
-                  { id: "analogous", label: "⚖️ 邻近层次" },
-                  { id: "complementary", label: "⚡ 互补撞色" },
-                  { id: "split", label: "📐 分裂互补" },
-                  { id: "triadic", label: "🔺 三角主色" },
+                  { id: "analogous", label: "邻近层次" },
+                  { id: "complementary", label: "互补撞色" },
+                  { id: "split", label: "分裂互补" },
+                  { id: "triadic", label: "三角主色" },
                 ] as { id: HarmonyMode; label: string }[]
               ).map((tab) => {
                 const active = harmonyMode === tab.id;
@@ -5496,7 +5538,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setHarmonyMode(tab.id)}
-                    className={`py-1 px-1 text-[10px] font-extrabold transition cursor-pointer truncate ${
+                    className={`py-1 px-1 text-[10px] font-semibold transition cursor-pointer truncate ${
                       active ? "bp-pill-active" : "bp-pill"
                     } ${
                       isBlueprint
@@ -5556,7 +5598,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       }`}
                       style={{ backgroundColor: sw.hex }}
                     />
-                    <span className="mt-1 text-[9px] font-black text-slate-700 dark:text-slate-200 truncate w-full text-center leading-none">
+                    <span className="mt-1 text-[9px] font-semibold text-slate-700 dark:text-slate-200 truncate w-full text-center leading-none">
                       {sw.role}
                     </span>
                     <button
@@ -5574,7 +5616,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                           true
                         );
                       }}
-                      title="📌 将此推荐和谐色存入备选缓存盘"
+                      title="将此推荐和谐色存入备选缓存盘"
                       className={`bp-swatch-stage-btn opacity-0 group-hover:opacity-100 absolute -top-1 -right-1 px-1 py-0.2 bg-slate-900 text-white text-[8px] font-mono font-bold hover:bg-[var(--accent-color)] cursor-pointer transition-opacity ${
                         isBlueprint ? "rounded-[2px] border border-white" : "rounded"
                       }`}
@@ -5608,16 +5650,16 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           >
             {/* Left: Inline Quick Scene Preset Selector (No need to expand panel) */}
             <div className="flex items-center gap-1 min-w-0">
-              <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 shrink-0">原图类型:</span>
+              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">原图类型:</span>
               <select
                 value={scenePreset}
                 onChange={(e) => applyScenePreset(e.target.value as ScenePresetKey)}
                 aria-label="图像识别预设"
-                className="bg-transparent text-[11px] font-black text-slate-800 dark:text-slate-100 outline-none cursor-pointer truncate"
+                className="bg-transparent text-[11px] font-semibold text-slate-800 dark:text-slate-100 outline-none cursor-pointer truncate"
               >
-                <option value="cg_recolor">🤖 彩色官图 / CG</option>
-                <option value="photo_miniature">🗿 灰模 / 实拍图</option>
-                <option value="lineart_card">📄 纯黑白线稿</option>
+                <option value="cg_recolor">彩色官图 / CG</option>
+                <option value="photo_miniature">灰模 / 实拍图</option>
+                <option value="lineart_card">纯黑白线稿</option>
               </select>
             </div>
 
@@ -5625,9 +5667,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             <button
               type="button"
               onClick={() => setShowAlgorithmPanel((v) => !v)}
-              className="bp-btn shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-extrabold text-slate-800 dark:text-slate-100 bg-white/80 dark:bg-slate-900/70 border border-slate-300/80 dark:border-slate-600/80 hover:bg-[var(--accent-soft)] cursor-pointer transition"
+              className="bp-btn shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-800 dark:text-slate-100 bg-white/80 dark:bg-slate-900/70 border border-slate-300/80 dark:border-slate-600/80 hover:bg-[var(--accent-soft)] cursor-pointer transition"
             >
-              <span>⚙️ 高级设置</span>
+              <SlidersHorizontalIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" weight="regular" />
+              <span>高级设置</span>
               <span>{showAlgorithmPanel ? "▾" : "▸"}</span>
             </button>
           </div>
@@ -5644,7 +5687,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             {/* STEP 1: One-Click Image Type Presets (Always visible on both Mobile & Desktop) */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
+                <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                   1. 选择原图类型（一键匹配最佳参数）
                 </span>
                 <button
@@ -5662,21 +5705,21 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   [
                     {
                       key: "cg_recolor" as ScenePresetKey,
-                      icon: "🤖",
+                      icon: <RobotIcon className="w-4 h-4" weight="duotone" />,
                       title: "彩色官图/CG",
-                      sub: "高达官图·成品图",
+                      sub: "官图 · 成品图",
                     },
                     {
                       key: "photo_miniature" as ScenePresetKey,
-                      icon: "🗿",
+                      icon: <ImageIcon className="w-4 h-4" weight="duotone" />,
                       title: "灰模/实拍图",
-                      sub: "水补土·素组照片",
+                      sub: "水补土 · 素组照",
                     },
                     {
                       key: "lineart_card" as ScenePresetKey,
-                      icon: "📄",
+                      icon: <FileImageIcon className="w-4 h-4" weight="duotone" />,
                       title: "纯黑白线稿",
-                      sub: "仅限白底设定稿",
+                      sub: "白底设定稿",
                     },
                   ]
                 ).map((p) => {
@@ -5700,11 +5743,11 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                             }`
                       }`}
                     >
-                      <span className="text-sm leading-none">{p.icon}</span>
-                      <span className="mt-1 text-[11px] font-black leading-tight">{p.title}</span>
+                      <span className={active ? "text-white" : "text-slate-500 dark:text-slate-400"}>{p.icon}</span>
+                      <span className="mt-1 text-[11px] font-bold leading-tight">{p.title}</span>
                       <span
-                        className={`mt-0.5 text-[9px] font-bold leading-tight ${
-                          active ? "text-white/90" : "text-slate-400 dark:text-slate-400"
+                        className={`mt-0.5 text-[9.5px] font-medium leading-tight ${
+                          active ? "text-white/85" : "text-slate-400 dark:text-slate-400"
                         }`}
                       >
                         {p.sub}
@@ -5718,7 +5761,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             {/* STEP 2: Prominent Checkable Switches (要打勾打开的设置) */}
             <div className={`pt-2.5 space-y-2 ${dividerTopClass}`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
+                <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                   2. 核心防漏与画面开关（点击打勾开启）
                 </span>
                 <span className="text-[10px] font-bold text-slate-400 dark:text-slate-400">
@@ -5747,7 +5790,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-black shrink-0 border transition ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-semibold shrink-0 border transition ${
                         useCannyBarrier
                           ? "bg-[var(--accent-color)] border-[var(--accent-color)] text-white"
                           : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent"
@@ -5755,18 +5798,18 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     >
                       ✓
                     </span>
-                    <span className="text-xs font-black text-slate-900 dark:text-white truncate">
-                      🛡️ 补全浅色断线（防漏色必开）
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      补全浅色断线（防漏色必开）
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black ${
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                       useCannyBarrier
                         ? "bg-[var(--accent-color)] text-white"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    {useCannyBarrier ? "已打勾 ✓" : "未开启"}
+                    {useCannyBarrier ? "已开启" : "未开启"}
                   </span>
                 </div>
                 <p className="mt-1 pl-7 text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -5797,7 +5840,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-black shrink-0 border transition ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-semibold shrink-0 border transition ${
                         colorBarrierEnabled
                           ? "bg-[var(--accent-color)] border-[var(--accent-color)] text-white"
                           : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent"
@@ -5805,18 +5848,18 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     >
                       ✓
                     </span>
-                    <span className="text-xs font-black text-slate-900 dark:text-white truncate">
-                      🎨 按原图颜色边界防串色（官图/彩图必开）
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      按原图颜色边界防串色（彩图必开）
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black ${
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                       colorBarrierEnabled
                         ? "bg-[var(--accent-color)] text-white"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    {colorBarrierEnabled ? `已打勾 · ${fillTolerance}` : "未开启"}
+                    {colorBarrierEnabled ? `已开启 · ${fillTolerance}` : "未开启"}
                   </span>
                 </div>
                 <p className="mt-1 pl-7 text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -5859,7 +5902,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-black shrink-0 border transition ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-semibold shrink-0 border transition ${
                         stepBarrierEnabled
                           ? "bg-[var(--accent-color)] border-[var(--accent-color)] text-white"
                           : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent"
@@ -5867,18 +5910,18 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     >
                       ✓
                     </span>
-                    <span className="text-xs font-black text-slate-900 dark:text-white truncate">
-                      📐 按立体折角阴影防漏（灰模/实拍必开）
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      按立体折角阴影防漏（实拍必开）
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black ${
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                       stepBarrierEnabled
                         ? "bg-[var(--accent-color)] text-white"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    {stepBarrierEnabled ? `已打勾 · ${localStepThreshold}` : "未开启"}
+                    {stepBarrierEnabled ? `已开启 · ${localStepThreshold}` : "未开启"}
                   </span>
                 </div>
                 <p className="mt-1 pl-7 text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -5919,7 +5962,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-black shrink-0 border transition ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-semibold shrink-0 border transition ${
                         xdogInkFill
                           ? "bg-amber-500 border-amber-600 text-white"
                           : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent"
@@ -5927,18 +5970,18 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     >
                       ✓
                     </span>
-                    <span className="text-xs font-black text-slate-900 dark:text-white truncate">
-                      ✒️ 深色区域涂黑加固（仅限白底线稿）
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      深色区域涂黑加固（仅限白底线稿）
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black ${
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                       xdogInkFill
                         ? "bg-amber-500 text-white"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    {xdogInkFill ? "已打勾 ⚠️" : "已关闭"}
+                    {xdogInkFill ? "已开启" : "已关闭"}
                   </span>
                 </div>
                 <p className="mt-1 pl-7 text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -5967,7 +6010,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-black shrink-0 border transition ${
+                      className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-semibold shrink-0 border transition ${
                         filterRedStamp
                           ? "bg-[var(--accent-color)] border-[var(--accent-color)] text-white"
                           : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-transparent"
@@ -5975,18 +6018,18 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     >
                       ✓
                     </span>
-                    <span className="text-xs font-black text-slate-900 dark:text-white truncate">
-                      🧹 过滤说明书红印章 / 发黄底纹
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      过滤说明书红印章 / 发黄底纹
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black ${
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                       filterRedStamp
                         ? "bg-[var(--accent-color)] text-white"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    {filterRedStamp ? "已打勾 ✓" : "未开启"}
+                    {filterRedStamp ? "已开启" : "未开启"}
                   </span>
                 </div>
                 <p className="mt-1 pl-7 text-[10px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -5998,14 +6041,14 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             {/* STEP 3: Plain-Language Fine-Tuning Sliders (线条与填色细节微调) */}
             <div className={`pt-2.5 space-y-2.5 ${dividerTopClass}`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-slate-800 dark:text-slate-100">
+                <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                   3. 线条与填色细节微调
                 </span>
               </div>
 
               <SliderRow
-                label="👁️ 表面黑线显示浓淡"
-                hint="黑线太重遮挡漆面颜色时调低（彩色官图建议 30%~50%）"
+                label="表面黑线显示浓淡"
+                hint="黑线太重遮挡漆面颜色时调低（彩图建议 30%~50%）"
                 value={lineOpacity}
                 min={0}
                 max={100}
@@ -6014,8 +6057,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               />
 
               <SliderRow
-                label="🔗 自动缝合断线缺口"
-                hint="填色容易从细小缝隙漏出去时往右调高（推荐 1~2px）"
+                label="自动缝合断线缺口"
+                hint="填色容易从细小缝隙漏出时调高（推荐 1~2px）"
                 value={gapCloseRadius}
                 min={0}
                 max={3}
@@ -6024,8 +6067,8 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               />
 
               <SliderRow
-                label="🧲 细小零件边缘填满度"
-                hint="天线、火神炮或零件窄边留白填不满时往右调高"
+                label="细小零件边缘填满度"
+                hint="天线、零件窄边留白填不满时调高"
                 value={edgeAbsorb}
                 min={0}
                 max={8}
@@ -6035,16 +6078,16 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
               {/* Line Extraction Method & Detail Sliders */}
               <div className="pt-1 space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between text-[10px] font-medium text-slate-500 dark:text-slate-400">
                   <span>线条提取方式</span>
                   <div className="flex items-center gap-1">
                     <span>未上色底纸：</span>
                     <button
                       type="button"
                       onClick={() => setPaperBgStyle((s) => (s === "source" ? "white" : "source"))}
-                      className="rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-0.5 text-[10px] font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer"
+                      className="rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
-                      {paperBgStyle === "source" ? "🖼️ 保留原图" : "📄 纯白底纸"}
+                      {paperBgStyle === "source" ? "保留原图" : "纯白底纸"}
                     </button>
                   </div>
                 </div>
@@ -6053,39 +6096,39 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   <button
                     type="button"
                     onClick={() => setExtractionMode("xdog")}
-                    className={`gk-tab-pill rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`gk-tab-pill rounded-lg px-2 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                       extractionMode === "xdog"
                         ? "gk-tab-pill-active bg-[var(--accent-color)] text-white shadow-xs"
                         : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
-                    🎨 智能提取轮廓 (推荐)
+                    智能提取轮廓 (推荐)
                   </button>
                   <button
                     type="button"
                     onClick={() => setExtractionMode("threshold")}
-                    className={`gk-tab-pill rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`gk-tab-pill rounded-lg px-2 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                       extractionMode === "threshold"
                         ? "gk-tab-pill-active bg-[var(--accent-color)] text-white shadow-xs"
                         : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
-                    ✒️ 黑白墨线直提
+                    黑白墨线直提
                   </button>
                 </div>
 
                 {extractionMode === "threshold" ? (
                   <div className="space-y-2 pt-1">
                     <SliderRow
-                      label="✒️ 黑线提取深浅范围"
-                      hint="往右调高可把浅灰铅笔线也变成黑线（仅限白底线稿）"
+                      label="黑线提取深浅范围"
+                      hint="往右调高可将浅灰铅笔线转为黑线（仅限白底线稿）"
                       value={lineThreshold}
                       min={100}
                       max={230}
                       onChange={setLineThreshold}
                     />
                     <SliderRow
-                      label="🫧 线条边缘柔化过渡"
+                      label="线条边缘柔化过渡"
                       hint="消除黑白线条边缘的锯齿感"
                       value={lineSoftness}
                       min={5}
@@ -6097,7 +6140,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   <div className="space-y-2 pt-1">
                     <div className="grid grid-cols-2 gap-2">
                       <SliderRow
-                        label="📏 轮廓线条粗细"
+                        label="轮廓线条粗细"
                         hint="太粗糊细节调低，太细调高"
                         value={xdogSigma}
                         min={0.6}
@@ -6107,7 +6150,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                         compact
                       />
                       <SliderRow
-                        label="🔍 浅刻线识别度"
+                        label="浅刻线识别度"
                         hint="浅刻线没显示出来时调高"
                         value={xdogP}
                         min={5}
@@ -6118,7 +6161,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <SliderRow
-                        label="🌤️ 过滤曲面黑斑"
+                        label="过滤曲面黑斑"
                         hint="暗部有脏黑斑噪点时调高"
                         value={xdogEpsilon}
                         min={0.4}
@@ -6128,7 +6171,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                         compact
                       />
                       <SliderRow
-                        label="🔪 线条边缘清晰度"
+                        label="线条边缘清晰度"
                         hint="线条发虚模糊时调高"
                         value={xdogPhi}
                         min={0.5}
@@ -6144,7 +6187,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
 
               {(activeTool === "pen" || activeTool === "lineEraser") && (
                 <SliderRow
-                  label="✏️ 手动封口笔 / 擦线橡皮粗细"
+                  label="手动封口笔 / 擦线橡皮粗细"
                   value={brushRadius}
                   min={1}
                   max={10}
@@ -6163,9 +6206,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
   const renderUsedPaintsSection = (showExportActions = false) => (
     <div className="space-y-2 shrink-0" translate="no">
       <div className="flex items-center justify-between gap-1">
-        <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
           <span className="tech-prefix">[RECIPE]</span>
-          📋 本图已用色卡 ({usedPaintsSummary.length})
+          <SwatchesIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+          <span>本图已用色卡 ({usedPaintsSummary.length})</span>
         </span>
         <div className="flex items-center gap-1.5">
           {unassignedUsedCount > 0 && (
@@ -6173,9 +6217,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               type="button"
               onClick={handleBatchAssignAllBrandPaints}
               title="将本图中所有未绑定品牌的自定义色一键匹配并锁定为最接近的真实品牌模型漆"
-              className={`px-2 py-0.5 text-[10px] font-black cursor-pointer transition ${primaryActionBtnClass}`}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold cursor-pointer transition ${primaryActionBtnClass}`}
             >
-              🪄 一键全部指派品牌漆 ({unassignedUsedCount})
+              <MagicWandIcon className="w-3 h-3 shrink-0" weight="bold" />
+              <span>一键指派 ({unassignedUsedCount})</span>
             </button>
           )}
           {usedPaintsSummary.length > 0 && (
@@ -6249,7 +6294,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     {/* 大标题：油漆名称（去除冗余英文后缀，优先完整显示油漆名） */}
                     {item.isConfirmed ? (
                       <div
-                        className="flex items-center gap-1 text-[11px] font-black text-slate-900 dark:text-white truncate leading-tight"
+                        className="flex items-center gap-1 text-[11px] font-bold text-slate-900 dark:text-white truncate leading-tight"
                         title={`${item.brand || ""} ${item.code || ""} ${item.name || ""}`}
                       >
                         <span className="truncate">{formatCleanPaintName(item.name || item.code || item.hex)}</span>
@@ -6280,12 +6325,12 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                           }`}
                         >
                           <span className="truncate max-w-[68px]">{item.brand}</span>
-                          <span className="font-mono font-black shrink-0">{item.code}</span>
+                          <span className="font-mono font-semibold shrink-0">{item.code}</span>
                         </span>
                       ) : closest ? (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-amber-500/15 text-[9.5px] font-bold text-amber-700 dark:text-amber-300 shrink-0">
                           <span className="truncate max-w-[68px]">{closest.brandZh}</span>
-                          <span className="font-mono font-black shrink-0">{closest.paint.code}</span>
+                          <span className="font-mono font-semibold shrink-0">{closest.paint.code}</span>
                         </span>
                       ) : null}
 
@@ -6302,7 +6347,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                             <span className="flex-1 h-full" style={{ backgroundColor: item.tintRecipe.basePaint.hex }} />
                             <span className="flex-1 h-full" style={{ backgroundColor: item.hex }} />
                           </span>
-                          <span className="text-[9px] font-mono font-black truncate">
+                          <span className="text-[9px] font-mono font-semibold truncate">
                             {item.tintRecipe.compactBadgeText}
                           </span>
                         </div>
@@ -6322,13 +6367,13 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       type="button"
                       onClick={() => assignBrandPaintToHexRegions(item.hex, closest.paint, closest.brandZh, false)}
                       title={`一键确认为 ${closest.brandZh} ${closest.paint.code} ${closest.paint.name}`}
-                      className={`px-1.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-black cursor-pointer ${
+                      className={`px-1.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[9.5px] font-semibold cursor-pointer ${
                         isBlueprint
                           ? "rounded-[3px] border-[1.5px] border-slate-900 shadow-[1.5px_1.5px_0px_#0F172A] font-mono"
                           : "rounded"
                       }`}
                     >
-                      🎯 确认
+                      确认
                     </button>
                   )}
                   <button
@@ -6338,7 +6383,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                       setColoringMode("brand");
                     }}
                     title="从品牌油漆库重新指派该分区色卡的品牌与色号"
-                    className={`px-1.5 py-0.5 text-[9px] font-extrabold cursor-pointer ${secondaryActionBtnClass}`}
+                    className={`px-1.5 py-0.5 text-[9.5px] font-semibold cursor-pointer ${secondaryActionBtnClass}`}
                   >
                     换漆
                   </button>
@@ -6346,20 +6391,20 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigateToBrandTint(item.hex)}
-                      className={`px-1.5 py-0.5 text-[9px] font-extrabold transition cursor-pointer ${secondaryActionBtnClass}`}
+                      className={`px-1.5 py-0.5 text-[9.5px] font-semibold transition cursor-pointer ${secondaryActionBtnClass}`}
                       title="前往「选漆与微调」查看现成品牌漆 + 几滴白/黑微调补正方案"
                     >
-                      🍼 微调
+                      微调
                     </button>
                   )}
                   {onSendColorToMixer && workflowMode === "pro" && (
                     <button
                       type="button"
                       onClick={() => onSendColorToMixer(item.hex)}
-                      className={`px-1.5 py-0.5 text-[9px] font-extrabold transition cursor-pointer ${secondaryActionBtnClass}`}
+                      className={`px-1.5 py-0.5 text-[9.5px] font-semibold transition cursor-pointer ${secondaryActionBtnClass}`}
                       title="将该颜色发往主工作台「混色台 / 调色分解」反推实体漆调色配方"
                     >
-                      🧪 调配
+                      调配
                     </button>
                   )}
                 </div>
@@ -6376,13 +6421,14 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             type="button"
             disabled={imageToken === 0}
             onClick={handleExportCompositePng}
-            className={`bp-btn flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-extrabold transition ${
+            className={`bp-btn flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold transition ${
               imageToken > 0
                 ? `${secondaryActionBtnClass} cursor-pointer`
                 : "rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 cursor-not-allowed"
             }`}
           >
-            <span>📥 导出带色卡 PNG</span>
+            <DownloadSimpleIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+            <span>导出带色卡 PNG</span>
           </button>
 
           {onCreatePaintProject ? (
@@ -6390,19 +6436,20 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               type="button"
               disabled={imageToken === 0}
               onClick={() => setShowConvertModal(true)}
-              className={`bp-btn flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-black transition ${
+              className={`bp-btn flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold transition ${
                 imageToken > 0
                   ? `${primaryActionBtnClass} cursor-pointer`
                   : "rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 cursor-not-allowed"
               }`}
             >
-              <span>✨ 转为涂装库工程</span>
+              <SparkleIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+              <span>转为涂装库工程</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={handleResetAllFills}
-              className={`bp-btn py-2 text-xs font-extrabold transition cursor-pointer ${secondaryActionBtnClass}`}
+              className={`bp-btn py-2 text-xs font-semibold transition cursor-pointer ${secondaryActionBtnClass}`}
             >
               一键清空重绘
             </button>
@@ -6520,7 +6567,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               next.splice(insertIdx, 0, sourceId);
               updateRightPanelOrder(
                 next,
-                `↕️ 已将「${RIGHT_PANEL_MODULE_META[sourceId].title}」拖放至第 ${insertIdx + 1} 位`
+                `已将「${RIGHT_PANEL_MODULE_META[sourceId].title}」移至第 ${insertIdx + 1} 位`
               );
             }}
             onDragEnd={() => {
@@ -6553,14 +6600,25 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               title="按住此栏上下拖拽可自由调整模块位置，或点击右侧 ↑ / ↓ 按钮移动"
               className={`flex items-center justify-between gap-1.5 pb-1.5 mb-2 cursor-grab active:cursor-grabbing select-none ${dividerBottomClass}`}
             >
-              <div className="flex items-center gap-1 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <span className="inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-[var(--accent-color)] shrink-0">
                   <DotsSixVerticalIcon size={14} weight="bold" />
                 </span>
-                <span className="font-mono text-[9.5px] font-black px-1 py-0.2 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                <span className="font-mono text-[9.5px] font-semibold px-1 py-0.2 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
                   #{idx + 1}
                 </span>
-                <span className="text-[10.5px] font-extrabold text-slate-600 dark:text-slate-300 truncate">
+                {moduleId === "paintPicker" ? (
+                  <PaletteIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+                ) : moduleId === "lightnessSteps" ? (
+                  <CircleHalfIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+                ) : moduleId === "sourceSettings" ? (
+                  <SlidersHorizontalIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+                ) : moduleId === "usedPalette" ? (
+                  <SwatchesIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+                ) : (
+                  <PushPinIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+                )}
+                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {meta.title}
                 </span>
               </div>
@@ -7003,10 +7061,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
   const shadingShortBadge = renderMode === "four-layer" ? "4层" : renderMode === "intrinsic" ? "3D" : "2D";
   const shadingFullLabel =
     renderMode === "four-layer"
-      ? "✨ 四层光影推导"
+      ? "四层光影推导"
       : renderMode === "intrinsic"
-      ? "💎 3D 相对光影保留"
-      : "🎨 2D 纯色平涂";
+      ? "3D 相对光影保留"
+      : "2D 纯色平涂";
 
   const renderActiveToolIcon = (size = 18) => {
     switch (activeTool) {
@@ -7109,7 +7167,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             }`}
           >
             {renderActiveToolIcon(17)}
-            <div className="bp-swatch-overlay-badge mt-0.5 flex items-center gap-0.5 px-1 rounded-[3px] bg-black/30 text-[8px] font-mono font-black leading-tight text-white">
+            <div className="bp-swatch-overlay-badge mt-0.5 flex items-center gap-0.5 px-1 rounded-[3px] bg-black/30 text-[8px] font-mono font-semibold leading-tight text-white">
               <span>{shadingShortBadge}</span>
               {effectiveDockEdge === "right" ? (
                 <CaretLeftIcon className="w-2.5 h-2.5" weight="bold" />
@@ -7172,7 +7230,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               onClick={() => setActiveTool("fill")}
               icon={<PaintBucketIcon size={18} weight="duotone" />}
               label="填色"
-              title="🪣 智能填色：点击或按住连续划过装甲块填色"
+              title="智能填色：点击或按住连续划过装甲块填色"
               isBlueprint={isBlueprint}
             />
             <SquareDockButton
@@ -7180,7 +7238,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               onClick={() => setActiveTool("select")}
               icon={<SelectionPlusIcon size={18} weight="bold" />}
               label="选区"
-              title="🎯 选区多选：点选或划过多个装甲分区合并选区后统一换色"
+              title="选区多选：点选或划过多个装甲分区合并选区后统一换色"
               isBlueprint={isBlueprint}
             />
             <SquareDockButton
@@ -7188,7 +7246,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               onClick={() => setActiveTool("pen")}
               icon={<PencilSimpleLineIcon size={18} weight="bold" />}
               label="补线"
-              title="✏️ 补线封口：手绘黑线焊死未闭合的装甲缝隙"
+              title="补线封口：手绘黑线焊死未闭合的装甲缝隙"
               isBlueprint={isBlueprint}
             />
             <SquareDockButton
@@ -7196,7 +7254,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               onClick={() => setActiveTool("lineEraser")}
               icon={<ScissorsIcon size={18} weight="bold" />}
               label="擦线"
-              title="✂️ 擦除黑线：擦除多余的噪点黑线"
+              title="擦除黑线：擦除多余的噪点黑线"
               isBlueprint={isBlueprint}
             />
             <SquareDockButton
@@ -7204,7 +7262,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               onClick={() => setActiveTool("eraser")}
               icon={<EraserIcon size={18} weight="duotone" />}
               label="橡皮"
-              title="🧽 橡皮擦：点击或划过擦除已填颜色"
+              title="橡皮擦：点击或划过擦除已填颜色"
               isBlueprint={isBlueprint}
             />
             <SquareDockButton
@@ -7212,7 +7270,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               onClick={() => setActiveTool("pan")}
               icon={<HandGrabbingIcon size={18} weight="duotone" />}
               label="浏览"
-              title="✋ 浏览平移：单指拖拽平移画布（也可按住空格键平移）"
+              title="浏览平移：单指拖拽平移画布（也可按住空格键平移）"
               isBlueprint={isBlueprint}
             />
 
@@ -7244,7 +7302,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 }`}
               >
                 {renderShadingModeIcon(15)}
-                <span className="text-[8px] sm:text-[9px] font-mono font-black leading-none">{shadingShortBadge}</span>
+                <span className="text-[8px] sm:text-[9px] font-mono font-semibold leading-none">{shadingShortBadge}</span>
               </button>
 
               {showShadingPopover && (
@@ -7257,7 +7315,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   }`}
                 >
                   <div className="bp-dashed-header flex items-center justify-between px-1 pb-1 border-b border-dashed border-slate-300 dark:border-slate-700">
-                    <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                       <span className="tech-prefix">[SHADING]</span>
                       光影合成引擎
                     </span>
@@ -7274,23 +7332,23 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     [
                       {
                         id: "four-layer" as RenderShadingMode,
-                        title: "✨ 四层光影推导",
-                        desc: "自动将所选颜色推导为「暗部阴影 · 标准主色 · 亮面 · 棱角高光」四阶色温，重塑浓郁的硬表面机甲立体感。",
-                        fitLabel: "🎯 适合：素组灰模实拍 · 水补土图 · 机甲官图CG",
-                        badge: "4层 · 默认推荐",
+                        title: "四层光影推导",
+                        desc: "将所选颜色自动推导为暗部、主色、亮面与高光四阶，重塑硬表面立体感。",
+                        fitLabel: "适合：素组灰模 · 水补土图 · 机甲官图 CG",
+                        badge: "4层 · 推荐",
                       },
                       {
                         id: "intrinsic" as RenderShadingMode,
-                        title: "💎 3D 相对光影保留",
-                        desc: "1:1 无损保留原图真实的柔和明暗渐变与环境光影，仅替换零件表面的固有颜色（色相与明度）。",
-                        fitLabel: "🎯 适合：成品棚拍照片 · GK手办皮肤服饰 · 细腻实拍图",
+                        title: "3D 相对光影保留",
+                        desc: "无损保留原图真实的柔和明暗渐变与环境光影，仅替换零件表面的固有颜色。",
+                        fitLabel: "适合：成品棚拍 · GK 手办皮肤服饰 · 实拍图",
                         badge: "3D",
                       },
                       {
                         id: "flat" as RenderShadingMode,
-                        title: "🎨 2D 纯色平涂",
-                        desc: "完全忽略原图明暗起伏，填充 100% 均匀纯净的标准单色块，零光影叠加干扰。",
-                        fitLabel: "🎯 适合：黑白设定线稿 (Lineart) · 平面分色卡设定稿",
+                        title: "2D 纯色平涂",
+                        desc: "忽略原图明暗起伏，填充均匀纯净的标准单色块，零光影叠加干扰。",
+                        fitLabel: "适合：黑白设定线稿 · 平面分色卡",
                         badge: "2D",
                       },
                     ]
@@ -7320,9 +7378,9 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 w-full">
-                          <span className="text-xs font-black leading-snug">{opt.title}</span>
+                          <span className="text-xs font-semibold leading-snug">{opt.title}</span>
                           <span
-                            className={`bp-badge shrink-0 px-1.5 py-0.5 font-mono text-[9px] font-black ${
+                            className={`bp-badge shrink-0 px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
                               isBlueprint
                                 ? `rounded-[3px] border border-slate-900 ${
                                     active
@@ -7376,7 +7434,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               onClick={handleResetAllFills}
               icon={<TrashIcon size={18} weight="bold" />}
               label="重绘"
-              title="🗑️ 一键清空重绘（支持通过顶栏「↶ 撤销」随时找回）"
+              title="一键清空重绘（支持通过顶栏「撤销」随时找回）"
               isBlueprint={isBlueprint}
               dangerHover
             />
@@ -7510,11 +7568,14 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
           : "bg-slate-100/90 dark:bg-slate-800/80"
       }`}
     >
-      <div className="flex items-center justify-between gap-1 text-[10px] font-black text-slate-800 dark:text-slate-100">
-        <span className="truncate">
-          {specifyTargetSlotHex
-            ? `🎨 指定替换色卡 ${specifyTargetSlotHex}`
-            : "🎨 指定常驻颜色 / 绑定漆号"}
+      <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-800 dark:text-slate-100">
+        <span className="truncate inline-flex items-center gap-1">
+          <PaletteIcon className="w-3 h-3 text-slate-500 shrink-0" weight="regular" />
+          <span>
+            {specifyTargetSlotHex
+              ? `指定替换色卡 ${specifyTargetSlotHex}`
+              : "指定常驻颜色 / 绑定漆号"}
+          </span>
         </span>
         <button
           type="button"
@@ -7522,9 +7583,9 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             setIsSpecifyingColor(false);
             setSpecifyTargetSlotHex(null);
           }}
-          className="text-[10px] font-bold text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer shrink-0"
+          className="text-[10px] font-medium text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer shrink-0"
         >
-          ✕ 取消
+          取消
         </button>
       </div>
 
@@ -7583,9 +7644,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
         <button
           type="button"
           onClick={() => handleCommitSpecifyColor(true)}
-          className={`shrink-0 px-2 py-1 text-[10px] font-black cursor-pointer whitespace-nowrap ${primaryActionBtnClass}`}
+          className={`inline-flex items-center gap-1 shrink-0 px-2 py-1 text-[10px] font-semibold cursor-pointer whitespace-nowrap ${primaryActionBtnClass}`}
         >
-          📌 锁定使用
+          <PushPinIcon className="w-3 h-3 shrink-0" weight="bold" />
+          <span>锁定使用</span>
         </button>
       </div>
 
@@ -7681,7 +7743,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   name: sw.name,
                 });
                 setStatusMessage(
-                  `📌 已切换颜色「${sw.brand} ${sw.code} ${sw.name}」(${sw.hex})`
+                  `已切换颜色「${sw.brand} ${sw.code} ${sw.name}」(${sw.hex})`
                 );
               }}
               title={`${sw.brand} ${sw.code} · ${sw.name} (${sw.hex}) — 点击直接切换此颜色上色，点右上「指定」可替换颜色`}
@@ -7716,14 +7778,14 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 {isHarmonyBase && (
                   <span
                     title="当前基准锚点色"
-                    className="bp-swatch-overlay-badge absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-black text-white leading-none"
+                    className="bp-swatch-overlay-badge absolute top-0.5 right-0.5 px-0.5 rounded-[2px] bg-black/55 text-[8px] font-mono font-semibold text-white leading-none"
                   >
                     ★
                   </span>
                 )}
               </span>
 
-              <span className="shrink-0 text-[11px] font-black text-slate-900 dark:text-white truncate w-full leading-snug">
+              <span className="shrink-0 text-[11px] font-bold text-slate-900 dark:text-white truncate w-full leading-snug">
                 {primaryName}
               </span>
 
@@ -7743,7 +7805,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   e.stopPropagation();
                   handleOpenSpecifyColor(sw);
                 }}
-                title="🎨 指定/修改该色卡的颜色或绑定漆号"
+                title="指定/修改该色卡的颜色或绑定漆号"
                 className={`bp-swatch-stage-btn opacity-0 group-hover:opacity-100 absolute top-0.5 right-4 h-4 px-1 bg-slate-800/90 text-amber-300 text-[8px] font-bold flex items-center justify-center hover:bg-[var(--accent-color)] hover:text-white cursor-pointer transition-opacity ${
                   isBlueprint ? "rounded-[2px] border border-white/80" : "rounded"
                 }`}
@@ -7803,18 +7865,21 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             isCanvasStagingOpen ? dividerBottomClass : ""
           }`}
         >
-          <div className="flex items-center gap-1 min-w-0 flex-1">
-            <span className="text-slate-400 dark:text-slate-500 text-xs font-black shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <span className="text-slate-400 dark:text-slate-500 text-xs font-bold shrink-0">
               ⠿
             </span>
             <span
               className="bp-swatch h-3.5 w-3.5 rounded-xs border border-black/25 shrink-0"
               style={{ backgroundColor: activeHex }}
             />
-            <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 truncate">
+            {!isCompactHeader && (
+              <PushPinIcon className="w-3 h-3 text-slate-400 shrink-0" weight="regular" />
+            )}
+            <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate">
               {isCompactHeader
                 ? `(${canvasQuickSwatches.length})`
-                : `📌 备选与已涂漆号 (${canvasQuickSwatches.length})`}
+                : `备选与已涂漆号 (${canvasQuickSwatches.length})`}
             </span>
           </div>
 
@@ -7827,7 +7892,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 type="button"
                 onClick={() => setIsDesktopPaletteCollapsed(false)}
                 title="展开右侧四维调色引擎面板"
-                className={`px-1.5 py-0.5 text-[9.5px] font-extrabold cursor-pointer transition ${primaryActionBtnClass}`}
+                className={`px-1.5 py-0.5 text-[9.5px] font-semibold cursor-pointer transition ${primaryActionBtnClass}`}
               >
                 ⇤ 展开色板
               </button>
@@ -7839,11 +7904,12 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 handleOpenSpecifyColor();
               }}
               title="指定并锁定一个常驻颜色或模型漆色号，方便反复点选涂装"
-              className={`px-1.5 py-0.5 text-[9.5px] font-extrabold cursor-pointer transition whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[9.5px] font-semibold cursor-pointer transition whitespace-nowrap ${
                 isSpecifyingColor ? primaryActionBtnClass : secondaryActionBtnClass
               }`}
             >
-              {isCompactHeader ? "🎨" : "🎨 指定颜色"}
+              <PaletteIcon className="w-3 h-3 shrink-0" weight="regular" />
+              {!isCompactHeader && <span>指定颜色</span>}
             </button>
             <button
               type="button"
@@ -7876,7 +7942,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 onPointerUp={endCanvasStagingDrag}
                 onPointerCancel={endCanvasStagingDrag}
                 title="拖拽左下角：自由调整容器左右宽度与上下高度（内部色卡自动重排）"
-                className="bp-floating-resize-handle h-full w-8 pl-1.5 flex items-center justify-start cursor-nesw-resize text-[10px] font-mono font-black text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+                className="bp-floating-resize-handle h-full w-8 pl-1.5 flex items-center justify-start cursor-nesw-resize text-[10px] font-mono font-semibold text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
               >
                 ◣
               </div>
@@ -7900,7 +7966,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                 onPointerUp={endCanvasStagingDrag}
                 onPointerCancel={endCanvasStagingDrag}
                 title="拖拽右下角：自由调整容器左右宽度与上下高度（内部色卡自动重排）"
-                className="bp-floating-resize-handle h-full w-8 pr-1.5 flex items-center justify-end cursor-nwse-resize text-[10px] font-mono font-black text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+                className="bp-floating-resize-handle h-full w-8 pr-1.5 flex items-center justify-end cursor-nwse-resize text-[10px] font-mono font-semibold text-slate-400 hover:text-[var(--accent-color)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
               >
                 ◢
               </div>
@@ -7930,8 +7996,9 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             className="h-3.5 w-3.5 rounded-xs border border-black/25 shrink-0"
             style={{ backgroundColor: activeHex }}
           />
-          <span className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
-            📌 备选与已上色漆号 ({canvasQuickSwatches.length})
+          <PushPinIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" weight="regular" />
+          <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+            备选与已上色漆号 ({canvasQuickSwatches.length})
           </span>
         </button>
 
@@ -7942,11 +8009,12 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               if (!isMobileBelowStagingOpen) setIsMobileBelowStagingOpen(true);
               handleOpenSpecifyColor();
             }}
-            className={`px-2 py-1 text-[10px] font-extrabold cursor-pointer transition ${
+            className={`inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold cursor-pointer transition ${
               isSpecifyingColor ? primaryActionBtnClass : secondaryActionBtnClass
             }`}
           >
-            🎨 指定颜色
+            <PaletteIcon className="w-3 h-3 shrink-0" weight="regular" />
+            <span>指定颜色</span>
           </button>
           <button
             type="button"
@@ -8037,9 +8105,10 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   if (is3DShoulderMode) setIs3DShoulderMode(false);
                   fileInputRef.current?.click();
                 }}
-                className={`${primaryActionBtnClass} px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition cursor-pointer`}
+                className={`${primaryActionBtnClass} inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition cursor-pointer`}
               >
-                📤 {imageToken > 0 ? "更换图片" : "上传图片"}
+                <UploadSimpleIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                <span>{imageToken > 0 ? "更换图片" : "上传图片"}</span>
               </button>
               <button
                 type="button"
@@ -8281,13 +8350,23 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             {!is3DShoulderMode && renderFloatingToolDock()}
 
             {!is3DShoulderMode && isFileDragOver && (
-              <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-2xl border-2 border-dashed border-[var(--accent-color)] bg-white/82 dark:bg-slate-900/82 backdrop-blur-sm">
-                <div className="flex flex-col items-center gap-1.5 text-center px-4">
-                  <span className="text-sm sm:text-base font-black text-[var(--accent-color)]">
+              <div className="gk-empty-plate gk-empty-plate-active pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-2xl border border-dashed border-[var(--accent-color)] bg-white/86 dark:bg-slate-900/86 backdrop-blur-md">
+                <span className="gk-plate-corner gk-plate-corner-tl" aria-hidden="true" />
+                <span className="gk-plate-corner gk-plate-corner-tr" aria-hidden="true" />
+                <span className="gk-plate-corner gk-plate-corner-bl" aria-hidden="true" />
+                <span className="gk-plate-corner gk-plate-corner-br" aria-hidden="true" />
+                <div className="flex flex-col items-center gap-2 text-center px-4">
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-sm"
+                    style={{ backgroundColor: "var(--accent-color)" }}
+                  >
+                    <UploadSimpleIcon className="w-5 h-5" weight="bold" />
+                  </span>
+                  <span className="text-sm sm:text-base font-semibold text-[var(--accent-color)]">
                     松开即可导入图片开始试色
                   </span>
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300">
-                    支持相册与本地文件拖入（JPG / PNG / WEBP）
+                  <span className="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    JPG · PNG · WEBP
                   </span>
                 </div>
               </div>
@@ -8307,26 +8386,51 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     : "p-4 sm:p-6"
                 }`}
               >
-                <div className="pointer-events-auto flex flex-col items-center gap-2.5 w-full max-w-[280px] sm:max-w-xs">
+                <div className="pointer-events-auto flex flex-col items-center gap-2.5 w-full max-w-[300px] sm:max-w-[340px]">
                   <button
                     type="button"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`flex flex-col items-center gap-2 border-2 border-dashed px-4 py-5 sm:px-8 sm:py-6 w-full text-center transition cursor-pointer ${
+                    className={`gk-empty-plate group relative flex flex-col items-center border border-dashed px-5 py-6 sm:px-8 sm:py-7 w-full text-center cursor-pointer ${
                       isBlueprint
-                        ? "rounded-[6px] border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-900 shadow-[3px_3px_0px_#0F172A]"
-                        : "rounded-2xl border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 shadow-xl hover:border-[var(--accent-color)]"
+                        ? "rounded-[6px] border-[1.5px] border-slate-900 dark:border-slate-500 bg-white dark:bg-slate-900 shadow-[3px_3px_0px_#0F172A]"
+                        : "rounded-2xl border-slate-300/90 dark:border-slate-700/90 bg-white/90 dark:bg-slate-900/88 shadow-[0_14px_38px_-16px_rgba(15,23,42,0.16)] hover:border-[var(--accent-color)]/75"
                     }`}
                   >
+                    <span className="gk-plate-corner gk-plate-corner-tl" aria-hidden="true" />
+                    <span className="gk-plate-corner gk-plate-corner-tr" aria-hidden="true" />
+                    <span className="gk-plate-corner gk-plate-corner-bl" aria-hidden="true" />
+                    <span className="gk-plate-corner gk-plate-corner-br" aria-hidden="true" />
+
+                    {/* Signature 3-Tone Pigment Triad Accent */}
+                    <div className="mb-3.5 flex items-center gap-1" aria-hidden="true">
+                      <span
+                        className="h-1 w-3 rounded-full opacity-40"
+                        style={{ backgroundColor: "var(--accent-color)" }}
+                      />
+                      <span
+                        className="h-1 w-5 rounded-full opacity-90"
+                        style={{ backgroundColor: "var(--accent-color)" }}
+                      />
+                      <span
+                        className="h-1 w-3 rounded-full opacity-25"
+                        style={{ backgroundColor: "var(--accent-color)" }}
+                      />
+                    </div>
+
                     <span
-                      className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl text-xl sm:text-2xl text-white shadow-sm"
-                      style={{ backgroundColor: "var(--accent-color)" }}
+                      className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--accent-color)]/20 bg-[var(--accent-soft)] text-[var(--accent-color)] transition-transform duration-150 group-hover:scale-[1.04]"
                     >
-                      📤
+                      <UploadSimpleIcon className="w-5 h-5 sm:w-6 sm:h-6" weight="bold" />
                     </span>
-                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">上传一张图片开始试色</span>
-                    <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed">
-                      支持黑白线稿 · 彩色官图 · 实拍照片，或从「调色取色画布 / 涂装库详情」一键发送图片至此
+                    <span className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                      上传模型图片开始试色
+                    </span>
+                    <span className="mt-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
+                      黑白线稿 · 彩色官图 · 素组实拍 · 可直接拖拽至此
+                    </span>
+                    <span className="mt-3 inline-flex items-center rounded-full border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/70 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-slate-400 dark:text-slate-500">
+                      JPG · PNG · WEBP
                     </span>
                   </button>
 
@@ -8334,27 +8438,29 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                     type="button"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => setIs3DShoulderMode(true)}
-                    className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-black transition cursor-pointer ${secondaryActionBtnClass}`}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold transition cursor-pointer ${secondaryActionBtnClass}`}
                   >
-                    <CubeIcon className="w-4 h-4 text-[var(--accent-color)] shrink-0" weight="bold" />
-                    <span>打开 3D 战锤肩甲光影节点试色台 →</span>
+                    <CubeIcon className="w-4 h-4 text-[var(--accent-color)] shrink-0" weight="duotone" />
+                    <span>打开 3D 战锤肩甲光影试色台 →</span>
                   </button>
                 </div>
               </div>
             )}
 
             {!is3DShoulderMode && isComparingOriginal && (
-              <div className="pointer-events-none absolute top-3 right-3 z-20 rounded-lg bg-slate-900/85 px-3 py-1 text-xs font-black text-white shadow-lg">
-                👁️ 原图对比中
+              <div className="pointer-events-none absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-lg bg-slate-900/85 px-3 py-1 text-xs font-semibold text-white shadow-lg">
+                <EyeIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                <span>原图对比中</span>
               </div>
             )}
 
             {!is3DShoulderMode && selectedRegionIds.length > 0 && (
               <div
-                className={`absolute top-3 left-16 z-20 flex items-center gap-2 px-3 py-1.5 text-xs font-extrabold text-white ${primaryActionBtnClass}`}
+                className={`absolute top-3 left-16 z-20 flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white ${primaryActionBtnClass}`}
                 onPointerDown={(e) => e.stopPropagation()}
               >
-                <span>🎯 已选中 {selectedRegionIds.length} 个闭合分区</span>
+                <TargetIcon className="w-3.5 h-3.5 shrink-0" weight="bold" />
+                <span>已选中 {selectedRegionIds.length} 个闭合分区</span>
                 <button
                   type="button"
                   onClick={() => setSelectedRegionIds([])}
@@ -8381,7 +8487,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   <button
                     type="button"
                     onClick={() => zoomAtCenter(1 / 1.25)}
-                    className={`h-7 w-7 text-xs font-black cursor-pointer shrink-0 ${secondaryActionBtnClass}`}
+                    className={`h-7 w-7 text-xs font-semibold cursor-pointer shrink-0 ${secondaryActionBtnClass}`}
                   >
                     −
                   </button>
@@ -8394,16 +8500,17 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   <button
                     type="button"
                     onClick={() => zoomAtCenter(1.25)}
-                    className={`h-7 w-7 text-xs font-black cursor-pointer shrink-0 ${secondaryActionBtnClass}`}
+                    className={`h-7 w-7 text-xs font-semibold cursor-pointer shrink-0 ${secondaryActionBtnClass}`}
                   >
                     +
                   </button>
                   <button
                     type="button"
                     onClick={() => focusRegion(activeCropRef.current, true)}
-                    className={`px-2.5 py-1 text-[11px] font-extrabold cursor-pointer whitespace-nowrap shrink-0 ${secondaryActionBtnClass}`}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0 ${secondaryActionBtnClass}`}
                   >
-                    🎯 复位
+                    <CrosshairIcon className="w-3.5 h-3.5 shrink-0" weight="regular" />
+                    <span>复位</span>
                   </button>
                   <button
                     type="button"
@@ -8456,23 +8563,25 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileDrawer((d) => (d === "params" ? null : "params"))}
-                className={`flex items-center justify-center gap-1 px-2 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2 py-2 text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                   mobileDrawer === "params" ? primaryActionBtnClass : secondaryActionBtnClass
                 }`}
               >
-                <span>⚙️ 高级设置</span>
+                <SlidersHorizontalIcon className="w-3.5 h-3.5 shrink-0" weight="regular" />
+                <span>高级设置</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setMobileDrawer((d) => (d === "used" ? null : "used"))}
-                className={`relative flex items-center justify-center gap-1 px-2 py-2 text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+                className={`relative flex items-center justify-center gap-1.5 px-2 py-2 text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                   mobileDrawer === "used" ? primaryActionBtnClass : secondaryActionBtnClass
                 }`}
               >
-                <span>📋 已用色卡</span>
+                <SwatchesIcon className="w-3.5 h-3.5 shrink-0" weight="regular" />
+                <span>已用色卡</span>
                 <span
-                  className={`absolute -top-2 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-mono font-black leading-none tabular-nums z-10 ${
+                  className={`absolute -top-2 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-mono font-semibold leading-none tabular-nums z-10 ${
                     isBlueprint
                       ? "rounded-full border-[1.5px] border-slate-900 dark:border-slate-200 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A]"
                       : "rounded-full bg-[var(--accent-color)] text-white shadow-sm ring-1.5 ring-white dark:ring-slate-900"
@@ -8559,7 +8668,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
                   : "bg-slate-300/70 dark:bg-slate-700/70 group-hover:bg-[var(--accent-color)] group-hover:text-white"
               }`}
             >
-              <span className="text-[9px] font-mono font-black leading-none text-slate-600 dark:text-slate-300 group-hover:text-white">
+              <span className="text-[9px] font-mono font-semibold leading-none text-slate-600 dark:text-slate-300 group-hover:text-white">
                 ⋮
               </span>
             </div>
@@ -8602,7 +8711,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             className="bp-fab absolute bottom-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-accent text-white border border-slate-200/80 dark:border-slate-700 px-4 py-2 text-[13px] font-extrabold shadow-[0_6px_20px_rgba(15,23,42,0.18)] hover:scale-[1.03] active:scale-[0.97] transition cursor-pointer"
             translate="no"
           >
-            <span>下一步：选漆与微调 ➔</span>
+            <span>下一步：选漆与微调 →</span>
           </button>
         </div>
       </div>
@@ -8624,31 +8733,34 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileDrawer("palette")}
-                className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   mobileDrawer === "palette" ? primaryActionBtnClass : secondaryActionBtnClass
                 }`}
               >
-                🎨 调色盘
+                <PaletteIcon className="w-3.5 h-3.5 shrink-0" weight="regular" />
+                <span>调色盘</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMobileDrawer("params")}
-                className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   mobileDrawer === "params" ? primaryActionBtnClass : secondaryActionBtnClass
                 }`}
               >
-                ⚙️ 高级设置
+                <SlidersHorizontalIcon className="w-3.5 h-3.5 shrink-0" weight="regular" />
+                <span>高级设置</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMobileDrawer("used")}
-                className={`relative px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`relative inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                   mobileDrawer === "used" ? primaryActionBtnClass : secondaryActionBtnClass
                 }`}
               >
-                <span>📋 已用色卡</span>
+                <SwatchesIcon className="w-3.5 h-3.5 shrink-0" weight="regular" />
+                <span>已用色卡</span>
                 <span
-                  className={`absolute -top-2 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-mono font-black leading-none tabular-nums z-10 ${
+                  className={`absolute -top-2 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-mono font-semibold leading-none tabular-nums z-10 ${
                     isBlueprint
                       ? "rounded-full border-[1.5px] border-slate-900 dark:border-slate-200 bg-[var(--accent-color)] text-white shadow-[1.5px_1.5px_0px_#0F172A]"
                       : "rounded-full bg-[var(--accent-color)] text-white shadow-sm ring-1.5 ring-white dark:ring-slate-900"
@@ -8661,7 +8773,7 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             <button
               type="button"
               onClick={() => setMobileDrawer(null)}
-              className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-black whitespace-nowrap shrink-0 cursor-pointer ${secondaryActionBtnClass}`}
+              className={`px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${secondaryActionBtnClass}`}
             >
               ✕ 收起
             </button>
@@ -8687,23 +8799,26 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
             className={`w-full max-w-md p-5 space-y-4 ${cardSurfaceClass}`}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                ✨ 转为涂装库工程 (含悬浮色卡与工序)
+              <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
+                <SparkleIcon className="w-4 h-4 text-[var(--accent-color)] shrink-0" weight="duotone" />
+                <span>转为涂装库工程（含悬浮色卡与工序）</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowConvertModal(false)}
-                className="text-xs font-bold text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer p-1"
+                aria-label="关闭"
               >
-                ✕
+                <XIcon className="w-4 h-4" weight="bold" />
               </button>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              将自动合成当前试色效果图作为零件图，并计算每个填色分区的像素几何中心点，生成{" "}
+              将合成当前试色效果图作为零件图，并生成{" "}
               <strong className="text-slate-800 dark:text-slate-100">{usedPaintsSummary.length}</strong> 个可拖拽悬浮色卡与标准涂装工序。
             </p>
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 leading-relaxed">
-              💡 提示：哪怕只涂了一半或边缘有溢色也没关系！生成工程后点击顶部「✨ AI 润色与效果图生成」，即可自动结合原始素组刻线消除溢色并生成官图级漆面。
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 leading-relaxed">
+              <LightbulbIcon className="w-4 h-4 shrink-0 mt-0.5" weight="duotone" />
+              <span>哪怕只涂了一半或边缘有溢色也没关系，生成工程后可在顶部启用「AI 润色与效果图生成」结合原始刻线输出官图级漆面。</span>
             </div>
             <div className="space-y-2.5">
               <div>
@@ -8741,9 +8856,9 @@ export const ColoringSandboxLab: React.FC<ColoringSandboxLabProps> = ({
               </button>
               <button
                 type="submit"
-                className={`px-4 py-2 text-xs font-black cursor-pointer ${primaryActionBtnClass}`}
+                className={`px-4 py-2 text-xs font-semibold cursor-pointer ${primaryActionBtnClass}`}
               >
-                立即生成并前往涂装库 ➔
+                立即生成并前往涂装库 →
               </button>
             </div>
           </form>
@@ -8875,7 +8990,7 @@ const SquareDockButton: React.FC<{
     }`}
   >
     <span className="flex items-center justify-center leading-none scale-90 sm:scale-100">{icon}</span>
-    <span className="text-[8px] sm:text-[9px] font-black leading-none tracking-tighter">{label}</span>
+    <span className="text-[8px] sm:text-[9px] font-semibold leading-none tracking-tighter">{label}</span>
   </button>
 );
 

@@ -154,7 +154,7 @@ export const DammizImportDialog: React.FC<DammizImportDialogProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
           <div className="min-w-0">
-            <h3 id="dammiz-import-title" className="text-sm font-black text-slate-900 dark:text-white">
+            <h3 id="dammiz-import-title" className="text-sm font-bold text-slate-900 dark:text-white">
               从达米兹分享链接导入取件表
             </h3>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
@@ -211,7 +211,7 @@ export const DammizImportDialog: React.FC<DammizImportDialogProps> = ({
               <button
                 type="submit"
                 disabled={loading || !input.trim()}
-                className="bp-pill-active inline-flex h-10 min-w-[84px] items-center justify-center gap-1.5 rounded-xl bg-coral px-4 text-xs font-black text-white shadow-sm disabled:opacity-50 cursor-pointer"
+                className="bp-pill-active inline-flex h-10 min-w-[84px] items-center justify-center gap-1.5 rounded-xl bg-coral px-4 text-xs font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -249,7 +249,7 @@ export const DammizImportDialog: React.FC<DammizImportDialogProps> = ({
               <div className="rounded-2xl border border-slate-200/80 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/60">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-slate-900 dark:text-white [text-wrap:balance]">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white [text-wrap:balance]">
                       {preview.scheme.title}
                     </p>
                     {(preview.scheme.brandName || preview.scheme.productLineName || preview.scheme.kitName) && (
@@ -321,7 +321,7 @@ export const DammizImportDialog: React.FC<DammizImportDialogProps> = ({
                           <RegionIcon category={cat} className="h-4 w-4" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-black text-slate-900 dark:text-white">{s.name}</p>
+                          <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{s.name}</p>
                           <p className="truncate text-[10px] text-slate-400 tabular-nums">
                             {s.partCount} 件 · {s.runnerIds.length} 板（{s.runnerIds.join(" ")}）
                           </p>
@@ -406,7 +406,7 @@ export const DammizImportDialog: React.FC<DammizImportDialogProps> = ({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-xs font-black text-slate-900 dark:text-white">
+                          <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
                             {active ? (
                               <CheckCircleIcon
                                 className="h-4 w-4 shrink-0 text-coral"
@@ -421,7 +421,7 @@ export const DammizImportDialog: React.FC<DammizImportDialogProps> = ({
                             <span>{opt.title}</span>
                           </span>
                           {active && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-black text-white dark:bg-white dark:text-slate-900">
+                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-white dark:bg-white dark:text-slate-900">
                               <CheckIcon className="h-2.5 w-2.5" weight="bold" />
                               <span>已选中</span>
                             </span>
@@ -463,7 +463,7 @@ export const DammizImportDialog: React.FC<DammizImportDialogProps> = ({
               type="button"
               onClick={handleConfirm}
               disabled={!preview || included.length === 0}
-              className="bp-pill-active rounded-full bg-coral px-4 py-1.5 text-xs font-black text-white shadow-sm disabled:opacity-50 cursor-pointer tabular-nums"
+              className="bp-pill-active rounded-full bg-coral px-4 py-1.5 text-xs font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer tabular-nums"
             >
               {preview ? `导入 ${includedParts} 件` : "导入"}
             </button>

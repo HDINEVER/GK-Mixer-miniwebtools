@@ -649,7 +649,7 @@ export const SwatchStudioControls: React.FC<SwatchStudioControlsProps> = ({
                       }`}
                       title="开启画布边缘手柄，向四周自由拖拽放大留白区域"
                     >
-                      <span>✂️ 自由拖拽扩边</span>
+                      <span>自由拖拽扩边</span>
                     </button>
                   )}
                   {marginMode !== "none" && (

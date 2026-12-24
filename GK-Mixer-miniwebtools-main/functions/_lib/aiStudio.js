@@ -7,6 +7,8 @@ export const DEFAULT_ARK_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
 export const DEFAULT_ARK_MODEL = "doubao-seedream-5-5-261028";
 export const DEFAULT_QUICKROUTER_BASE_URL = "https://api.quickrouter.ai";
 export const DEFAULT_QUICKROUTER_MODEL = "gemini-3.1-flash-image";
+export const DEFAULT_QUICKROUTER_VISION_MODEL = "gemini-helium";
+export const COST_PER_POSE_COACH = 1;
 export const DEFAULT_AFDIAN_USER_ID = "8ca6ef6efad511eca82152540025c377";
 export const DEFAULT_AFDIAN_API_BASE_URL = "https://ifdian.net/api/open";
 export const DEFAULT_AFDIAN_HOME_URL = "https://ifdian.net/a/hdinever";
@@ -1428,9 +1430,15 @@ export async function callGeminiImageEdit({
       parts.push({
         text: "【图1：唯一像素对齐底图 / IMMUTABLE PIXEL-ALIGNED BASE LAYER】将图1视作锁定坐标的叠加底层：严格100%保持图1的画面宽高比、1.00x镜头缩放倍率、主体在画面中的精确X/Y像素坐标与四边裁切边界（边缘被截断的零件保持原位截断，严禁拉远zoom out、推近zoom in、居中位移或补全画幅外部位）；仅在此图原有轮廓像素之上重绘表面漆面、分色与质感。",
       });
+    } else if (!preserveComposition && idx === 0) {
+      parts.push({
+        text: "【图1：机体身份与涂装锁定源图 / SUBJECT IDENTITY & PAINT LOCK】严格100%忠实保留图1模型的机体型号、头部天线、装甲刻线、涂装分色、水贴与手持/背部武装设计，严禁擅自更换机体或简化机械细节；允许完全按照下方指令重新编排身体姿态、关节角度与相机机位。",
+      });
     } else if (images.length > 1 && idx > 0) {
       parts.push({
-        text: `【图${idx + 1}：纯漆面微距质感调色板 / ABSTRACT SURFACE FINISH SWATCH ONLY】仅提取此图的表面喷涂颗粒、高光/阴影对比与涂装工艺，彻底忽略此图的构图比例、留白边距、镜头远近、机体造型与背景边界！`,
+        text: preserveComposition
+          ? `【图${idx + 1}：纯漆面微距质感调色板 / ABSTRACT SURFACE FINISH SWATCH ONLY】仅提取此图的表面喷涂颗粒、高光/阴影对比与涂装工艺，彻底忽略此图的构图比例、留白边距、镜头远近、机体造型与背景边界！`
+          : `【图${idx + 1}：同机体多视角补充参考 / AUXILIARY ANGLE REFERENCE】仅用于补充参考图1同一台模型的侧面/背面装甲、背包与武器结构细节，保持机体造型100%一致。`,
       });
     }
     parts.push({
@@ -1980,6 +1988,8 @@ export async function processWalletAction(env, body, clientIp = "unknown", optio
       costPerRender: COST_PER_RENDER_2K,
       costPerRender1k: COST_PER_RENDER_1K,
       costPerRender2k: COST_PER_RENDER_2K,
+      poseCoachCost: resolvePoseCoachCost(env),
+      poseCoachModel: resolvePoseCoachModel(env),
       shareRewardCredits: SHARE_REWARD_CREDITS,
       afdianConfig,
       pricingMatrix,
@@ -1998,6 +2008,8 @@ export async function processWalletAction(env, body, clientIp = "unknown", optio
       costPerRender: COST_PER_RENDER_2K,
       costPerRender1k: COST_PER_RENDER_1K,
       costPerRender2k: COST_PER_RENDER_2K,
+      poseCoachCost: resolvePoseCoachCost(env),
+      poseCoachModel: resolvePoseCoachModel(env),
       shareRewardCredits: SHARE_REWARD_CREDITS,
       afdianConfig,
       pricingMatrix,
@@ -2024,6 +2036,8 @@ export async function processWalletAction(env, body, clientIp = "unknown", optio
       costPerRender: COST_PER_RENDER_2K,
       costPerRender1k: COST_PER_RENDER_1K,
       costPerRender2k: COST_PER_RENDER_2K,
+      poseCoachCost: resolvePoseCoachCost(env),
+      poseCoachModel: resolvePoseCoachModel(env),
       shareRewardCredits: SHARE_REWARD_CREDITS,
       afdianConfig,
       pricingMatrix,
@@ -2347,5 +2361,607 @@ export async function processAiRenderRequest(env, body, clientIp = "unknown", op
     const refundedWallet = await refundWalletCredits(env, passkey, spec.cost);
     renderErr.wallet = refundedWallet || deduction.wallet;
     throw renderErr;
+  }
+}
+
+// ==========================================
+// AI 摆拍教练 / 站尸诊断视觉分析 (默认 Gemini Helium，按次扣点，失败退点)
+// ==========================================
+const VALID_POSE_PRESET_IDS = [
+  "heroic_s_stand",
+  "guard_weapon_face",
+  "diamond_charge",
+  "upward_sweep",
+  "low_crouch_dash",
+  "wide_perspective_slash",
+  "aerial_triangle_hover",
+  "full_burst_x",
+];
+
+export function resolvePoseCoachCost(env) {
+  const raw = env && env.POSE_COACH_COST != null ? Number(env.POSE_COACH_COST) : NaN;
+  if (Number.isFinite(raw) && raw >= 0 && raw <= 20) return Math.round(raw);
+  return COST_PER_POSE_COACH;
+}
+
+export function resolvePoseCoachModel(env) {
+  const raw = env && env.QUICKROUTER_VISION_MODEL ? String(env.QUICKROUTER_VISION_MODEL).trim() : "";
+  return raw || DEFAULT_QUICKROUTER_VISION_MODEL;
+}
+
+function clampNormCoord(v) {
+  const num = Number(v);
+  if (!Number.isFinite(num)) return 0.5;
+  const scaled = num > 1.5 ? num / 1000 : num;
+  return Math.max(0.02, Math.min(0.98, Math.round(scaled * 1000) / 1000));
+}
+
+function normalizePointPair(pt) {
+  if (!Array.isArray(pt) || pt.length < 2) return null;
+  const x = Number(pt[0]);
+  const y = Number(pt[1]);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return [clampNormCoord(x), clampNormCoord(y)];
+}
+
+function normalizePoseCoachPayload(raw, mode) {
+  const safe = raw && typeof raw === "object" ? raw : {};
+  const scoreRaw = Number(safe.dynamismScore);
+  const dynamismScore = Number.isFinite(scoreRaw)
+    ? Math.max(5, Math.min(100, Math.round(scoreRaw)))
+    : mode === "breakdown"
+    ? 84
+    : 38;
+
+  const detectedSubject = String(safe.detectedSubject || "人形机甲模型").trim().slice(0, 60);
+  const detectedLoadout = Array.isArray(safe.detectedLoadout)
+    ? safe.detectedLoadout
+        .map((x) => String(x || "").trim())
+        .filter(Boolean)
+        .slice(0, 6)
+    : [];
+  const summary = String(
+    safe.summary ||
+      (mode === "breakdown"
+        ? "已完成姿态几何与空间覆盖拆解，可对照骨骼引导线调整实体关节。"
+        : "检测到躯干与肩髋偏平行、画面边角存在可利用负空间，建议按下方清单微调关节。")
+  )
+    .trim()
+    .slice(0, 220);
+
+  const issues = Array.isArray(safe.issues)
+    ? safe.issues
+        .map((x) => String(x || "").trim())
+        .filter(Boolean)
+        .slice(0, 5)
+    : [];
+
+  const recommendedPoses = [];
+  if (Array.isArray(safe.recommendedPoses)) {
+    for (const item of safe.recommendedPoses) {
+      const pid = String(item?.poseId || "").trim();
+      if (VALID_POSE_PRESET_IDS.includes(pid) && !recommendedPoses.some((r) => r.poseId === pid)) {
+        recommendedPoses.push({
+          poseId: pid,
+          reason: String(item?.reason || "契合当前机体武装与比例").trim().slice(0, 90),
+        });
+      }
+      if (recommendedPoses.length >= 3) break;
+    }
+  }
+  if (recommendedPoses.length === 0) {
+    recommendedPoses.push(
+      { poseId: "heroic_s_stand", reason: "最稳妥的王道去站尸微调，极高保留机体漆面细节" },
+      { poseId: "guard_weapon_face", reason: "转出武器/盾牌宽面并错开肩髋，立显展品张力" }
+    );
+  }
+
+  const allowedParts = ["头部", "肩部", "腰部", "手臂", "武器/盾牌", "背包", "腿脚", "机位"];
+  const allowedColorKeys = ["spine", "tilt", "twist", "limb", "space", "camera"];
+  const checklist = Array.isArray(safe.checklist)
+    ? safe.checklist
+        .filter((it) => it && (it.action || it.detail))
+        .slice(0, 8)
+        .map((it, idx) => {
+          const rawPart = String(it.part || "腰部").trim();
+          const part = allowedParts.includes(rawPart) ? rawPart : "手臂";
+          const rawColor = String(it.colorKey || "twist").trim();
+          const colorKey = allowedColorKeys.includes(rawColor) ? rawColor : "twist";
+          return {
+            id: String(it.id || `step_${idx + 1}`).trim(),
+            part,
+            action: String(it.action || "").trim().slice(0, 48),
+            detail: String(it.detail || "").trim().slice(0, 140),
+            colorKey,
+            overlayId: it.overlayId ? String(it.overlayId).trim() : undefined,
+          };
+        })
+    : [];
+
+  const cameraTip = {
+    angle: String(safe.cameraTip?.angle || "手机降至机体胸口高度，微仰拍 10°~15°").trim().slice(0, 90),
+    focalHint: String(
+      safe.cameraTip?.focalHint || "切 0.8x~1x 略广角靠近前景武器或前脚，拉出近大远小透视"
+    )
+      .trim()
+      .slice(0, 110),
+  };
+
+  const ov = safe.overlays && typeof safe.overlays === "object" ? safe.overlays : {};
+
+  const spinePts = Array.isArray(ov.spine?.points)
+    ? ov.spine.points.map(normalizePointPair).filter(Boolean).slice(0, 5)
+    : [];
+  const spine = {
+    shapeLabel: String(ov.spine?.shapeLabel || "体干压【S字】").trim().slice(0, 28),
+    points:
+      spinePts.length >= 2
+        ? spinePts
+        : [
+            [0.5, 0.24],
+            [0.52, 0.42],
+            [0.48, 0.56],
+          ],
+  };
+
+  const sA = normalizePointPair(ov.shoulderLine?.a);
+  const sB = normalizePointPair(ov.shoulderLine?.b);
+  const shoulderLine =
+    sA && sB
+      ? { a: sA, b: sB, label: String(ov.shoulderLine?.label || "肩线倾角").trim().slice(0, 22) }
+      : undefined;
+
+  const hA = normalizePointPair(ov.hipLine?.a);
+  const hB = normalizePointPair(ov.hipLine?.b);
+  const hipLine =
+    hA && hB
+      ? { a: hA, b: hB, label: String(ov.hipLine?.label || "髋线反向倾斜").trim().slice(0, 22) }
+      : undefined;
+
+  const allowedKinds = ["twist", "tilt", "limb", "weapon", "motion"];
+  const arrows = Array.isArray(ov.arrows)
+    ? ov.arrows
+        .map((ar, idx) => {
+          const from = normalizePointPair(ar?.from);
+          const to = normalizePointPair(ar?.to);
+          if (!from || !to) return null;
+          const kind = allowedKinds.includes(String(ar?.kind || "")) ? String(ar.kind) : "twist";
+          return {
+            id: String(ar?.id || `arrow_${idx + 1}`).trim(),
+            kind,
+            from,
+            to,
+            curved: Boolean(ar?.curved),
+            label: String(ar?.label || "").trim().slice(0, 26),
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 6)
+    : [];
+
+  const legLines = Array.isArray(ov.legLines)
+    ? ov.legLines
+        .map((lg, idx) => {
+          const pts = Array.isArray(lg?.points)
+            ? lg.points.map(normalizePointPair).filter(Boolean).slice(0, 4)
+            : [];
+          if (pts.length < 2) return null;
+          return {
+            id: String(lg?.id || `leg_${idx + 1}`).trim(),
+            points: pts,
+            label: String(lg?.label || "Z字折腿").trim().slice(0, 22),
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 2)
+    : [];
+
+  const spaceZones = Array.isArray(ov.spaceZones)
+    ? ov.spaceZones
+        .map((zn, idx) => {
+          const rawX = Number(zn?.x);
+          const rawY = Number(zn?.y);
+          const rawW = Number(zn?.w);
+          const rawH = Number(zn?.h);
+          if (![rawX, rawY, rawW, rawH].every(Number.isFinite)) return null;
+          const x = clampNormCoord(rawX);
+          const y = clampNormCoord(rawY);
+          const wScaled = rawW > 1.5 ? rawW / 1000 : rawW;
+          const hScaled = rawH > 1.5 ? rawH / 1000 : rawH;
+          const w = Math.max(0.08, Math.min(0.65, Math.round(wScaled * 1000) / 1000));
+          const h = Math.max(0.08, Math.min(0.65, Math.round(hScaled * 1000) / 1000));
+          const angleDeg = Number.isFinite(Number(zn?.angleDeg))
+            ? Math.max(-45, Math.min(45, Math.round(Number(zn.angleDeg))))
+            : 0;
+          return {
+            id: String(zn?.id || `space_${idx + 1}`).trim(),
+            x: Math.min(x, 0.96 - w),
+            y: Math.min(y, 0.96 - h),
+            w,
+            h,
+            angleDeg,
+            label: String(zn?.label || "武器/装备填补空间").trim().slice(0, 26),
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 3)
+    : [];
+
+  let silhouette;
+  if (ov.silhouette && Array.isArray(ov.silhouette.points)) {
+    const silPts = ov.silhouette.points.map(normalizePointPair).filter(Boolean).slice(0, 5);
+    const shapeRaw = String(ov.silhouette.shape || "");
+    const shape =
+      shapeRaw === "triangle" || shapeRaw === "diamond" || shapeRaw === "x"
+        ? shapeRaw
+        : null;
+    if (shape && silPts.length >= 3) {
+      silhouette = {
+        shape,
+        label: String(ov.silhouette.label || "").trim().slice(0, 24),
+        points: silPts,
+      };
+    }
+  }
+
+  return {
+    mode,
+    dynamismScore,
+    detectedSubject,
+    detectedLoadout,
+    summary,
+    issues,
+    recommendedPoses,
+    checklist,
+    cameraTip,
+    overlays: {
+      spine,
+      shoulderLine,
+      hipLine,
+      arrows,
+      legLines,
+      spaceZones,
+      silhouette,
+    },
+  };
+}
+
+function buildPoseCoachSystemPrompt(mode, targetPoseLabel) {
+  const modeGoal =
+    mode === "breakdown"
+      ? "当前任务是【已摆拍效果图的骨骼与构图拆解（breakdown）】：准确标出画面中已成立的躯干曲线（S/Z/く/>）、肩髋反向倾角、双腿折线（Z字/逆S字）、以及武器/盾牌/背包成功覆盖的空间区域，并给出玩家可以照着掰实体模型关节的复现清单。"
+      : `当前任务是【站尸体检与实体掰关节教练（diagnose）】：审视用户上传的模型照片，找出导致“站尸僵硬感”的几何问题，并在原图坐标上画出彩色调整引导线与空间填补框${
+          targetPoseLabel ? `（重点朝目标姿势「${targetPoseLabel}」方向给出针对性关节微调）` : ""
+        }，同时从 8 个内置姿势 ID 中推荐最契合当前武装的 2~3 个方案。`;
+
+  return `你是顶级高达/GK/机甲模型摆拍导演，精通 6 层机甲动态摆拍几何语法：
+1. 脊柱体干线（绿线）：拒绝笔直「|」，必须压出 S / 逆S / Z / く / > 之一。
+2. 肩髋错位与双轴扭转（青线+橙箭头）：肩线与髋线反向倾斜（Contrapposto），同时做水平拧腰 + 纵向前倾/后仰，配合微耸肩（怒り肩）与收下巴微偏头。
+3. 肢体分离与双腿节奏（红线）：手肘外张留出腋下/腕与躯干负空间缝隙；浮空时一腿深 Z 折 + 一腿缓 S 舒展；接地时沉髋大跨步 + 脚踝内扣蹬地；前探手与前跨脚尽量异侧错开。
+4. 武器/盾牌/背包填补空间（紫框）：亮出武器宽面或盾面（忌侧面成细棍），用武器、盾牌或背包翼填补画面空荡区域；持握角刻意呈一直线或 90°/锐角急折。
+5. 宏观大剪影：收束进 △ 三角、◇ 菱形或 X 字大轮廓。
+6. 机位与透视：略降机位微仰拍 + 略广角突出前景武器/前脚的近大远小透视。
+
+${modeGoal}
+
+可选内置推荐 poseId（仅能从以下 8 个精确值中挑选）：
+- "heroic_s_stand"（王道英雄站姿 · Lv.1保真微调）
+- "guard_weapon_face"（持械亮面戒备 · Lv.1保真）
+- "diamond_charge"（低重心菱形蓄力 ◇ · Lv.2接地）
+- "upward_sweep"（下切上挑斩击 · Lv.2接地）
+- "low_crouch_dash"（单膝蹲伏突进 > · Lv.2低重心）
+- "wide_perspective_slash"（广角强透视破框斩 · Lv.3强透视）
+- "aerial_triangle_hover"（浮空稳态三角 △ · Lv.3浮空）
+- "full_burst_x"（全武装 X 字展开 · Lv.3双枪/浮游炮/大背包）
+
+坐标系严格规范（极其重要！）：
+- 所有点位 [x, y] 与矩形 x, y, w, h 必须使用 0 到 1000 的整数坐标（原点 [0, 0] 为图像左上角，[1000, 1000] 为右下角），精准贴合图中模型头、肩、胸、腰、胯、膝、踝、武器及周边空白区真实位置！
+- 所有标签文字必须简洁、锐利、用简体中文（不超过 12 个字），禁止英文乱码或空话。
+
+请严格只输出纯 JSON 对象，不要包含 markdown 代码块或额外解释，JSON 结构如下：
+{
+  "dynamismScore": 35,
+  "detectedSubject": "如：海牛高达 1/100 实体涂装模型",
+  "detectedLoadout": ["光束步枪", "左臂盾牌", "翼状浮游炮背包"],
+  "summary": "一句直击要害的总评（40~80字）",
+  "issues": ["躯干笔直缺少S/く折曲", "双肩与髋线水平无倾角", "右侧画面大面积留白未用武器覆盖"],
+  "recommendedPoses": [
+    { "poseId": "heroic_s_stand", "reason": "简短推荐理由" },
+    { "poseId": "guard_weapon_face", "reason": "简短推荐理由" }
+  ],
+  "checklist": [
+    {
+      "id": "c1",
+      "part": "头部|肩部|腰部|手臂|武器/盾牌|背包|腿脚|机位",
+      "action": "一句话动作标题（如：微耸双肩 + 下巴内收）",
+      "detail": "具体实体掰关节度数与方向建议（30~60字）",
+      "colorKey": "spine|tilt|twist|limb|space|camera",
+      "overlayId": "关联的 spine / shoulder / hip / arrow_1 / leg_1 / space_1"
+    }
+  ],
+  "cameraTip": {
+    "angle": "机位高度与仰俯角建议",
+    "focalHint": "广角焦段与前景透视建议"
+  },
+  "overlays": {
+    "spine": {
+      "shapeLabel": "体干压【S字】",
+      "points": [[500, 220], [525, 380], [485, 540]]
+    },
+    "shoulderLine": { "a": [390, 310], "b": [610, 285], "label": "肩线右高左低" },
+    "hipLine": { "a": [420, 535], "b": [585, 560], "label": "髋线反向倾斜" },
+    "arrows": [
+      { "id": "arrow_1", "kind": "twist", "from": [430, 445], "to": [575, 430], "curved": true, "label": "上半身逆时针拧腰" },
+      { "id": "arrow_2", "kind": "limb", "from": [375, 360], "to": [310, 395], "curved": false, "label": "手肘外张留腋下空隙" }
+    ],
+    "legLines": [
+      { "id": "leg_1", "points": [[455, 565], [410, 725], [385, 885]], "label": "前腿沉髋内扣蹬地" },
+      { "id": "leg_2", "points": [[555, 570], [625, 735], [645, 885]], "label": "后腿缓S舒展" }
+    ],
+    "spaceZones": [
+      { "id": "space_1", "x": 635, "y": 210, "w": 270, "h": 310, "angleDeg": -12, "label": "亮出武器宽面填此空" }
+    ],
+    "silhouette": {
+      "shape": "triangle",
+      "label": "整体收束△剪影",
+      "points": [[500, 140], [180, 900], [840, 880]]
+    }
+  }
+}`;
+}
+
+function extractJsonObjectFromText(rawText) {
+  const txt = String(rawText || "").trim();
+  if (!txt) throw new Error("视觉模型未返回内容");
+  const fenced = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : txt;
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      return JSON.parse(candidate.slice(start, end + 1));
+    }
+    throw new Error("视觉诊断返回格式异常，已自动退回点数，请重试");
+  }
+}
+
+async function callGeminiVisionPoseCoach({
+  apiKey,
+  baseUrl,
+  model,
+  imageDataUrl,
+  systemPrompt,
+  userPrompt,
+}) {
+  let cleanBase = String(baseUrl || DEFAULT_QUICKROUTER_BASE_URL).replace(/\/+$/, "");
+  if (!/\/v1beta$/i.test(cleanBase) && !/\/v1$/i.test(cleanBase)) {
+    cleanBase = `${cleanBase}/v1beta`;
+  }
+  const isGoogleOfficial = cleanBase.includes("generativelanguage.googleapis.com");
+  const parsed = parseDataUri(imageDataUrl);
+  const url = isGoogleOfficial
+    ? `${cleanBase}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+    : `${cleanBase}/models/${encodeURIComponent(model)}:generateContent`;
+
+  const headers = { "Content-Type": "application/json" };
+  if (!isGoogleOfficial) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+
+  const resp = await fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { inlineData: { mimeType: parsed.mimeType, data: parsed.base64 } },
+            { text: userPrompt },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.25,
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const msg = data?.error?.message || data?.message || `HTTP ${resp.status}`;
+    const err = new Error(`视觉分析请求失败 (${model}): ${msg}`);
+    err.status = resp.status;
+    throw err;
+  }
+
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const textOut = parts
+    .map((p) => (typeof p?.text === "string" ? p.text : ""))
+    .join("\n")
+    .trim();
+  return { parsedJson: extractJsonObjectFromText(textOut), modelUsed: model };
+}
+
+async function callOpenAiVisionPoseCoach({
+  apiKey,
+  baseUrl,
+  model,
+  imageDataUrl,
+  systemPrompt,
+  userPrompt,
+}) {
+  let cleanBase = String(baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+  if (!/\/v1$/i.test(cleanBase)) {
+    cleanBase = `${cleanBase}/v1`;
+  }
+  const resp = await fetch(`${cleanBase}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: model || "gpt-4o-mini",
+      temperature: 0.25,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: [
+            { type: "image_url", image_url: { url: imageDataUrl } },
+            { type: "text", text: userPrompt },
+          ],
+        },
+      ],
+    }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const msg = data?.error?.message || data?.message || `HTTP ${resp.status}`;
+    throw new Error(`视觉分析请求失败 (${model}): ${msg}`);
+  }
+  const textOut = data?.choices?.[0]?.message?.content || "";
+  return { parsedJson: extractJsonObjectFromText(textOut), modelUsed: model || "gpt-4o-mini" };
+}
+
+export async function processPoseCoachRequest(env, body, clientIp = "unknown") {
+  const channel = body?.channel === "byok" ? "byok" : "official";
+  const mode = body?.mode === "breakdown" ? "breakdown" : "diagnose";
+  const imageDataUrl = String(body?.image || "").trim();
+  const targetPoseLabel = String(body?.targetPoseLabel || "").trim().slice(0, 60);
+
+  if (!imageDataUrl || !imageDataUrl.startsWith("data:image")) {
+    throw new Error("请先上传一张需要诊断或拆解的模型照片");
+  }
+
+  const systemPrompt = buildPoseCoachSystemPrompt(mode, targetPoseLabel);
+  const userPrompt =
+    mode === "breakdown"
+      ? "请分析这张已经摆好姿势的模型照片，在 0~1000 坐标系上精准标出它的躯干曲线、肩髋倾角、双腿折线、武器/背包空间覆盖框与动作方向箭头，并整理出可供玩家复刻这套姿势的分关节掰动清单。"
+      : `请以专业高达/GK摆拍导演视角，诊断这张模型照片的站尸问题，并在 0~1000 坐标系上精准标注各关节调整方向与建议用武器/盾牌/背包填补的空白区域${
+          targetPoseLabel ? `（目标参考姿势：${targetPoseLabel}）` : ""
+        }。`;
+
+  // Track A: BYOK (0 credits)
+  if (channel === "byok") {
+    const byok = body?.byok || {};
+    const provider = byok.provider || "quickrouter";
+    const apiKey = String(byok.apiKey || "").trim();
+    const baseUrl = String(byok.baseUrl || "").trim() || undefined;
+    const rawByokModel = String(byok.model || "").trim();
+    if (!apiKey) throw new Error("请先填写你自己的 API Key");
+
+    let res;
+    if (provider === "quickrouter" || provider === "gemini") {
+      // If user's BYOK model is an image-only model, switch automatically to Gemini Helium vision model
+      const visionModel =
+        rawByokModel && !/image|banana|seedream|grok-imagine/i.test(rawByokModel)
+          ? rawByokModel
+          : provider === "gemini"
+          ? "gemini-2.5-flash"
+          : DEFAULT_QUICKROUTER_VISION_MODEL;
+      res = await callGeminiVisionPoseCoach({
+        apiKey,
+        baseUrl:
+          baseUrl ||
+          (provider === "gemini"
+            ? "https://generativelanguage.googleapis.com/v1beta"
+            : DEFAULT_QUICKROUTER_BASE_URL),
+        model: visionModel,
+        imageDataUrl,
+        systemPrompt,
+        userPrompt,
+      });
+    } else {
+      const visionModel =
+        rawByokModel && !/image|seedream|banana/i.test(rawByokModel)
+          ? rawByokModel
+          : "gpt-4o-mini";
+      res = await callOpenAiVisionPoseCoach({
+        apiKey,
+        baseUrl,
+        model: visionModel,
+        imageDataUrl,
+        systemPrompt,
+        userPrompt,
+      });
+    }
+
+    return {
+      ok: true,
+      channel: "byok",
+      costCredits: 0,
+      modelUsed: res.modelUsed,
+      analysis: normalizePoseCoachPayload(res.parsedJson, mode),
+    };
+  }
+
+  // Track B: Official Channel (Gemini Helium via QuickRouter, deduct cost & auto-refund on failure)
+  const quickrouterApiKey = env && env.QUICKROUTER_API_KEY;
+  if (!quickrouterApiKey) {
+    const err = new Error(
+      "官方视觉通道尚未配置 QUICKROUTER_API_KEY，请先配置服务端密钥或切换到「自带 API」。"
+    );
+    err.code = "OFFICIAL_NOT_CONFIGURED";
+    throw err;
+  }
+
+  const cost = resolvePoseCoachCost(env);
+  const primaryModel = resolvePoseCoachModel(env);
+  const passkey = body?.passkey;
+  const deduction = await deductWalletCredits(env, passkey, cost, clientIp);
+  if (!deduction.ok) {
+    const err = new Error(
+      `当前通行证剩余点数不足（Gemini Helium 摆拍视觉诊断需要 ${cost} 点，当前剩余 ${deduction.wallet.credits} 点）。`
+    );
+    err.code = "INSUFFICIENT_CREDITS";
+    err.wallet = deduction.wallet;
+    throw err;
+  }
+
+  const baseUrl = (env && env.QUICKROUTER_BASE_URL) || DEFAULT_QUICKROUTER_BASE_URL;
+  const modelFallbacks = [primaryModel, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].filter(
+    (m, i, arr) => m && arr.indexOf(m) === i
+  );
+
+  let lastErr = null;
+  try {
+    for (const candidateModel of modelFallbacks) {
+      try {
+        const res = await callGeminiVisionPoseCoach({
+          apiKey: quickrouterApiKey,
+          baseUrl,
+          model: candidateModel,
+          imageDataUrl,
+          systemPrompt,
+          userPrompt,
+        });
+        return {
+          ok: true,
+          channel: "official",
+          costCredits: cost,
+          modelUsed: res.modelUsed,
+          wallet: deduction.wallet,
+          analysis: normalizePoseCoachPayload(res.parsedJson, mode),
+        };
+      } catch (err) {
+        lastErr = err;
+        // Only try fallback model on model-not-found / 404 / 400 unsupported model
+        if (err?.status !== 404 && err?.status !== 400) {
+          throw err;
+        }
+      }
+    }
+    throw lastErr || new Error("Gemini 视觉诊断调用失败");
+  } catch (coachErr) {
+    const refundedWallet = await refundWalletCredits(env, passkey, cost);
+    coachErr.wallet = refundedWallet || deduction.wallet;
+    throw coachErr;
   }
 }

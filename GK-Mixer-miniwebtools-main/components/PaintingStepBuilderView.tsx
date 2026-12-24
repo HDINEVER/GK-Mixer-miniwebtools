@@ -22,6 +22,10 @@ import {
   CaretDownIcon,
   SlidersHorizontalIcon,
   TargetIcon,
+  LightbulbIcon,
+  PaintBrushIcon,
+  LightningIcon,
+  TrophyIcon,
 } from "@phosphor-icons/react";
 
 interface PaintingStepBuilderViewProps {
@@ -126,11 +130,11 @@ const CATEGORY_GROUPS: Array<{
   shortLabel: string;
   label: string;
 }> = [
-  { key: "handpaint", shortLabel: "🖌️ 微缩手涂", label: "5. 微缩与重甲手涂工序：分层提亮 / 刀锋棱边 / 点拍" },
-  { key: "basic", shortLabel: "🛠️ 基础打底", label: "1. 基础处理：打磨 / 补土 / 清洗 / 天顶预置" },
-  { key: "main", shortLabel: "💨 主色喷涂", label: "2. 主色喷涂：底色 / 平喷 / 分色" },
-  { key: "advanced", shortLabel: "✨ 进阶光影", label: "3. 进阶技法：光影 / 罩染 / 旧化 / 水贴" },
-  { key: "topcoat", shortLabel: "🛡️ 封层保护", label: "4. 封层保护：消光 / 光油 / 水研 / 抛光" },
+  { key: "handpaint", shortLabel: "微缩手涂", label: "5. 微缩与重甲手涂工序：分层提亮 / 刀锋棱边 / 点拍" },
+  { key: "basic", shortLabel: "基础打底", label: "1. 基础处理：打磨 / 补土 / 清洗 / 天顶预置" },
+  { key: "main", shortLabel: "主色喷涂", label: "2. 主色喷涂：底色 / 平喷 / 分色" },
+  { key: "advanced", shortLabel: "进阶光影", label: "3. 进阶技法：光影 / 罩染 / 旧化 / 水贴" },
+  { key: "topcoat", shortLabel: "封层保护", label: "4. 封层保护：消光 / 光油 / 水研 / 抛光" },
 ];
 
 export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = ({
@@ -291,14 +295,14 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
 
   return (
     <div className="space-y-4">
-      {/* Top Toolbar: Title + [💡 提示] + [✨ 智能推导] + [🖌️ 手涂工序] + [+ 添加工序] */}
+      {/* Top Toolbar */}
       <div className="relative z-30 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-xs font-black text-slate-900 dark:text-white">
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white">
             涂装工序流水线 ({steps.length} 步)
           </h4>
           <p className="text-[11px] text-slate-400">
-            支持机甲/GK 喷涂与微缩战棋手涂体系，点按胶囊免打字切换参数
+            支持喷涂与微缩手涂体系，点击胶囊快速切换参数
           </p>
         </div>
 
@@ -307,24 +311,24 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
           <button
             type="button"
             onClick={toggleTechniqueHints}
-            className={`inline-flex h-8 items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-extrabold transition cursor-pointer ${
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition cursor-pointer ${
               showTechniqueHints
                 ? "bp-pill-active bg-amber-100 dark:bg-amber-900/60 border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-200"
                 : "bp-pill bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             }`}
             title="切换涂装标准技法说明与气压参数注释"
           >
-            <span>💡</span>
+            <LightbulbIcon className="h-3.5 w-3.5 shrink-0" weight={showTechniqueHints ? "duotone" : "regular"} />
             <span>技法提示</span>
           </button>
 
           <button
             type="button"
             onClick={handleSmartInfer}
-            className="bp-pill inline-flex h-8 items-center justify-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300/80 dark:border-amber-700 px-2.5 text-xs font-extrabold text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition cursor-pointer"
+            className="bp-pill inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300/80 dark:border-amber-700 px-2.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition cursor-pointer"
             title="根据当前零件已指派的油漆自动推导完整喷涂工序"
           >
-            <SparkleIcon className="h-3.5 w-3.5" weight="fill" />
+            <SparkleIcon className="h-3.5 w-3.5 shrink-0" weight="duotone" />
             <span>智能推导</span>
           </button>
 
@@ -339,14 +343,14 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                 setShowPresetMenu(true);
               }
             }}
-            className={`inline-flex h-8 items-center justify-center gap-1 rounded-full border px-3 text-xs font-extrabold transition cursor-pointer ${
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition cursor-pointer ${
               showPresetMenu && presetCategoryFilter === "handpaint"
                 ? "bp-pill-active bg-sky-600 border-sky-700 text-white shadow-sm"
                 : "bp-pill bg-sky-50 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 hover:bg-sky-100"
             }`}
             title="筛选微缩战棋手涂工序与一键重甲流派模板"
           >
-            <span>🖌️</span>
+            <PaintBrushIcon className="h-3.5 w-3.5 shrink-0" weight="duotone" />
             <span>手涂工序</span>
           </button>
 
@@ -355,7 +359,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
             onClick={() => {
               setShowPresetMenu((v) => !v);
             }}
-            className="bp-pill-active inline-flex h-8 items-center justify-center gap-1 rounded-full bg-coral px-3 text-xs font-extrabold text-white shadow-sm hover:opacity-95 transition cursor-pointer"
+            className="bp-pill-active inline-flex h-8 items-center justify-center gap-1 rounded-full bg-coral px-3 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition cursor-pointer"
           >
             <PlusIcon className="h-3.5 w-3.5" weight="bold" />
             <span>添加工序</span>
@@ -369,7 +373,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                   <button
                     type="button"
                     onClick={() => setPresetCategoryFilter("all")}
-                    className={`rounded-lg px-2 py-1 text-[11px] font-black transition cursor-pointer ${
+                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${
                       presetCategoryFilter === "all"
                         ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                         : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
@@ -385,7 +389,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                         key={g.key}
                         type="button"
                         onClick={() => setPresetCategoryFilter(g.key)}
-                        className={`rounded-lg px-2 py-1 text-[11px] font-black transition cursor-pointer ${
+                        className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${
                           active
                             ? g.key === "handpaint"
                               ? "bg-sky-600 text-white"
@@ -413,8 +417,11 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                 {(presetCategoryFilter === "handpaint" || presetCategoryFilter === "all") &&
                   !presetSearchQuery.trim() && (
                     <div className="rounded-xl border border-sky-200/80 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/35 p-2 space-y-1.5">
-                      <div className="text-[10px] font-black text-sky-800 dark:text-sky-300 flex items-center justify-between">
-                        <span>⚡ 经典微缩手涂流派一键生成成套工序</span>
+                      <div className="text-[10px] font-semibold text-sky-800 dark:text-sky-300 flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1">
+                          <LightningIcon className="w-3 h-3 shrink-0" weight="duotone" />
+                          <span>经典微缩手涂流派成套工序</span>
+                        </span>
                         <span className="font-mono text-[9px] opacity-75">MINIATURE SYSTEM</span>
                       </div>
                       <div className="grid grid-cols-1 gap-1">
@@ -430,10 +437,13 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                               "wh_dot",
                             ])
                           }
-                          className="w-full flex items-center justify-between rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 px-2 py-1 text-left text-[11px] font-extrabold text-slate-800 dark:text-slate-100 hover:border-sky-500 transition cursor-pointer"
+                          className="w-full flex items-center justify-between rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 px-2 py-1.5 text-left text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:border-sky-500 transition cursor-pointer"
                         >
-                          <span>🏆 重甲官方盒照流 6 步工序 (双阶棱边高光)</span>
-                          <span className="font-mono text-[9px] text-sky-600 dark:text-sky-400">一键套用 →</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <TrophyIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" weight="duotone" />
+                            <span>重甲官方盒照流 6 步工序（双阶棱边高光）</span>
+                          </span>
+                          <span className="font-mono text-[9.5px] text-sky-600 dark:text-sky-400 shrink-0">套用 →</span>
                         </button>
                         <button
                           type="button"
@@ -446,10 +456,13 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                               "wh_dot",
                             ])
                           }
-                          className="w-full flex items-center justify-between rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 px-2 py-1 text-left text-[11px] font-extrabold text-slate-800 dark:text-slate-100 hover:border-sky-500 transition cursor-pointer"
+                          className="w-full flex items-center justify-between rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 px-2 py-1.5 text-left text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:border-sky-500 transition cursor-pointer"
                         >
-                          <span>✨ 大师赛手涂体积光点拍 (Stippling) 5 步流</span>
-                          <span className="font-mono text-[9px] text-sky-600 dark:text-sky-400">一键套用 →</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <SparkleIcon className="w-3.5 h-3.5 text-sky-500 shrink-0" weight="duotone" />
+                            <span>大师赛手涂体积光点拍 (Stippling) 5 步流</span>
+                          </span>
+                          <span className="font-mono text-[9.5px] text-sky-600 dark:text-sky-400 shrink-0">套用 →</span>
                         </button>
                         <button
                           type="button"
@@ -461,10 +474,13 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                               "mt",
                             ])
                           }
-                          className="w-full flex items-center justify-between rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 px-2 py-1 text-left text-[11px] font-extrabold text-slate-800 dark:text-slate-100 hover:border-sky-500 transition cursor-pointer"
+                          className="w-full flex items-center justify-between rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 px-2 py-1.5 text-left text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:border-sky-500 transition cursor-pointer"
                         >
-                          <span>⚡ 黑白灰干扫 + 对比快涂漆 4 步流</span>
-                          <span className="font-mono text-[9px] text-sky-600 dark:text-sky-400">一键套用 →</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <LightningIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" weight="duotone" />
+                            <span>黑白灰干扫 + 对比快涂漆 4 步流</span>
+                          </span>
+                          <span className="font-mono text-[9.5px] text-sky-600 dark:text-sky-400 shrink-0">套用 →</span>
                         </button>
                       </div>
                     </div>
@@ -486,7 +502,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                 if (groupPresets.length === 0) return null;
                 return (
                   <div key={group.key} className="space-y-1">
-                    <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-1">
                       {group.label}
                     </div>
                     <div className="grid grid-cols-1 gap-1">
@@ -585,7 +601,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                 }`}
               >
                 {/* Left: 32x32 Colored Icon Box + Step Number Badge */}
-                <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center font-mono text-xs font-black mt-0.5">
+                <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center font-mono text-xs font-semibold mt-0.5">
                   <div
                     className="bp-swatch flex h-8 w-8 items-center justify-center rounded-xl shadow-xs text-white"
                     style={{ backgroundColor: stepColor(step) }}
@@ -600,7 +616,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                       <DropIcon className="h-4 w-4" weight="fill" />
                     )}
                   </div>
-                  <span className="bp-badge absolute -bottom-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-900 dark:bg-white px-1 font-mono text-[9px] font-black text-white dark:text-slate-900 ring-2 ring-white dark:ring-slate-900">
+                  <span className="bp-badge absolute -bottom-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-slate-900 dark:bg-white px-1 font-mono text-[9px] font-semibold text-white dark:text-slate-900 ring-2 ring-white dark:ring-slate-900">
                     {index + 1}
                   </span>
                 </div>
@@ -609,7 +625,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                 <div className="min-w-0 flex-1 space-y-2">
                   {/* Row 1: Action Title + Interactive Paint Capsule Pill */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100">
+                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
                       {step.actionText}
                     </span>
 
@@ -851,7 +867,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                   {/* Technique Tip Card */}
                   {showTechniqueHints && preset?.nomokenTip && (
                     <div className="bp-dashed-box flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200/90 bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/20 rounded-xl px-2.5 py-1.5">
-                      <span className="shrink-0 text-amber-600 dark:text-amber-400 font-bold">💡</span>
+                      <LightbulbIcon className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" weight="duotone" />
                       <span>
                         <strong className="font-semibold text-amber-900 dark:text-amber-100">提示：</strong>
                         {preset.nomokenTip}

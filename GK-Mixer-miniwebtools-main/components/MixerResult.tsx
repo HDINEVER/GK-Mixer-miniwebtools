@@ -445,11 +445,11 @@ const MixerResult: React.FC<MixerResultProps> = ({ color, lang, colorSpace: colo
           <div className="px-1 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-1">
             <span>
               {lang === 'zh'
-                ? '🎯 颜色分解适合【高达 / GK 喷涂自调色玩家】，提供「有无全套色源漆」双方案'
-                : '🎯 Designed for Gundam/GK airbrush self-mixing (two schemes based on CMY source paint availability)'}
+                ? '颜色分解适合高达 / GK 喷涂自调色玩家，提供「有无全套色源漆」双方案'
+                : 'Designed for Gundam/GK airbrush self-mixing (two schemes based on CMY source paint availability)'}
             </span>
-            <span className="font-bold text-amber-600 dark:text-amber-400">
-              {lang === 'zh' ? '⚠️ 笔涂玩家仅供参考' : '⚠️ Brush painters: reference only'}
+            <span className="font-semibold text-amber-600 dark:text-amber-400">
+              {lang === 'zh' ? '笔涂玩家仅供参考' : 'Brush painters: reference only'}
             </span>
           </div>
         </div>

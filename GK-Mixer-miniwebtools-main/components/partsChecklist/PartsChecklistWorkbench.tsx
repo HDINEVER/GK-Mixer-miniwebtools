@@ -196,7 +196,7 @@ const FlyingTileParticle: React.FC<{
   return (
     <div
       ref={ref}
-      className="bp-flying-tile fixed left-0 top-0 z-[9998] pointer-events-none grid h-9 min-w-[36px] place-items-center px-2 font-mono text-xs font-black"
+      className="bp-flying-tile fixed left-0 top-0 z-[9998] pointer-events-none grid h-9 min-w-[36px] place-items-center px-2 font-mono text-xs font-semibold"
       style={{
         backgroundColor: item.colorHex,
         color: item.textColor,
@@ -1484,7 +1484,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               key={id}
               type="button"
               onClick={() => setSubMode(id)}
-              className={`bp-segmented-item inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition cursor-pointer whitespace-nowrap ${
+              className={`bp-segmented-item inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                 active
                   ? "bp-segmented-item-active bg-coral text-white shadow-sm"
                   : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -1528,7 +1528,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
           </span>
           <span className="text-slate-300 dark:text-slate-600">|</span>
           <span
-            className="font-mono font-black"
+            className="font-mono font-semibold"
             style={{ color: gradeInfo?.color ?? "#94A3B8" }}
             title="清板评分：基于平均每个部位横跨的板件数量计算"
           >
@@ -1577,7 +1577,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
           <PuzzlePieceIcon className="h-6 w-6" weight="bold" />
         </div>
         <div className="space-y-1">
-          <h4 className="text-sm font-black text-slate-900 dark:text-white">
+          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
             零版权 · 交互式取件表工作台
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
@@ -1588,7 +1588,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
           <button
             type="button"
             onClick={handleQuickInitAll}
-            className="bp-pill-active inline-flex items-center gap-1.5 rounded-full bg-coral hover:bg-coral/90 px-4 py-2 text-xs font-black text-white shadow-sm transition cursor-pointer"
+            className="bp-pill-active inline-flex items-center gap-1.5 rounded-full bg-coral hover:bg-coral/90 px-4 py-2 text-xs font-semibold text-white shadow-sm transition cursor-pointer"
           >
             <SparkleIcon className="h-3.5 w-3.5" weight="fill" />
             <span>一键初始化 A~N 板件 + 标准机甲部位</span>
@@ -1622,7 +1622,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
             <StackIcon className="h-4 w-4" weight="bold" />
           </span>
           <div>
-            <h3 className="text-xs font-black text-slate-900 dark:text-white leading-tight">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
               板件母池（Runner Pool）
             </h3>
             <p className="text-[10px] text-slate-400">
@@ -1686,7 +1686,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                 maxLength={1}
                 value={batchFrom}
                 onChange={(e) => setBatchFrom(e.target.value.toUpperCase())}
-                className="bp-input h-8 w-12 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-black uppercase text-slate-900 dark:text-white"
+                className="bp-input h-8 w-12 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold uppercase text-slate-900 dark:text-white"
               />
             </label>
             <span className="pb-1.5 text-xs font-bold text-slate-400">~</span>
@@ -1699,7 +1699,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                 maxLength={1}
                 value={batchTo}
                 onChange={(e) => setBatchTo(e.target.value.toUpperCase())}
-                className="bp-input h-8 w-12 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-black uppercase text-slate-900 dark:text-white"
+                className="bp-input h-8 w-12 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-mono text-xs font-semibold uppercase text-slate-900 dark:text-white"
               />
             </label>
             <label className="space-y-1">
@@ -1717,7 +1717,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
             </label>
             <button
               type="submit"
-              className="bp-pill-active h-8 rounded-lg bg-coral px-3 text-xs font-black text-white shadow-sm hover:brightness-110 transition cursor-pointer"
+              className="bp-pill-active h-8 rounded-lg bg-coral px-3 text-xs font-semibold text-white shadow-sm hover:brightness-110 transition cursor-pointer"
             >
               批量生成
             </button>
@@ -1786,7 +1786,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                 }
               >
                 <span
-                  className="bp-runner-chip-badge flex h-6 min-w-[24px] items-center justify-center px-1.5 font-mono text-xs font-black ring-1 ring-black/15 dark:ring-white/15 shadow-2xs transition group-hover:brightness-110"
+                  className="bp-runner-chip-badge flex h-6 min-w-[24px] items-center justify-center px-1.5 font-mono text-xs font-semibold ring-1 ring-black/15 dark:ring-white/15 shadow-2xs transition group-hover:brightness-110"
                   style={{
                     backgroundColor: runner.colorHex,
                     color: fg,
@@ -1819,7 +1819,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               weight="bold"
             />
             <div className="min-w-0">
-              <div className="truncate text-xs font-black text-slate-900 dark:text-white">
+              <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                 当前装填：{lockedRegion.title}
               </div>
               <div className="text-[10px] font-semibold text-accent">
@@ -1844,7 +1844,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span
-                className="bp-runner-chip-badge grid h-6 min-w-[26px] place-items-center px-1.5 font-mono text-xs font-black ring-1 ring-black/15 dark:ring-white/15 shrink-0"
+                className="bp-runner-chip-badge grid h-6 min-w-[26px] place-items-center px-1.5 font-mono text-xs font-semibold ring-1 ring-black/15 dark:ring-white/15 shrink-0"
                 style={{
                   backgroundColor: activeRunner.colorHex,
                   color: readableTextColor(activeRunner.colorHex),
@@ -2011,7 +2011,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                   <PaletteIcon className="h-4 w-4 text-coral shrink-0" weight="bold" />
-                  <span className="text-xs font-black text-slate-900 dark:text-white">
+                  <span className="text-xs font-semibold text-slate-900 dark:text-white">
                     {selectedNumbers.length > 0 && paintAssignScope === "selected"
                       ? `为「${activeRunner.id} 板 · 已选 #${summarizeSelectedNumbers(selectedNumbers)} (${selectedNumbers.length}件)」局部多色上色`
                       : `为「${activeRunner.id} 板」指派项目油漆上色`}
@@ -2068,7 +2068,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                       }`}
                     >
                       <span>
-                        🎯 仅已选零件 #{summarizeSelectedNumbers(selectedNumbers)} ({selectedNumbers.length}件)
+                        仅已选零件 #{summarizeSelectedNumbers(selectedNumbers)} ({selectedNumbers.length}件)
                       </span>
                     </button>
                     <button
@@ -2104,7 +2104,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               ) : (
                 <div className="bp-subcard bp-paint-scope-bar flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/75 dark:border-slate-700/75 bg-white/70 dark:bg-slate-900/50 px-2.5 py-1.5 text-[10px] text-slate-500 dark:text-slate-400">
                   <span>
-                    💡 <strong>万代多色成型板 / 同板分色：</strong>先在下方数字矩阵点选或滑动框选零件号（如 7~12），再点按色卡即可只为选中号码赋色。
+                    <strong>万代多色成型板 / 同板分色：</strong>先在下方数字矩阵点选或滑动框选零件号（如 7~12），再点按色卡即可只为选中号码赋色。
                   </span>
                 </div>
               )}
@@ -2112,7 +2112,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               {projectPaints.length === 0 ? (
                 <div className="bp-dashed-box rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 p-3.5 text-center space-y-2.5">
                   <div className="space-y-0.5">
-                    <p className="text-xs font-black text-slate-700 dark:text-slate-200">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                       当前工程尚未指派任何油漆色卡
                     </p>
                     <p className="text-[11px] text-slate-400">
@@ -2124,7 +2124,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                       <button
                         type="button"
                         onClick={onNavigateToPaintTab}
-                        className="bp-pill-active inline-flex items-center gap-1.5 rounded-xl bg-coral px-3 py-1.5 text-xs font-black text-white shadow-xs hover:brightness-110 transition cursor-pointer"
+                        className="bp-pill-active inline-flex items-center gap-1.5 rounded-xl bg-coral px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:brightness-110 transition cursor-pointer"
                       >
                         <PaletteIcon className="h-3.5 w-3.5" weight="bold" />
                         <span>前往「指派油漆详情」添加色卡 →</span>
@@ -2203,7 +2203,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                             style={{ backgroundColor: sw.hex }}
                           />
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1 text-[11px] font-black text-slate-900 dark:text-white truncate">
+                            <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 dark:text-white truncate">
                               <span>{localizedBrand(sw.brand, lang)}</span>
                               <span className="font-mono text-coral">
                                 {sw.code}
@@ -2217,7 +2217,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
 
                         <div className="shrink-0 text-right">
                           {isCurrentBound ? (
-                            <span className="bp-paint-bound-badge inline-flex items-center gap-0.5 rounded-md bg-coral px-1.5 py-0.5 text-[10px] font-black text-white">
+                            <span className="bp-paint-bound-badge inline-flex items-center gap-0.5 rounded-md bg-coral px-1.5 py-0.5 text-[10px] font-semibold text-white">
                               <CheckIcon className="h-2.5 w-2.5" weight="bold" />
                               <span>{isTargetingSelection ? "所选已用" : "当前主色"}</span>
                             </span>
@@ -2270,7 +2270,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                     />
                   )}
                   <span
-                    className="bp-stack-card relative inline-flex items-center gap-1.5 p-1 pl-2 font-mono text-xs font-black"
+                    className="bp-stack-card relative inline-flex items-center gap-1.5 p-1 pl-2 font-mono text-xs font-semibold"
                     style={{
                       backgroundColor: getRunnerPartColorHex(
                         activeRunner,
@@ -2282,7 +2282,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                     }}
                   >
                     <span>{activeRunner.id}</span>
-                    <span className="bp-stack-count px-1.5 py-0.5 text-[10px] font-black tabular-nums">
+                    <span className="bp-stack-count px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
                       {selectedNumbers.length}件
                     </span>
                   </span>
@@ -2309,7 +2309,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                   <button
                     type="button"
                     onClick={handleSendStackToLocked}
-                    className="bp-pill-active inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[11px] font-black text-white shadow-sm cursor-pointer"
+                    className="bp-pill-active inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm cursor-pointer"
                   >
                     <LightningIcon className="h-3 w-3" weight="fill" />
                     <span>飞入「{lockedRegion.title}」</span>
@@ -2389,7 +2389,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                   {isUsed && (
                     <span
                       aria-hidden
-                      className="bp-used-dot absolute right-0.5 top-0.5 inline-flex h-3 w-3 items-center justify-center rounded-[3px] bg-emerald-500 text-[8px] font-black leading-none text-white shadow-2xs ring-1 ring-black/20"
+                      className="bp-used-dot absolute right-0.5 top-0.5 inline-flex h-3 w-3 items-center justify-center rounded-[3px] bg-emerald-500 text-[8px] font-semibold leading-none text-white shadow-2xs ring-1 ring-black/20"
                     >
                       ✓
                     </span>
@@ -2403,7 +2403,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 leading-relaxed">
             <div className="inline-flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400">
-                <span className="bp-used-dot inline-flex h-3 w-3 items-center justify-center rounded-[3px] bg-emerald-500 text-[8px] font-black leading-none text-white ring-1 ring-black/20">
+                <span className="bp-used-dot inline-flex h-3 w-3 items-center justify-center rounded-[3px] bg-emerald-500 text-[8px] font-semibold leading-none text-white ring-1 ring-black/20">
                   ✓
                 </span>
                 <span>右上角绿标 = 该零件已分配至下方身体部位（悬停可看具体部位）</span>
@@ -2414,7 +2414,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               </span>
             </div>
             <span>
-              提示：按住数字可滑动连选；先点亮部位「🎯 装填」再点数字可连发飞入。
+              提示：按住数字可滑动连选；先点亮部位「装填」再点数字可连发飞入。
             </span>
           </div>
         </div>
@@ -2431,7 +2431,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
             <button
               type="button"
               onClick={() => setShowAddRegionMenu((v) => !v)}
-              className="bp-pill-active inline-flex items-center gap-1 rounded-full bg-slate-900 dark:bg-white px-3 py-1.5 text-xs font-black text-white dark:text-slate-900 shadow-sm transition cursor-pointer whitespace-nowrap"
+              className="bp-pill-active inline-flex items-center gap-1 rounded-full bg-slate-900 dark:bg-white px-3 py-1.5 text-xs font-semibold text-white dark:text-slate-900 shadow-sm transition cursor-pointer whitespace-nowrap"
             >
               <PlusIcon className="h-3.5 w-3.5" weight="bold" />
               <span>添加身体部位</span>
@@ -2753,7 +2753,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                           e.key === "Enter" && handleSaveRegionTitle(region.id)
                         }
                         autoFocus
-                        className="bp-input h-7 rounded-lg border border-coral bg-white dark:bg-slate-800 px-2 text-xs font-black text-slate-900 dark:text-white"
+                        className="bp-input h-7 rounded-lg border border-coral bg-white dark:bg-slate-800 px-2 text-xs font-semibold text-slate-900 dark:text-white"
                       />
                     ) : (
                       <button
@@ -2766,7 +2766,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                         title="点击修改部位名称"
                       >
                         <h4
-                          className={`truncate font-black text-slate-900 dark:text-white ${
+                          className={`truncate font-semibold text-slate-900 dark:text-white ${
                             isGallerySm
                               ? "text-xs"
                               : isGalleryLg
@@ -2894,7 +2894,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                 {selectedSegInRegion && (
                   <div className="bp-subcard flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 text-[11px] animate-fadeIn">
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="font-mono font-black text-slate-700 dark:text-slate-200 mr-1">
+                      <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 mr-1">
                         {selectedSegInRegion.runnerId}{" "}
                         {formatSegment(selectedSegInRegion)}：
                       </span>
@@ -3020,7 +3020,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                   )}
                   <button
                     type="submit"
-                    className={`bp-pill rounded-xl text-[11px] font-black transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`bp-pill rounded-xl text-[11px] font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                       isGallerySm ? "h-7 px-2.5" : "h-8 px-3"
                     } ${
                       isReplace
@@ -3064,7 +3064,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
             aria-checked={active}
             title={hint}
             onClick={() => handleSetGroupBy(id)}
-            className={`bp-segmented-item inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black transition cursor-pointer whitespace-nowrap ${
+            className={`bp-segmented-item inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
               active
                 ? "bp-segmented-item-active bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
                 : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -3168,7 +3168,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
         <button
           type="button"
           onClick={() => setPosterTwoCol(true)}
-          className={`bp-segmented-item inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black transition cursor-pointer ${
+          className={`bp-segmented-item inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
             posterTwoCol
               ? "bp-segmented-item-active bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
               : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -3181,7 +3181,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
         <button
           type="button"
           onClick={() => setPosterTwoCol(false)}
-          className={`bp-segmented-item inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black transition cursor-pointer ${
+          className={`bp-segmented-item inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
             !posterTwoCol
               ? "bp-segmented-item-active bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
               : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -3243,7 +3243,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               <ScissorsIcon className="h-4 w-4" weight="bold" />
             </span>
             <div className="min-w-0">
-              <h4 className="truncate text-xs font-black text-slate-900 dark:text-white">
+              <h4 className="truncate text-xs font-bold text-slate-900 dark:text-white">
                 剪件指挥台 · 视图与寻件
               </h4>
               <p className="truncate text-[10px] font-semibold text-slate-400">
@@ -3251,7 +3251,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               </p>
             </div>
           </div>
-          <span className="bp-badge shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-black tabular-nums text-emerald-600 dark:text-emerald-300">
+          <span className="bp-badge shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-300">
             {stats.cutCount}/{stats.partsCount} ({overallCutPct}%)
           </span>
         </div>
@@ -3299,14 +3299,14 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <LightningIcon className="h-4 w-4 text-amber-500 shrink-0" weight="fill" />
-              <h4 className="text-xs font-black text-slate-900 dark:text-white">
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white">
                 板件清板雷达
               </h4>
               <span className="text-[10px] font-bold text-slate-400">
                 （点选板件高亮左侧对应零件）
               </span>
             </div>
-            <span className="font-mono text-[11px] font-black tabular-nums text-emerald-600 dark:text-emerald-400">
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
               已清 {runnerSummary.clearedRunners}/{runnerSummary.usedRunners} 板
             </span>
           </div>
@@ -3317,8 +3317,8 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               <div className="flex items-center justify-between text-[10px] font-bold">
                 <span className="text-amber-700 dark:text-amber-300">
                   {stats.cutCount > 0
-                    ? "🔥 差几件即可清板收盒（优先剪完腾出桌面）："
-                    : "💡 最易清板 Top 4（总件数最少，可优先剪完收盒）："}
+                    ? "差几件即可清板收盒（优先剪完腾出桌面）："
+                    : "最易清板 Top 4（总件数最少，可优先剪完收盒）："}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3341,7 +3341,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                         title={`点击在左侧高亮 ${c.runnerId} 板全部零件`}
                       >
                         <span
-                          className="bp-capsule-tile grid h-5 min-w-[24px] shrink-0 place-items-center rounded px-1 font-mono text-[10px] font-black"
+                          className="bp-capsule-tile grid h-5 min-w-[24px] shrink-0 place-items-center rounded px-1 font-mono text-[10px] font-semibold"
                           style={{
                             backgroundColor: base,
                             color: readableTextColor(base),
@@ -3356,7 +3356,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                       <button
                         type="button"
                         onClick={() => handleSetRunnerCut(c.runnerId, true)}
-                        className="bp-pill shrink-0 rounded-md bg-emerald-500/15 hover:bg-emerald-500 hover:text-white px-1.5 py-0.5 text-[10px] font-black text-emerald-600 dark:text-emerald-300 transition cursor-pointer"
+                        className="bp-pill shrink-0 rounded-md bg-emerald-500/15 hover:bg-emerald-500 hover:text-white px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300 transition cursor-pointer"
                         title={`将 ${c.runnerId} 板全部零件标记为已剪完`}
                       >
                         清板
@@ -3385,7 +3385,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                   } ${c.isCleared ? "opacity-45" : ""}`}
                 >
                   <span
-                    className="bp-capsule-tile relative grid h-7 min-w-[30px] place-items-center overflow-hidden px-1.5 font-mono text-xs font-black"
+                    className="bp-capsule-tile relative grid h-7 min-w-[30px] place-items-center overflow-hidden px-1.5 font-mono text-xs font-semibold"
                     style={{
                       backgroundColor: base,
                       color: readableTextColor(base),
@@ -3425,7 +3425,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                       !focusedRunnerCard.isCleared
                     )
                   }
-                  className="bp-pill-active rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-black text-white cursor-pointer"
+                  className="bp-pill-active rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
                 >
                   {focusedRunnerCard.isCleared ? "撤销整板" : "✓ 整板剪完"}
                 </button>
@@ -3446,7 +3446,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
       {filledRegions.length > 0 && (
         <div className="bp-subcard-lg rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-black text-slate-900 dark:text-white">
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">
               部位速跳与整部位打勾
             </h4>
             <span className="font-mono text-[11px] font-bold tabular-nums text-slate-400">
@@ -3479,7 +3479,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                       <RegionIcon category={region.category} className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[11px] font-black text-slate-800 dark:text-slate-100">
+                      <div className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                         {region.title}
                       </div>
                       <div className="font-mono text-[10px] font-semibold text-slate-400 tabular-nums">
@@ -3490,7 +3490,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                   <button
                     type="button"
                     onClick={() => handleSetRegionCut(region.id, !isDone)}
-                    className={`bp-pill shrink-0 rounded-lg px-2 py-1 text-[10px] font-black transition cursor-pointer ${
+                    className={`bp-pill shrink-0 rounded-lg px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
                       isDone
                         ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/30"
                         : "bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-coral hover:text-white"
@@ -3517,7 +3517,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
               type="button"
               onClick={handleDownloadPoster}
               disabled={isExportingPoster}
-              className="bp-pill-active inline-flex items-center gap-1 rounded-full bg-coral px-3.5 py-1.5 text-[11px] font-black text-white shadow-sm disabled:opacity-50 cursor-pointer"
+              className="bp-pill-active inline-flex items-center gap-1 rounded-full bg-coral px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
             >
               <DownloadSimpleIcon className="h-3.5 w-3.5" weight="bold" />
               <span>{isExportingPoster ? "导出中…" : "导出当前长图"}</span>
@@ -3534,7 +3534,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
       <div className="bp-subcard-lg rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h4 className="text-xs font-black text-slate-900 dark:text-white">
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">
               海报排版与高清导出工作台
             </h4>
             <p className="mt-0.5 text-[11px] text-slate-400">
@@ -3547,7 +3547,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
           type="button"
           onClick={handleDownloadPoster}
           disabled={isExportingPoster}
-          className="bp-pill-active flex w-full items-center justify-center gap-2 rounded-xl bg-coral hover:bg-coral/90 py-2.5 px-4 text-xs font-black text-white shadow-sm disabled:opacity-50 cursor-pointer"
+          className="bp-pill-active flex w-full items-center justify-center gap-2 rounded-xl bg-coral hover:bg-coral/90 py-2.5 px-4 text-xs font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
         >
           <DownloadSimpleIcon className="h-4 w-4" weight="bold" />
           <span>
@@ -3590,7 +3590,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                       : "border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200"
                   }`}
                 >
-                  <div className="text-xs font-black">{opt.title}</div>
+                  <div className="text-xs font-semibold">{opt.title}</div>
                   <div className="text-[10px] font-semibold opacity-75">{opt.sub}</div>
                 </button>
               );
@@ -3608,7 +3608,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
 
       {/* 2. 海报标题与实拍作品封面设置 */}
       <div className="bp-subcard-lg rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-3">
-        <h4 className="text-xs font-black text-slate-900 dark:text-white">
+        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
           海报文案与实拍封面
         </h4>
         <div className="grid grid-cols-1 gap-2.5">
@@ -3714,12 +3714,12 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
       {/* 3. 清板难度诊断与板件色卡概览 */}
       <div className="bp-subcard-lg rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-2.5">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-black text-slate-900 dark:text-white">
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white">
             清板难度诊断与色卡统计
           </h4>
           {stats.grade && (
             <span
-              className="font-mono text-xs font-black"
+              className="font-mono text-xs font-semibold"
               style={{ color: gradeInfo?.color ?? "#94A3B8" }}
             >
               [{stats.grade}] {stats.cleanScore}分 · {gradeInfo?.label}
@@ -3746,7 +3746,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                   onClick={() => scrollToPosterRegion(region.id)}
                   className="bp-subcard flex items-center justify-between rounded-xl border border-slate-200/75 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 px-2.5 py-1.5 text-left hover:border-coral transition cursor-pointer"
                 >
-                  <span className="truncate text-[11px] font-black text-slate-800 dark:text-slate-100">
+                  <span className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                     {region.title}
                   </span>
                   <span className="shrink-0 font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
@@ -3825,7 +3825,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                 setUndoSnapshot(null);
                 setToast(null);
               }}
-              className="bp-pill ml-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-black text-amber-300 hover:bg-white/25 cursor-pointer"
+              className="bp-pill ml-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300 hover:bg-white/25 cursor-pointer"
             >
               {undoSnapshot.checklist ? "撤销导入" : "撤销覆盖"}
             </button>
@@ -3952,10 +3952,10 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                   color: readableTextColor(dragStack.colorHex),
                 }}
               >
-                <span className="font-mono text-sm font-black">
+                <span className="font-mono text-sm font-bold">
                   {dragStack.runnerId}
                 </span>
-                <span className="bp-stack-count px-1.5 py-0.5 font-mono text-[11px] font-black">
+                <span className="bp-stack-count px-1.5 py-0.5 font-mono text-[11px] font-semibold">
                   {dragStack.numbers.length}件
                 </span>
                 <span className="max-w-[140px] truncate font-mono text-xs font-bold opacity-85">
@@ -3963,7 +3963,7 @@ export const PartsChecklistWorkbench: React.FC<PartsChecklistWorkbenchProps> = (
                 </span>
               </div>
               {hoveredRegionId && (
-                <div className="bp-stack-hint mt-1.5 px-2.5 py-0.5 text-center text-[10px] font-black">
+                <div className="bp-stack-hint mt-1.5 px-2.5 py-0.5 text-center text-[10px] font-semibold">
                   松手放入「
                   {checklist.regions.find((r) => r.id === hoveredRegionId)?.title}
                   」

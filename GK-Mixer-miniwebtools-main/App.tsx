@@ -26,6 +26,7 @@ import {
   CheckCircle as CheckCircleIcon,
   PushPin as PushPinIcon,
   SidebarSimple as SidebarSimpleIcon,
+  WrenchIcon,
 } from '@phosphor-icons/react';
 import SettingsModal from './components/SettingsModal';
 import ProTabConfigPopover, {
@@ -67,6 +68,8 @@ import SwatchStudioControls from './components/SwatchStudioControls';
 import Loader from './components/Loader';
 import KeepAlivePanel from './components/KeepAlivePanel';
 import ErrorBoundary from './components/ErrorBoundary';
+import GlobalToastViewport from './components/GlobalToastViewport';
+import { toast } from './utils/toastBus';
 import {
   ColorData,
   AppMode,
@@ -186,7 +189,7 @@ const App: React.FC = () => {
   const [isSourceActionMenuOpen, setIsSourceActionMenuOpen] = useState(false);
   const [quickAssignColorId, setQuickAssignColorId] = useState<string | null>(null);
   const [pendingTonalSampleId, setPendingTonalSampleId] = useState<string | null>(null);
-  const [actionToast, setActionToast] = useState<string | null>(null);
+  // Unified global toast (delegated to utils/toastBus + GlobalToastViewport)
   const sourceActionMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -365,10 +368,7 @@ const App: React.FC = () => {
   }, [isSourceActionMenuOpen]);
 
   const showToast = useCallback((msg: string) => {
-    setActionToast(msg);
-    setTimeout(() => {
-      setActionToast((prev) => (prev === msg ? null : prev));
-    }, 2600);
+    toast(msg);
   }, []);
 
   // === iOS-style Navigation State ===
@@ -626,14 +626,14 @@ const App: React.FC = () => {
         handleSwitchDesktopTab('coloring');
         showToast(
           lang === 'zh'
-            ? '🌱 已切换至「新手引导模式」：① 模拟试色 ➔ ② 选现成漆/微调 ➔ ③ 涂装库归档'
-            : '🌱 Switched to Beginner Guided Workflow'
+            ? '已切换至新手引导模式：模拟试色 → 选漆微调 → 涂装库归档'
+            : 'Switched to Beginner Guided Workflow'
         );
       } else {
         showToast(
           lang === 'zh'
-            ? '🛠️ 已切换至「专业喷涂模式」：完整 8 步硬核工作流已展开'
-            : '🛠️ Switched to Pro Airbrush Workflow'
+            ? '已切换至专业喷涂模式：完整工作流已展开'
+            : 'Switched to Pro Airbrush Workflow'
         );
       }
     },
@@ -665,8 +665,8 @@ const App: React.FC = () => {
           handleSwitchDesktopTab('coloring');
           showToast(
             lang === 'zh'
-              ? `🎨 已恢复「${label || part.partName}」的模拟上色进度（${part.studioSession.regions.length} 个已涂区域 · ${part.studioSession.stagedSwatches.length} 个备选漆号）`
-              : '🎨 Restored previous coloring session'
+              ? `已恢复「${label || part.partName}」的上色进度（${part.studioSession.regions.length} 个已涂区域 · ${part.studioSession.stagedSwatches.length} 个备选漆号）`
+              : 'Restored previous coloring session'
           );
           return;
         }
@@ -679,8 +679,8 @@ const App: React.FC = () => {
         handleSwitchDesktopTab('coloring');
         showToast(
           lang === 'zh'
-            ? '🎨 该工程为旧版存档（无上色回溯数据），已载入工程图片作为底图继续试色；之后存入涂装库将自动保存可回溯进度'
-            : '🎨 Loaded project image into Color Studio'
+            ? '旧版存档无回溯数据，已载入原图继续试色，保存后将记录可回溯进度'
+            : 'Loaded project image into Color Studio'
         );
         return;
       }
@@ -688,8 +688,8 @@ const App: React.FC = () => {
       handleSwitchDesktopTab('coloring');
       showToast(
         lang === 'zh'
-          ? '✨ 已载入模型图像，请在右侧明度色板选色试涂'
-          : '✨ Loaded model image into Color Studio'
+          ? '已载入模型图像，请在右侧色板选色试涂'
+          : 'Loaded model image into Color Studio'
       );
     },
     [handleSwitchDesktopTab, lang, showToast, projects]
@@ -1406,8 +1406,8 @@ const App: React.FC = () => {
         : '';
     showToast(
       lang === 'zh'
-        ? `✅ 已将 ${brandLabel} ${paint.code}${extraSuffix} 指派给当前色卡`
-        : `✅ Assigned ${brandLabel} ${paint.code}${extraSuffix} to current swatch`
+        ? `已将 ${brandLabel} ${paint.code}${extraSuffix} 指派给当前色卡`
+        : `Assigned ${brandLabel} ${paint.code}${extraSuffix} to current swatch`
     );
   }, [selectedColorId, colorSpace, desktopTab, mobileMainTab, lang, showToast]);
 
@@ -1730,8 +1730,8 @@ const App: React.FC = () => {
           : '';
       showToast(
         lang === 'zh'
-          ? `✅ 已将 ${brandLabel} ${paint.code}${extraSuffix} 锁定至试色台色卡 (${target.hex})`
-          : `✅ Assigned ${brandLabel} ${paint.code}${extraSuffix} to sandbox swatch`
+          ? `已将 ${brandLabel} ${paint.code}${extraSuffix} 锁定至试色台色卡 (${target.hex})`
+          : `Assigned ${brandLabel} ${paint.code}${extraSuffix} to sandbox swatch`
       );
     },
     [selectedSandboxColor, sandboxColors, lang, handleAssignCatalogPaint, showToast]
@@ -1845,7 +1845,7 @@ const App: React.FC = () => {
         handleSwitchDesktopTab('studio');
         showToast(
           lang === 'zh'
-            ? `✅ 已更新涂装库「${targetProject.title} · ${targetPart.partName}」的上色进度与色卡 (${nodes.length}个)`
+            ? `已更新涂装库「${targetProject.title} · ${targetPart.partName}」的上色进度与色卡 (${nodes.length}个)`
             : `Updated project ${targetProject.title}`
         );
         return;
@@ -1874,7 +1874,7 @@ const App: React.FC = () => {
       handleSwitchDesktopTab('studio');
       showToast(
         lang === 'zh'
-          ? `✅ 已存入涂装库「${newProj.title}」(${nodes.length}个色卡)，可继续添加涂装工序、生成扫码名片或打包工程！`
+          ? `已存入涂装库「${newProj.title}」（${nodes.length} 个色卡）`
           : `Saved project ${newProj.title}`
       );
     },
@@ -2400,7 +2400,7 @@ const App: React.FC = () => {
           )
         ) : null
       ) : (
-        <header className="gk-app-header gk-header sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)] transition-all duration-300 bg-gradient-to-b from-white/90 via-white/65 to-transparent dark:from-slate-950/90 dark:via-slate-950/65 dark:to-transparent backdrop-blur-xl">
+        <header className="gk-app-header gk-header sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)] transition-colors duration-200 bg-gradient-to-b from-white/90 via-white/65 to-transparent dark:from-slate-950/90 dark:via-slate-950/65 dark:to-transparent backdrop-blur-xl">
           <div className="w-full px-3 md:px-4 h-12 flex justify-between items-center gap-3">
             <div className="flex items-center gap-2.5">
               <img
@@ -2442,27 +2442,33 @@ const App: React.FC = () => {
                 </div>
               ) : uiStyle === 'glisse' ? (
                 <div className="flex items-center gap-2">
-                  <h1 className="font-semibold text-slate-900 dark:text-white tracking-tight text-base sm:text-lg">
+                  <h1 className="font-semibold text-slate-900 dark:text-white tracking-tight text-base sm:text-lg leading-none">
                     GK-Mixer
                   </h1>
                   <Glass
                     variant="clear"
-                    className="hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-tight text-slate-700 dark:text-white/85"
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase text-slate-600 dark:text-white/80"
                   >
-                    Liquid Glass
+                    <span
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: 'var(--accent-color)' }}
+                    />
+                    <span>{IS_NIGHTWORKS_EDITION ? '夜之工坊' : 'Color Studio'}</span>
                   </Glass>
                 </div>
               ) : (
-                <>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-macaron-pink"></div>
-                    <div className="w-2.5 h-2.5 rounded-full bg-macaron-blue"></div>
-                    <div className="w-2.5 h-2.5 rounded-full bg-macaron-green"></div>
-                  </div>
-                  <h1 className="ml-0.5 font-bold text-slate-800 dark:text-slate-100 tracking-tight text-base sm:text-lg">
+                <div className="flex items-center gap-2">
+                  <h1 className="font-bold text-slate-800 dark:text-slate-100 tracking-tight text-base sm:text-lg leading-none">
                     GK-Mixer
                   </h1>
-                </>
+                  <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-slate-200/80 dark:border-slate-700/80 bg-white/75 dark:bg-slate-800/75 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase text-slate-500 dark:text-slate-400">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: 'var(--accent-color)' }}
+                    />
+                    <span>{IS_NIGHTWORKS_EDITION ? '夜之工坊' : 'Studio'}</span>
+                  </span>
+                </div>
               )}
             </div>
             
@@ -3412,8 +3418,9 @@ const App: React.FC = () => {
                               onClick={() => setShowAdvancedNavMenu(false)}
                             />
                             <div className="bp-subcard-lg absolute right-0 top-full mt-2 z-50 w-64 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-2xl space-y-1">
-                              <div className="px-2.5 py-1 text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                                🛠️ 进阶调色与取色工具
+                              <div className="px-2.5 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <WrenchIcon className="w-3 h-3 shrink-0" weight="regular" />
+                                <span>进阶调色与取色工具</span>
                               </div>
                               <button
                                 type="button"
@@ -3777,10 +3784,11 @@ const App: React.FC = () => {
                               {/* Right of Preview Image: 竖置摆放的试色台已上色备选色列 */}
                               <div className="w-full sm:w-[136px] xl:w-[148px] shrink-0 flex flex-col gap-1.5">
                                 <div className="flex items-center justify-between px-1">
-                                  <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                                    📌 试色台用色
+                                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider inline-flex items-center gap-1">
+                                    <PushPinIcon className="w-3 h-3 shrink-0 text-slate-400" weight="regular" />
+                                    <span>试色台用色</span>
                                   </span>
-                                  <span className="text-[10px] font-mono font-bold text-slate-400">
+                                  <span className="text-[10px] font-mono font-semibold text-slate-400">
                                     {sandboxColors.length} 项
                                   </span>
                                 </div>
@@ -3881,7 +3889,7 @@ const App: React.FC = () => {
                               setBeginnerOverrideHex(mixedHex.toUpperCase());
                               showToast(
                                 lang === 'zh'
-                                  ? `🧪 已将混合色 ${mixedHex} 发送至右侧匹配同色现成油漆`
+                                  ? `已将混合色 ${mixedHex} 发送至右侧匹配品牌漆`
                                   : `Sent mixed color ${mixedHex} to Brand Matcher`
                               );
                             }}
@@ -4194,7 +4202,7 @@ const App: React.FC = () => {
           handleSwitchDesktopTab('studio');
           showToast(
             lang === 'zh'
-              ? `✅ 已存入涂装库「${updatedOrNewProject.title || '涂装工程'}」，可继续添加工序、制作二维码名片或打包工程！`
+              ? `已存入涂装库「${updatedOrNewProject.title || '涂装工程'}」`
               : 'Saved part canvas to project'
           );
         }}
@@ -4297,23 +4305,8 @@ const App: React.FC = () => {
         }}
       />
 
-      {/* Floating Action Toast */}
-      {actionToast && (
-        uiStyle === 'glisse' ? (
-          <Glass
-            variant="clear"
-            className="gk-glisse-toast fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-slate-900 dark:text-white text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200"
-          >
-            <CheckCircleIcon className="w-4 h-4 text-accent flex-shrink-0" weight="fill" />
-            <span>{actionToast}</span>
-          </Glass>
-        ) : (
-          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full border-2 border-accent bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <CheckCircleIcon className="w-4 h-4 text-accent flex-shrink-0" weight="fill" />
-            <span>{actionToast}</span>
-          </div>
-        )
-      )}
+      {/* Unified Six-Theme Global Floating Toast Stack */}
+      <GlobalToastViewport />
 
       {/* 底部悬浮快捷 Dock (Mobile Floating Dock: 5 Core Tabs) */}
       <nav

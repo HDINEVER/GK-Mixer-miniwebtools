@@ -11,6 +11,8 @@ import {
 import { PaintProjectDetailView } from "./PaintProjectDetailView";
 import { ResponsiveSheet } from "./ResponsiveSheet";
 import { GlisseClearWrapper } from "./GlisseGlassBox";
+import MorphStateIcon from "./MorphStateIcon";
+import { toast } from "../utils/toastBus";
 import {
   createCoverThumbnail,
   exportGKMixArchive,
@@ -99,7 +101,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   }, [focusProjectId, onClearFocusProject]);
   const [isCategoryBarCollapsed, setIsCategoryBarCollapsed] = useState<boolean>(false);
   const [showFabMenu, setShowFabMenu] = useState<boolean>(false);
-  const [importToastMsg, setImportToastMsg] = useState<string | null>(null);
+  // Toast feedback unified via global toastBus
 
   // Modals state
   const [showNewProjectModal, setShowNewProjectModal] = useState<boolean>(false);
@@ -137,36 +139,10 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   const gkmixInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const customCoverInputRef = useRef<HTMLInputElement>(null);
-  const importToastTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (importToastTimerRef.current !== null) {
-        window.clearTimeout(importToastTimerRef.current);
-      }
-    };
-  }, []);
 
   const showImportToast = (msg: string) => {
-    if (importToastTimerRef.current !== null) {
-      window.clearTimeout(importToastTimerRef.current);
-    }
-    setImportToastMsg(msg);
-    importToastTimerRef.current = window.setTimeout(() => {
-      setImportToastMsg(null);
-      importToastTimerRef.current = null;
-    }, 4500);
+    toast.success(msg, { duration: 4200 });
   };
-
-  const importToastNode =
-    importToastMsg && typeof document !== "undefined"
-      ? createPortal(
-          <div className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[120] max-w-[92vw] rounded-full bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 px-4 py-2 text-xs font-extrabold shadow-2xl pointer-events-none truncate">
-            {importToastMsg}
-          </div>,
-          document.body
-        )
-      : null;
 
   const activeProject = projects.find((p) => p.id === activeProjectId) || null;
 
@@ -199,7 +175,6 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
           isMobileTopBarHidden={isMobileTopBarHidden}
           lang={lang}
         />
-        {importToastNode}
       </>
     );
   }
@@ -416,7 +391,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
             <button
               type="button"
               onClick={() => setLibraryMode("projects")}
-              className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+              className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                 libraryMode === "projects"
                   ? "bp-segmented-item-active bg-accent text-white shadow-sm"
                   : "text-[#334155] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -428,7 +403,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
             <button
               type="button"
               onClick={() => setLibraryMode("colors")}
-              className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+              className={`bp-segmented-item flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                 libraryMode === "colors"
                   ? "bp-segmented-item-active bg-accent text-white shadow-sm"
                   : "text-[#334155] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -556,32 +531,54 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
       {/* 2. Main Content Area: Projects Grid vs Single Color Swatches Grid */}
       {libraryMode === "projects" ? (
         filteredProjects.length === 0 ? (
-          <div className="bp-dashed-box rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 p-8 sm:p-10 text-center space-y-3">
-            <div className="bp-badge mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent">
-              <StackIcon className="h-6 w-6" weight="bold" />
+          <div className="gk-empty-plate bp-dashed-box relative rounded-3xl border border-dashed border-slate-300/85 dark:border-slate-700/85 bg-white/70 dark:bg-slate-900/45 px-6 py-10 sm:py-12 text-center">
+            <span className="gk-plate-corner gk-plate-corner-tl" aria-hidden="true" />
+            <span className="gk-plate-corner gk-plate-corner-tr" aria-hidden="true" />
+            <span className="gk-plate-corner gk-plate-corner-bl" aria-hidden="true" />
+            <span className="gk-plate-corner gk-plate-corner-br" aria-hidden="true" />
+
+            <div className="mb-3.5 flex items-center justify-center gap-1" aria-hidden="true">
+              <span
+                className="h-1 w-3 rounded-full opacity-40"
+                style={{ backgroundColor: "var(--accent-color)" }}
+              />
+              <span
+                className="h-1 w-5 rounded-full opacity-90"
+                style={{ backgroundColor: "var(--accent-color)" }}
+              />
+              <span
+                className="h-1 w-3 rounded-full opacity-25"
+                style={{ backgroundColor: "var(--accent-color)" }}
+              />
             </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-black text-slate-800 dark:text-slate-100">
+
+            <div className="bp-badge mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--accent-color)]/20 bg-[var(--accent-soft)] text-[var(--accent-color)]">
+              <StackIcon className="h-6 w-6" weight="duotone" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight">
                 当前分类暂无涂装工程
               </h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-                可在「混色台 - 拾色」制作色卡后保存至工程，或点击右下角「+」新建工程、扫码还原海报、导入 .gkmix 工程文件。
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                在模拟试色台或取色画布制作色卡后即可归档至此，或直接新建工程与导入 `.gkmix` 文件。
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowNewProjectModal(true)}
-                className="bp-pill-active rounded-full bg-accent hover:bg-accent-hover px-4 py-2 text-xs font-black text-white shadow-sm whitespace-nowrap cursor-pointer"
+                className="bp-pill-active inline-flex items-center gap-1.5 rounded-full bg-accent hover:bg-accent-hover px-4 py-2 text-xs font-semibold text-white shadow-sm whitespace-nowrap cursor-pointer"
               >
-                + 新建涂装工程
+                <PlusIcon className="h-3.5 w-3.5" weight="bold" />
+                <span>新建涂装工程</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowScanPosterModal(true)}
-                className="bp-pill rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
+                className="bp-pill inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
               >
-                海报扫码还原
+                <QrCodeIcon className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" weight="bold" />
+                <span>海报扫码还原</span>
               </button>
             </div>
           </div>
@@ -649,11 +646,11 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
 
                     {/* Top badges */}
                     <div className="absolute left-2 top-2 sm:left-3 sm:top-3 flex items-center gap-1 max-w-[calc(100%-44px)] overflow-hidden">
-                      <span className="bp-badge rounded-full bg-slate-900/75 backdrop-blur-md border border-white/15 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-white whitespace-nowrap shrink-0 tabular-nums">
+                      <span className="bp-badge rounded-full bg-slate-900/75 backdrop-blur-md border border-white/15 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-semibold text-white whitespace-nowrap shrink-0 tabular-nums">
                         {proj.parts.length} 个零件
                       </span>
                       {cat && (
-                        <span className="bp-badge hidden sm:inline-block rounded-full bg-accent/90 backdrop-blur-md px-2 py-0.5 text-[10px] font-bold text-white truncate">
+                        <span className="bp-badge hidden sm:inline-block rounded-full bg-accent/90 backdrop-blur-md px-2 py-0.5 text-[10px] font-semibold text-white truncate">
                           {cat.name}
                         </span>
                       )}
@@ -666,13 +663,13 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                           {allNodes.slice(0, 5).map((n) => (
                             <span
                               key={n.id}
-                              className="bp-dot inline-block h-3.5 w-3.5 sm:h-5 sm:w-5 rounded-full border border-white sm:border-2 shadow-xs shrink-0"
+                              className="bp-dot inline-block h-3.5 w-3.5 sm:h-5 sm:w-5 rounded-full border border-white/95 sm:border-2 shadow-xs shrink-0"
                               style={{ backgroundColor: n.hex }}
                               title={`${n.paintBrand} ${n.paintCode} ${n.paintName}`}
                             />
                           ))}
                         </div>
-                        <span className="font-mono text-[9px] sm:text-[10px] font-bold text-white/95 whitespace-nowrap shrink-0 tabular-nums">
+                        <span className="font-mono text-[9.5px] sm:text-[10px] font-semibold text-white/95 whitespace-nowrap shrink-0 tabular-nums">
                           {allNodes.length}款油漆
                         </span>
                       </div>
@@ -682,7 +679,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   {/* Card Info Footer */}
                   <div className="bp-top-divider bp-card-bottom rounded-b-2xl sm:rounded-b-3xl bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 flex flex-col justify-between gap-0.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
-                      <h4 className="truncate text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-accent transition">
+                      <h4 className="truncate text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-accent transition">
                         {proj.title}
                       </h4>
                       {cat && (
@@ -704,19 +701,51 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
         /* Single Color Swatches View (单色色卡) */
         <div className="space-y-3 pr-2 pb-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">
+            <span className="text-xs font-semibold text-slate-500 tabular-nums">
               共收藏 {filteredColors.length} 个单色色卡
             </span>
             <button
               type="button"
               onClick={() => setShowAddColorModal(true)}
-              className="bp-pill-active inline-flex items-center gap-1 rounded-full bg-coral px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs cursor-pointer"
+              className="bp-pill-active inline-flex items-center gap-1 rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs cursor-pointer"
             >
               <PlusIcon className="h-3.5 w-3.5" weight="bold" />
               <span>新增单色色卡</span>
             </button>
           </div>
 
+          {filteredColors.length === 0 ? (
+            <div className="gk-empty-plate bp-dashed-box relative rounded-3xl border border-dashed border-slate-300/85 dark:border-slate-700/85 bg-white/70 dark:bg-slate-900/45 px-6 py-10 text-center">
+              <span className="gk-plate-corner gk-plate-corner-tl" aria-hidden="true" />
+              <span className="gk-plate-corner gk-plate-corner-tr" aria-hidden="true" />
+              <span className="gk-plate-corner gk-plate-corner-bl" aria-hidden="true" />
+              <span className="gk-plate-corner gk-plate-corner-br" aria-hidden="true" />
+
+              <div className="mb-3 flex items-center justify-center gap-1" aria-hidden="true">
+                <span className="h-1 w-3 rounded-full opacity-40" style={{ backgroundColor: "var(--accent-color)" }} />
+                <span className="h-1 w-5 rounded-full opacity-90" style={{ backgroundColor: "var(--accent-color)" }} />
+                <span className="h-1 w-3 rounded-full opacity-25" style={{ backgroundColor: "var(--accent-color)" }} />
+              </div>
+
+              <div className="bp-badge mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--accent-color)]/20 bg-[var(--accent-soft)] text-[var(--accent-color)]">
+                <PaletteIcon className="h-5 w-5" weight="duotone" />
+              </div>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                当前分类暂无单色色卡
+              </h3>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                可在取色工作台点击收藏常用漆色，或手动录入自定义色卡
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowAddColorModal(true)}
+                className="bp-pill-active mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer"
+              >
+                <PlusIcon className="h-3.5 w-3.5" weight="bold" />
+                <span>新增单色色卡</span>
+              </button>
+            </div>
+          ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:grid-cols-[repeat(auto-fill,minmax(200px,230px))] md:gap-4">
             {filteredColors.map((item) => {
               const cat = categories.find((c) => c.id === item.categoryId);
@@ -726,7 +755,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   className="bp-project-card w-full md:max-w-[240px] rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs flex flex-col justify-between"
                 >
                   <div
-                    className="bp-bottom-divider h-20 md:h-24 w-full relative p-2 flex items-start justify-between"
+                    className="bp-swatch bp-bottom-divider h-20 md:h-24 w-full relative p-2 flex items-start justify-between"
                     style={{ backgroundColor: item.hex }}
                   >
                     {cat && (
@@ -760,21 +789,19 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                         onClick={() => {
                           navigator.clipboard?.writeText(item.hex);
                           setCopiedHex(item.hex);
+                          toast.success(`已复制色号 ${item.hex}`);
                           setTimeout(() => setCopiedHex(""), 1500);
                         }}
-                        className="bp-btn flex-1 flex items-center justify-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 py-1 md:h-8 md:py-0 text-[10px] md:text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200"
+                        className="bp-btn flex-1 flex items-center justify-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 py-1 md:h-8 md:py-0 text-[10px] md:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 cursor-pointer"
                       >
-                        {copiedHex === item.hex ? (
-                          <>
-                            <CheckIcon className="h-3 w-3 text-emerald-500" />
-                            <span>已复制</span>
-                          </>
-                        ) : (
-                          <>
-                            <CopyIcon className="h-3 w-3" />
-                            <span>复制</span>
-                          </>
-                        )}
+                        <MorphStateIcon
+                          active={copiedHex === item.hex}
+                          idle={<CopyIcon className="h-3 w-3" />}
+                          done={<CheckIcon className="h-3 w-3 text-emerald-500" weight="bold" />}
+                        />
+                        <span className={copiedHex === item.hex ? "text-emerald-600 dark:text-emerald-400" : ""}>
+                          {copiedHex === item.hex ? "已复制" : "复制"}
+                        </span>
                       </button>
                       {onSendColorToWorkbench && (
                         <button
@@ -793,10 +820,9 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
               );
             })}
           </div>
+          )}
         </div>
       )}
-
-      {importToastNode}
 
       {/* 3. Bottom-Right Floating Circular + Button (Unified 58x58 FAB, crisp high-contrast popover menu) */}
       <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-[65] overflow-visible">
@@ -806,8 +832,8 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
               className="fixed inset-0 z-40 bg-slate-950/12 dark:bg-black/30 backdrop-blur-[1px]"
               onClick={() => setShowFabMenu(false)}
             />
-            <div className="gk-fab-popover bp-subcard-lg absolute bottom-[72px] right-0 z-50 w-[284px] sm:w-[304px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2 shadow-[0_20px_48px_-12px_rgba(15,23,42,0.28)] space-y-1 animate-fadeIn">
-              <div className="px-2.5 pt-1 pb-1 text-[11px] font-black tracking-wide text-slate-400 dark:text-slate-500">
+            <div className="gk-fab-popover bp-subcard-lg absolute bottom-[72px] right-0 z-50 w-[284px] sm:w-[304px] rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2 shadow-[0_20px_48px_-12px_rgba(15,23,42,0.28)] space-y-1">
+              <div className="px-2.5 pt-1 pb-1 text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
                 新建与导入涂装库
               </div>
               <button
@@ -822,7 +848,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   <FolderPlusIcon className="h-[18px] w-[18px]" weight="bold" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                  <span className="block text-[13.5px] font-bold leading-snug text-slate-900 dark:text-white">
                     新建涂装工程
                   </span>
                   <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
@@ -842,7 +868,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   <QrCodeIcon className="h-[18px] w-[18px]" weight="bold" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                  <span className="block text-[13.5px] font-bold leading-snug text-slate-900 dark:text-white">
                     海报扫码 / gkm1 还原
                   </span>
                   <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
@@ -862,7 +888,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   <DownloadSimpleIcon className="h-[18px] w-[18px]" weight="bold" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                  <span className="block text-[13.5px] font-bold leading-snug text-slate-900 dark:text-white">
                     导入 .gkmix 工程包
                   </span>
                   <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
@@ -882,7 +908,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                   <TagIcon className="h-[18px] w-[18px]" weight="bold" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-black leading-snug text-slate-900 dark:text-white">
+                  <span className="block text-[13.5px] font-bold leading-snug text-slate-900 dark:text-white">
                     新建 / 管理分类
                   </span>
                   <span className="block text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400 truncate">
@@ -1284,7 +1310,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
                     <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       工程快捷操作
                     </div>
-                    <div className="truncate text-sm font-black text-slate-900 dark:text-white">
+                    <div className="truncate text-sm font-bold text-slate-900 dark:text-white">
                       {menuProject.title}
                     </div>
                   </div>

@@ -91,7 +91,7 @@ export const RunnerGroupCapsule: React.FC<RunnerGroupCapsuleProps> = ({
     >
       {!hideHead && (
       <span
-        className={`bp-capsule-head ${h} ${text} inline-flex min-w-[28px] items-center justify-center overflow-hidden pr-1.5 font-mono font-black tracking-tight leading-none select-none`}
+        className={`bp-capsule-head ${h} ${text} inline-flex min-w-[28px] items-center justify-center overflow-hidden pr-1.5 font-mono font-semibold tracking-tight leading-none select-none`}
         style={{ backgroundColor: headBg, color: headFg }}
         title={
           colorBands.length > 1
@@ -126,7 +126,7 @@ export const RunnerGroupCapsule: React.FC<RunnerGroupCapsuleProps> = ({
           <>
             <span className="relative">{formatSegment(seg)}</span>
             {badgeLabel && (
-              <sup className="relative -top-[0.45em] ml-[1px] text-[0.68em] font-black opacity-85">{badgeLabel}</sup>
+              <sup className="relative -top-[0.45em] ml-[1px] text-[0.68em] font-semibold opacity-85">{badgeLabel}</sup>
             )}
             {cut && (
               <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: CUT_SLASH }} />
@@ -297,7 +297,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
 
   const runnerLegendNode = checklist.runners.length > 0 && (
     <>
-      <div className="mt-3.5 flex items-center justify-between font-mono text-[10px] font-black">
+      <div className="mt-3.5 flex items-center justify-between font-mono text-[10px] font-semibold">
         <span className="text-[#A3A9B3]">RUNNER LAYOUT</span>
         <span className="font-sans font-semibold text-[#6B717C]">板件零件量分布（点击下方色块可筛选板件）</span>
       </div>
@@ -305,7 +305,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
         {checklist.runners.map((r) => (
           <div
             key={r.id}
-            className="grid min-w-0 place-items-center overflow-hidden border-r-2 border-black font-mono text-[9px] font-black last:border-r-0"
+            className="grid min-w-0 place-items-center overflow-hidden border-r-2 border-black font-mono text-[9px] font-semibold last:border-r-0"
             style={{
               width: `${(r.maxNumber / totalMax) * 100}%`,
               backgroundColor: r.colorHex,
@@ -322,12 +322,12 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
       </div>
 
       <div className="mt-3 flex items-center justify-between">
-        <span className="font-mono text-[10px] font-black text-[#A3A9B3]">RUNNERS</span>
+        <span className="font-mono text-[10px] font-semibold text-[#A3A9B3]">RUNNERS</span>
         {highlightRunnerId && onSelectHighlightRunner && (
           <button
             type="button"
             onClick={() => onSelectHighlightRunner(null)}
-            className="bp-pill rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-black text-amber-300 hover:bg-amber-400/30 cursor-pointer"
+            className="bp-pill rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300 hover:bg-amber-400/30 cursor-pointer"
           >
             正在高亮 {highlightRunnerId} 板 · 点击取消
           </button>
@@ -353,7 +353,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
               } ${isSelected ? "ring-2 ring-amber-400" : ""} ${isDimmed ? "opacity-40 hover:opacity-90" : ""}`}
             >
               <span
-                className="bp-capsule-tile grid h-6 min-w-[26px] place-items-center px-1.5 text-[11px] font-black font-mono"
+                className="bp-capsule-tile grid h-6 min-w-[26px] place-items-center px-1.5 text-[11px] font-semibold font-mono"
                 style={{ backgroundColor: r.colorHex, color: readableTextColor(r.colorHex) }}
               >
                 {r.id}
@@ -389,7 +389,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
               )}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="bp-poster-tag rounded-[4px] bg-[#E5322D] px-1.5 py-0.5 text-[10px] font-black leading-none">
+                  <span className="bp-poster-tag rounded-[4px] bg-[#E5322D] px-1.5 py-0.5 text-[10px] font-semibold leading-none">
                     取件表
                   </span>
                   <h3 className="truncate text-base font-black leading-tight sm:text-xl">{title}</h3>
@@ -413,7 +413,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
                     <>
                       <span className="text-[#2D323E]">·</span>
                       <span
-                        className="font-black"
+                        className="font-semibold"
                         style={{ color: grade?.color ?? "#A3A9B3" }}
                         title="根据平均每个部位需要横跨多少块板件寻件计算"
                       >
@@ -429,7 +429,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
               {showCutState && (
                 <div className="bp-poster-stat flex items-center gap-2 rounded-lg border border-[#22252E] bg-[#141722] px-2.5 py-1">
                   <span className="text-[10px] font-bold text-[#A3A9B3]">已剪</span>
-                  <span className="font-mono text-xs font-black tabular-nums text-emerald-300">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-emerald-300">
                     {stats.cutCount}/{stats.partsCount} ({overallPct}%)
                   </span>
                   <div className="bp-poster-progress hidden h-1.5 w-14 overflow-hidden rounded-full bg-[#1C1F28] sm:block">
@@ -514,7 +514,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
                   收起封面 · 一屏点按
                 </button>
               )}
-              <span className="font-mono text-[10px] font-black tracking-[0.2em] text-white/70">
+              <span className="font-mono text-[10px] font-semibold tracking-[0.2em] text-white/70">
                 GK MIXER
               </span>
             </div>
@@ -522,7 +522,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
 
           <div className={`relative px-4 sm:px-6 ${coverSrc ? "-mt-24 sm:-mt-28" : "pt-2"}`}>
             <div className="flex items-center gap-2.5">
-              <span className="bp-poster-tag rounded-[4px] bg-[#E5322D] px-2 py-1 text-xs font-black leading-none">
+              <span className="bp-poster-tag rounded-[4px] bg-[#E5322D] px-2 py-1 text-xs font-semibold leading-none">
                 取件表
               </span>
               <span className="font-mono text-[9px] font-bold leading-tight text-[#A3A9B3]">
@@ -547,7 +547,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
                 { label: "REGIONS", value: String(stats.regionsCount), sub: "部位数" },
               ].map((c) => (
                 <div key={c.label} className="bp-poster-stat rounded-xl border border-[#22252E] bg-[#11131A] px-3 py-2.5">
-                  <div className="font-mono text-[9px] font-black text-[#6B717C]">{c.label}</div>
+                  <div className="font-mono text-[9px] font-semibold text-[#6B717C]">{c.label}</div>
                   <div className="font-mono text-2xl font-black tabular-nums sm:text-3xl">{c.value}</div>
                   <div className="text-[10px] font-semibold text-[#7C828C]">{c.sub}</div>
                 </div>
@@ -557,7 +557,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
                 style={{ borderColor: grade ? `${grade.color}66` : "#22252E" }}
                 title="根据平均每个部位需要横跨多少块板件寻件计算：越集中分数越高"
               >
-                <div className="font-mono text-[9px] font-black text-[#6B717C]">CLEAN SCORE</div>
+                <div className="font-mono text-[9px] font-semibold text-[#6B717C]">CLEAN SCORE</div>
                 <div
                   className="font-mono text-2xl font-black tabular-nums sm:text-3xl"
                   style={{ color: grade?.color ?? "#6B717C" }}
@@ -619,7 +619,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
             <p className="text-xs font-bold text-[#A3A9B3]">
               {normalizedQuery
                 ? `未找到匹配「${searchQuery}」的部位或零件号`
-                : "全部部位零件均已剪完 🎉"}
+                : "全部部位零件均已剪完"}
             </p>
           </div>
         ) : (
@@ -663,7 +663,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
                     >
                       <RegionIcon category={region.category} className={twoColumnBody ? "h-4 w-4" : "h-5 w-5"} />
                     </span>
-                    <h4 className={`min-w-0 truncate font-black ${twoColumnBody ? "text-xs sm:text-sm" : "text-sm sm:text-base"}`}>
+                    <h4 className={`min-w-0 truncate font-bold ${twoColumnBody ? "text-xs sm:text-sm" : "text-sm sm:text-base"}`}>
                       {region.title}
                     </h4>
                     <span className="shrink-0 font-mono text-[10px] font-semibold text-[#6B717C] tabular-nums">
@@ -675,7 +675,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
                           type="button"
                           onClick={() => onSetRegionCut(region.id, !isDone)}
                           title={isDone ? "点击撤销本部位全部打勾" : "点击一键将本部位全部零件标记为已剪完"}
-                          className={`bp-poster-pct ml-auto shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-black tabular-nums transition cursor-pointer ${
+                          className={`bp-poster-pct ml-auto shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums transition cursor-pointer ${
                             isDone
                               ? "bg-emerald-400/20 text-emerald-300 hover:bg-emerald-400/30"
                               : "bg-white/5 text-[#A3A9B3] hover:bg-emerald-500/20 hover:text-emerald-200"
@@ -685,7 +685,7 @@ export const ChecklistPoster: React.FC<ChecklistPosterProps> = ({
                         </button>
                       ) : (
                         <span
-                          className={`bp-poster-pct ml-auto shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-black tabular-nums ${
+                          className={`bp-poster-pct ml-auto shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
                             isDone ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5 text-[#A3A9B3]"
                           }`}
                         >
@@ -820,7 +820,7 @@ const RunnerPickSections: React.FC<RunnerPickSectionsProps> = ({
                 <button
                   type="button"
                   onClick={() => focusRunner(nextOpen.runnerId)}
-                  className="bp-pill rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-black text-white hover:bg-white/20 cursor-pointer"
+                  className="bp-pill rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
                 >
                   下一块：{nextOpen.runnerId} →
                 </button>
@@ -864,7 +864,7 @@ const RunnerPickSections: React.FC<RunnerPickSectionsProps> = ({
                   } ${c.isCleared ? "opacity-45" : ""}`}
                 >
                   <span
-                    className="bp-capsule-tile relative grid h-6 min-w-[28px] place-items-center overflow-hidden px-1.5 font-mono text-[11px] font-black"
+                    className="bp-capsule-tile relative grid h-6 min-w-[28px] place-items-center overflow-hidden px-1.5 font-mono text-[11px] font-semibold"
                     style={{ backgroundColor: base, color: readableTextColor(base) }}
                   >
                     <span className="relative">{c.runnerId}</span>
@@ -875,7 +875,7 @@ const RunnerPickSections: React.FC<RunnerPickSectionsProps> = ({
                     />
                   </span>
                   {c.isCleared && (
-                    <span className="bp-capsule-sub grid place-items-center bg-emerald-500/25 px-1 text-[10px] font-black text-emerald-200">
+                    <span className="bp-capsule-sub grid place-items-center bg-emerald-500/25 px-1 text-[10px] font-semibold text-emerald-200">
                       ✓
                     </span>
                   )}
@@ -887,7 +887,7 @@ const RunnerPickSections: React.FC<RunnerPickSectionsProps> = ({
       )}
 
       {visibleCards.length === 0 && (
-        <p className="py-6 text-center text-xs font-semibold text-emerald-300">全部板件已清板 🎉</p>
+        <p className="py-6 text-center text-xs font-semibold text-emerald-300">全部板件已清板</p>
       )}
 
       <div
@@ -975,14 +975,14 @@ const RunnerPickCardView: React.FC<RunnerPickCardViewProps> = ({
       {/* 板件头 */}
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className="bp-poster-icon grid h-9 min-w-[40px] place-items-center rounded-lg px-2 font-mono text-base font-black"
+          className="bp-poster-icon grid h-9 min-w-[40px] place-items-center rounded-lg px-2 font-mono text-base font-bold"
           style={{ backgroundColor: base, color: fg }}
         >
           {card.runnerId}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <h4 className="text-xs font-black sm:text-sm">{card.runnerId} 板</h4>
+            <h4 className="text-xs font-bold sm:text-sm">{card.runnerId} 板</h4>
             <span className="text-[10px] font-semibold text-[#6B717C] tabular-nums">
               {card.partCount} 件 · 跨 {card.rows.length} 部位
             </span>
@@ -1000,7 +1000,7 @@ const RunnerPickCardView: React.FC<RunnerPickCardViewProps> = ({
               {mapVisible ? "收起图" : "号码图"}
             </button>
             <span
-              className={`bp-poster-pct rounded-full px-2 py-0.5 font-mono text-[10px] font-black tabular-nums ${
+              className={`bp-poster-pct rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
                 card.isCleared ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5 text-[#A3A9B3]"
               }`}
             >
@@ -1009,7 +1009,7 @@ const RunnerPickCardView: React.FC<RunnerPickCardViewProps> = ({
             <button
               type="button"
               onClick={() => onSetRunnerCut?.(card.runnerId, !card.isCleared)}
-              className={`bp-pill rounded-full px-2 py-0.5 text-[10px] font-black cursor-pointer ${
+              className={`bp-pill rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
                 card.isCleared
                   ? "bg-white/5 text-[#A3A9B3] hover:text-white"
                   : "bg-emerald-500 text-white hover:bg-emerald-400"
@@ -1052,7 +1052,7 @@ const RunnerPickCardView: React.FC<RunnerPickCardViewProps> = ({
                   type="button"
                   onClick={() => onSetPartsCut?.(st.refs, !done)}
                   title={`${card.runnerId}-${n} · ${st.regionTitles.join(" / ")} · ${st.cut}/${st.total} 件`}
-                  className={`bp-matrix-tile bp-matrix-cell relative inline-flex h-6 min-w-[24px] items-center justify-center overflow-hidden rounded-[5px] px-1 font-mono text-[10px] font-black leading-none tabular-nums transition cursor-pointer ${
+                  className={`bp-matrix-tile bp-matrix-cell relative inline-flex h-6 min-w-[24px] items-center justify-center overflow-hidden rounded-[5px] px-1 font-mono text-[10px] font-semibold leading-none tabular-nums transition cursor-pointer ${
                     done ? "opacity-35" : ""
                   } ${partial ? "ring-1 ring-amber-300" : ""}`}
                   style={{ backgroundColor: cellBg, color: cellFg }}
@@ -1081,7 +1081,7 @@ const RunnerPickCardView: React.FC<RunnerPickCardViewProps> = ({
                 <span className="bp-poster-icon grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#151820] text-[#E8EAEE]">
                   <RegionIcon category={row.category} className="h-3.5 w-3.5" />
                 </span>
-                <span className="min-w-0 truncate text-[11px] font-black">{row.regionTitle}</span>
+                <span className="min-w-0 truncate text-[11px] font-semibold">{row.regionTitle}</span>
                 <span className="shrink-0 font-mono text-[10px] font-semibold text-[#6B717C] tabular-nums">
                   {showCutState ? `${row.cutCount}/${row.partCount}` : row.partCount}
                 </span>

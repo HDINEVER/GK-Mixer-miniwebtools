@@ -30,6 +30,8 @@ import {
   loadUIStyle,
 } from "../utils/accentTheme";
 import { createAndCopyShareLink } from "../utils/shareLink";
+import { toast } from "../utils/toastBus";
+import MorphStateIcon from "./MorphStateIcon";
 import {
   isValidImageSrc,
   reconstructCompositeFromSession,
@@ -4568,14 +4570,19 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
         swatches,
       });
       if (res.rewardGranted && res.addedPoints > 0) {
-        setShareLinkToast(`🎉 分享链接已复制！首次分享已赠 +${res.addedPoints} AI 灵感点`);
+        const msg = `分享链接已复制，首次分享已赠 +${res.addedPoints} AI 灵感点`;
+        setShareLinkToast(msg);
+        toast.success(msg);
       } else {
-        setShareLinkToast("✓ 站内分享链接已复制（微信/X/Telegram 粘贴自带预览卡）");
+        const msg = "站内分享链接已复制（微信/X/Telegram 粘贴自带预览卡）";
+        setShareLinkToast(msg);
+        toast.success(msg);
       }
-      setTimeout(() => setShareLinkToast(null), 5000);
+      setTimeout(() => setShareLinkToast(null), 2600);
     } catch (err: any) {
-      setShareLinkToast(err?.message || "生成分享链接失败");
-      setTimeout(() => setShareLinkToast(null), 4000);
+      const errText = err?.message || "生成分享链接失败";
+      toast.error(errText);
+      setShareLinkToast(null);
     } finally {
       setIsCreatingShareLink(false);
     }
@@ -4585,13 +4592,14 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
     if (!qrPayloadStr) return;
     navigator.clipboard?.writeText(qrPayloadStr);
     setCopiedCode(true);
+    toast.success("已复制 gkm1 工程码，可直接发给模友导入");
     setTimeout(() => setCopiedCode(false), 1800);
   };
 
   const sectionTitle =
-    "text-[11px] font-black tracking-wide text-slate-600 dark:text-slate-300 uppercase";
+    "text-[11px] font-semibold tracking-wide text-slate-600 dark:text-slate-300 uppercase";
   const segItemClass = (active: boolean) =>
-    `bp-segmented-item inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-black transition cursor-pointer ${
+    `bp-segmented-item inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
       active
         ? "bp-segmented-item-active bg-[var(--accent-color)] text-white shadow-xs"
         : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -4625,7 +4633,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               <QrCodeIcon className="h-4 w-4" weight="bold" />
             </span>
             <div className="min-w-0 flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm sm:text-base font-black tracking-tight truncate">
+              <h3 className="text-sm sm:text-base font-bold tracking-tight truncate">
                 导出涂装名片
               </h3>
               <span className="bp-badge rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums">
@@ -4643,7 +4651,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                   onClose();
                   onOpenSwatchEditor();
                 }}
-                className="bp-btn gk-btn-secondary hidden sm:inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-black text-slate-700 dark:text-slate-100 hover:bg-slate-50 transition cursor-pointer"
+                className="bp-btn gk-btn-secondary hidden sm:inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-semibold text-slate-700 dark:text-slate-100 hover:bg-slate-50 transition cursor-pointer"
                 title="返回色卡排版工作台调整扩边与色卡位置"
               >
                 <SlidersHorizontalIcon className="h-3.5 w-3.5 text-accent" weight="bold" />
@@ -4674,10 +4682,10 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
             <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-slate-50/85 dark:bg-slate-950/55 border-b border-slate-200/85 dark:border-slate-800">
               <div className="flex items-center gap-1.5 shrink-0 pr-2 border-r border-slate-200/90 dark:border-slate-700/80">
                 <StackIcon className="h-3.5 w-3.5 text-[var(--accent-color)] shrink-0" weight="bold" />
-                <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                   切换导出零件
                 </span>
-                <span className="rounded-md bg-slate-200/75 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-600 dark:text-slate-300 tabular-nums">
+                <span className="rounded-md bg-slate-200/75 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                   {currentIdx + 1}/{project.parts.length}
                 </span>
               </div>
@@ -4717,7 +4725,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       </span>
                       <span className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className={`font-mono text-[10px] font-black ${
+                          className={`font-mono text-[10px] font-semibold ${
                             isCur ? "text-[var(--accent-color)]" : "text-slate-400 dark:text-slate-500"
                           }`}
                         >
@@ -4732,7 +4740,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                         </span>
                         {has25d ? (
                           <span
-                            className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 font-mono text-[9px] font-black text-emerald-700 dark:text-emerald-300"
+                            className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-emerald-700 dark:text-emerald-300"
                             title="已保存 2.5D 视差图层"
                           >
                             2.5D
@@ -4807,7 +4815,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                   >
                     <span className="flex items-center justify-between gap-1.5 w-full">
                       <span
-                        className={`font-mono text-xs font-black tracking-wide truncate ${
+                        className={`font-mono text-xs font-semibold tracking-wide truncate ${
                           active
                             ? "text-[var(--accent-color)]"
                             : "text-slate-900 dark:text-white"
@@ -4879,7 +4887,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     type="button"
                     onClick={() => zoomPreviewTo(previewScale - 0.25)}
                     disabled={previewScale <= 0.5}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded text-sm font-black text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 cursor-pointer"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 cursor-pointer"
                     title="缩小预览"
                     aria-label="缩小预览"
                   >
@@ -4888,7 +4896,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                   <button
                     type="button"
                     onClick={resetPreviewViewport}
-                    className="px-2 h-7 font-mono text-[11px] font-black text-slate-700 dark:text-slate-200 hover:text-[var(--accent-color)] tabular-nums cursor-pointer"
+                    className="px-2 h-7 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-[var(--accent-color)] tabular-nums cursor-pointer"
                     title="点击复位 100% 视图"
                   >
                     {Math.round(previewScale * 100)}%
@@ -4897,7 +4905,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     type="button"
                     onClick={() => zoomPreviewTo(previewScale + 0.25)}
                     disabled={previewScale >= 4.0}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded text-sm font-black text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 cursor-pointer"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 cursor-pointer"
                     title="放大预览"
                     aria-label="放大预览"
                   >
@@ -5159,7 +5167,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
             <div className="bp-subcard rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className={sectionTitle}>画面色卡大小</span>
-                <span className="bp-badge rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[11px] font-black text-accent tabular-nums">
+                <span className="bp-badge rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
                   {Math.round((swatchSettings.cardScale || 1) * 100)}%
                 </span>
               </div>
@@ -5211,12 +5219,12 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className={sectionTitle}>Nano Banana 3 拆层引擎</span>
                       {(parallaxHeroLayer || parallaxBgLayer || parallaxNormalLayer) && (
-                        <span className="bp-badge rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-black text-emerald-700 dark:text-emerald-300 shrink-0">
+                        <span className="bp-badge rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
                           已存本地
                         </span>
                       )}
                     </div>
-                    <span className="bp-badge rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-700 dark:text-amber-300 shrink-0">
+                    <span className="bp-badge rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:text-amber-300 shrink-0">
                       {banana3RuntimeAuth.byokReady
                         ? "BYOK 自有 Key"
                         : parallaxWalletCredits !== null
@@ -5248,7 +5256,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     type="button"
                     disabled={!parallaxBaseArtSrc || Boolean(parallaxBusyTask)}
                     onClick={handleRunBanana3DualSplit}
-                    className="bp-btn gk-btn-primary w-full inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-black text-white disabled:opacity-45 cursor-pointer"
+                    className="bp-btn gk-btn-primary w-full inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-white disabled:opacity-45 cursor-pointer"
                   >
                     {parallaxBusyTask === "dual" ? (
                       <CircleNotchIcon className="h-4 w-4 animate-spin" />
@@ -5325,7 +5333,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1 px-0.5">
-                          <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 truncate">
+                          <span className="text-[10px] font-semibold text-slate-800 dark:text-slate-100 truncate">
                             {slot.title}
                           </span>
                           <span
@@ -5493,7 +5501,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       {/* System Font & Local Font File Selector */}
                       <div className="rounded-xl border border-slate-200/85 dark:border-slate-700/85 bg-slate-50/70 dark:bg-slate-800/45 p-2 space-y-2">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-slate-600 dark:text-slate-300">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                             <TextTIcon className="h-3.5 w-3.5 text-[var(--accent-color)]" weight="bold" />
                             <span>铭牌字体</span>
                           </span>
@@ -5613,7 +5621,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                                 <button
                                   type="button"
                                   onClick={() => handleSelectSystemFontFamily(systemFontSearch.trim())}
-                                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded bg-[var(--accent-color)] px-1.5 py-0.5 text-[9px] font-black text-white cursor-pointer"
+                                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded bg-[var(--accent-color)] px-1.5 py-0.5 text-[9px] font-semibold text-white cursor-pointer"
                                 >
                                   应用
                                 </button>
@@ -5706,7 +5714,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         视差景深强度
                       </span>
-                      <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums">
+                      <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums">
                         {parallaxDepth.toFixed(2)}x
                       </span>
                     </div>
@@ -5728,7 +5736,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         实时 3D 点光源打光
                       </span>
-                      <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums">
+                      <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums">
                         {Math.round(parallaxRelight * 100)}%
                       </span>
                     </div>
@@ -5776,7 +5784,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         3D 倾斜最大角度
                       </span>
-                      <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums">
+                      <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums">
                         {parallaxTiltMax}°
                       </span>
                     </div>
@@ -5864,7 +5872,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                           key={fc.id}
                           type="button"
                           onClick={() => setHoloFoilColor(fc.color)}
-                          className={`inline-flex items-center justify-center gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] font-black whitespace-nowrap transition cursor-pointer ${
+                          className={`inline-flex items-center justify-center gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                             active
                               ? "border-2 border-[var(--accent-color)] bg-[var(--accent-soft)] text-slate-900 dark:text-white"
                               : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
@@ -5937,7 +5945,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                       全息激光强度 (Intensity)
                     </span>
-                    <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                    <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                       {Math.round(holoIntensity * 100)}%
                     </span>
                   </div>
@@ -5959,7 +5967,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                       全息纹理密度 (Scale)
                     </span>
-                    <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                    <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                       {holoScale.toFixed(1)}×
                     </span>
                   </div>
@@ -5982,7 +5990,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         边框碎钻闪光
                       </span>
-                      <span className="font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                      <span className="font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {Math.round(holoEdgeSparkle * 100)}%
                       </span>
                     </div>
@@ -6004,7 +6012,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         闪卡金属边宽
                       </span>
-                      <span className="font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                      <span className="font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {holoFrame.toFixed(1)}%
                       </span>
                     </div>
@@ -6028,7 +6036,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         高光反光强度
                       </span>
-                      <span className="font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                      <span className="font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {Math.round(holoGlare * 100)}%
                       </span>
                     </div>
@@ -6048,7 +6056,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         3D 悬停倾角
                       </span>
-                      <span className="font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                      <span className="font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                         {holoTiltMax}°
                       </span>
                     </div>
@@ -6126,7 +6134,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                           名片界面风格
                         </span>
                         {isSyncedToWeb ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-black text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             已同步当前网页
                           </span>
@@ -6134,7 +6142,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                           <button
                             type="button"
                             onClick={() => handleSelectPosterUiStyle(liveWebUi, false)}
-                            className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[9px] font-black text-[var(--accent-color)] hover:opacity-85 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[9px] font-semibold text-[var(--accent-color)] hover:opacity-85 transition cursor-pointer"
                             title="恢复与当前网页一致的 UI 风格"
                           >
                             <ArrowsClockwiseIcon className="h-2.5 w-2.5" weight="bold" />
@@ -6243,7 +6251,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                     <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                       {cornerStyle === "chamfer" ? "倒角切边大小" : "圆角弧度大小"}
                     </span>
-                    <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                    <span className="bp-badge rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
                       {cornerRadius}px
                     </span>
                   </div>
@@ -6302,7 +6310,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
             <div className="bp-subcard rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 space-y-2">
               <span className={`${sectionTitle} block pb-0.5`}>卡片内容显示</span>
               <ToggleRow
-                label="🎨 使用的油漆"
+                label="使用的油漆"
                 hint={`${part.nodes.length} 款 · 明暗三阶色卡`}
                 checked={showPaintsSection}
                 onChange={setShowPaintsSection}
@@ -6316,13 +6324,13 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 />
               )}
               <ToggleRow
-                label="🛠️ 涂装工序"
+                label="涂装工序"
                 hint={`${part.steps.length} 步 · 工作流卡片`}
                 checked={showStepsFlowchart}
                 onChange={setShowStepsFlowchart}
               />
               <ToggleRow
-                label="📱 二维码数字名片"
+                label="二维码数字名片"
                 hint="工程信息 + 扫码还原"
                 checked={showQrCard}
                 onChange={setShowQrCard}
@@ -6350,20 +6358,17 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
           <button
             type="button"
             onClick={handleCopyPayload}
-            className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-black text-slate-700 dark:text-slate-100 hover:bg-slate-100 transition cursor-pointer"
+            className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-semibold text-slate-700 dark:text-slate-100 hover:bg-slate-100 transition cursor-pointer"
             title="复制 gkm1: 工程码字符串"
           >
-            {copiedCode ? (
-              <>
-                <CheckIcon className="h-4 w-4 text-emerald-600" weight="bold" />
-                <span className="text-emerald-600">已复制工程码</span>
-              </>
-            ) : (
-              <>
-                <CopyIcon className="h-4 w-4" weight="bold" />
-                <span>复制 gkm1 工程码</span>
-              </>
-            )}
+            <MorphStateIcon
+              active={copiedCode}
+              idle={<CopyIcon className="h-4 w-4" weight="bold" />}
+              done={<CheckIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" weight="bold" />}
+            />
+            <span className={copiedCode ? "text-emerald-600 dark:text-emerald-400" : ""}>
+              {copiedCode ? "已复制工程码" : "复制 gkm1 工程码"}
+            </span>
           </button>
           <div className="flex flex-wrap items-center gap-2">
             {stylePreset === "parallax" && (
@@ -6371,7 +6376,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 type="button"
                 onClick={handleExportParallaxHtml}
                 disabled={!parallaxBaseArtSrc || Boolean(parallaxBusyTask)}
-                className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-indigo-400/50 bg-indigo-50 dark:bg-indigo-950/60 px-3.5 text-xs font-black text-indigo-700 dark:text-indigo-200 disabled:opacity-40 transition cursor-pointer"
+                className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-indigo-400/50 bg-indigo-50 dark:bg-indigo-950/60 px-3.5 text-xs font-semibold text-indigo-700 dark:text-indigo-200 disabled:opacity-40 transition cursor-pointer"
                 title="导出单文件离线可交互 2.5D 视差卡片（支持鼠标/触控/陀螺仪与点光源开关）"
               >
                 <GlobeIcon className="h-4 w-4 text-indigo-600 dark:text-indigo-300" weight="bold" />
@@ -6386,7 +6391,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                   (stylePreset === "parallax" ? !parallaxBaseArtSrc : !posterDataUrl || isGenerating) ||
                   isRecordingVideo
                 }
-                className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-amber-50 dark:bg-amber-950/60 px-3.5 text-xs font-black text-amber-800 dark:text-amber-200 disabled:opacity-40 transition cursor-pointer"
+                className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-amber-50 dark:bg-amber-950/60 px-3.5 text-xs font-semibold text-amber-800 dark:text-amber-200 disabled:opacity-40 transition cursor-pointer"
                 title="将当前带动态特效的名片录制导出为 4秒 动态视频"
               >
                 <FilmStripIcon className="h-4 w-4 text-amber-600" weight="bold" />
@@ -6410,17 +6415,21 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
                 (stylePreset === "parallax" ? !parallaxBaseArtSrc : !posterDataUrl || isGenerating) ||
                 isCreatingShareLink
               }
-              className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-coral/50 bg-coral/10 px-3.5 text-xs font-black text-coral hover:bg-coral/15 disabled:opacity-40 transition cursor-pointer"
+              className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-coral/50 bg-coral/10 px-3.5 text-xs font-semibold text-coral hover:bg-coral/15 disabled:opacity-40 transition cursor-pointer"
               title="生成带 OG 预览图的站内分享链接（首次分享赠 +5 AI 灵感点）"
             >
               {isCreatingShareLink ? (
                 <CircleNotchIcon className="h-4 w-4 animate-spin" />
               ) : (
-                <LinkSimpleIcon className="h-4 w-4" weight="bold" />
+                <MorphStateIcon
+                  active={Boolean(shareLinkToast)}
+                  idle={<LinkSimpleIcon className="h-4 w-4" weight="bold" />}
+                  done={<CheckIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" weight="bold" />}
+                />
               )}
-              <span>
+              <span className={shareLinkToast ? "text-emerald-600 dark:text-emerald-400" : ""}>
                 {shareLinkToast
-                  ? shareLinkToast
+                  ? "已复制分享链接"
                   : isCreatingShareLink
                   ? "生成分享链接…"
                   : "复制分享链接 (+5点)"}
@@ -6430,7 +6439,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               type="button"
               onClick={handleSharePoster}
               disabled={stylePreset === "parallax" ? !parallaxBaseArtSrc : !posterDataUrl || isGenerating}
-              className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-black text-slate-700 dark:text-slate-100 disabled:opacity-40 transition cursor-pointer"
+              className="bp-btn gk-btn-secondary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-100 disabled:opacity-40 transition cursor-pointer"
             >
               <ShareNetworkIcon className="h-4 w-4" weight="bold" />
               <span>系统分享</span>
@@ -6439,7 +6448,7 @@ export const ProjectSharePosterModal: React.FC<ProjectSharePosterModalProps> = (
               type="button"
               onClick={handleDownloadPoster}
               disabled={stylePreset === "parallax" ? !parallaxBaseArtSrc : !posterDataUrl || isGenerating}
-              className="bp-btn gk-btn-primary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-900 bg-accent px-4 text-xs font-black text-white disabled:opacity-40 transition cursor-pointer"
+              className="bp-btn gk-btn-primary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-900 bg-accent px-4 text-xs font-semibold text-white disabled:opacity-40 transition cursor-pointer"
             >
               <DownloadSimpleIcon className="h-4 w-4" weight="bold" />
               <span>

@@ -1094,6 +1094,8 @@ export const ParallaxCardStage: React.FC<ParallaxCardStageProps> = ({
     }
 
     const particleBuf = new Float32Array(PARTICLE_COUNT * 4);
+    let lastFrameTime = 0;
+    let lastShadowCss = "";
 
     const renderFrame = (now: number) => {
       const st = glStateRef.current;
@@ -1103,6 +1105,9 @@ export const ParallaxCardStage: React.FC<ParallaxCardStageProps> = ({
       const p = livePropsRef.current;
       const ptr = pointerRef.current;
       const t = now * 0.001;
+      // Frame-rate-independent dt (keeps identical damping velocity across 60Hz, 120Hz ProMotion & 240Hz)
+      const dt = lastFrameTime > 0 ? Math.min(0.05, Math.max(0.001, (now - lastFrameTime) * 0.001)) : 1 / 60;
+      lastFrameTime = now;
 
       const wantElevated = ptr.active || p.idleSway;
       const goalLift = wantElevated ? 1 : 0;
@@ -1123,12 +1128,14 @@ export const ParallaxCardStage: React.FC<ParallaxCardStageProps> = ({
         goalLy = 0.28;
       }
 
-      // Smooth spring-like easing for tilt, lift, AND 3D point-light position (zero light teleport/jitter)
-      ptr.vx += (goalX - ptr.vx) * 0.13;
-      ptr.vy += (goalY - ptr.vy) * 0.13;
-      ptr.curLx += (goalLx - ptr.curLx) * 0.13;
-      ptr.curLy += (goalLy - ptr.curLy) * 0.13;
-      ptr.lift += (goalLift - ptr.lift) * 0.12;
+      // Exponential dt-normalized damping (equivalent to 0.13 / 0.12 per 60Hz frame, never 2x twitchy on 120Hz)
+      const posAlpha = 1 - Math.exp(-8.35 * dt);
+      const liftAlpha = 1 - Math.exp(-7.67 * dt);
+      ptr.vx += (goalX - ptr.vx) * posAlpha;
+      ptr.vy += (goalY - ptr.vy) * posAlpha;
+      ptr.curLx += (goalLx - ptr.curLx) * posAlpha;
+      ptr.curLy += (goalLy - ptr.curLy) * posAlpha;
+      ptr.lift += (goalLift - ptr.lift) * liftAlpha;
 
       if (Math.abs(goalX - ptr.vx) < 0.0006) ptr.vx = goalX;
       if (Math.abs(goalY - ptr.vy) < 0.0006) ptr.vy = goalY;
@@ -1136,7 +1143,7 @@ export const ParallaxCardStage: React.FC<ParallaxCardStageProps> = ({
       if (Math.abs(goalLy - ptr.curLy) < 0.0006) ptr.curLy = goalLy;
       if (Math.abs(goalLift - ptr.lift) < 0.0008) ptr.lift = goalLift;
 
-      // Update GPU compositor transform without touching layout properties
+      // Update GPU compositor transform without touching layout properties; only mutate boxShadow when rounded value changes
       if (cardRef.current) {
         const rx = (-ptr.vy * p.tiltMax * ptr.lift).toFixed(2);
         const ry = (ptr.vx * p.tiltMax * ptr.lift).toFixed(2);
@@ -1145,7 +1152,11 @@ export const ParallaxCardStage: React.FC<ParallaxCardStageProps> = ({
         const shadowBlur = Math.round(28 + 30 * ptr.lift);
         const shadowY = Math.round(14 + 18 * ptr.lift);
         const shadowAlpha = (0.3 + 0.24 * ptr.lift).toFixed(2);
-        cardRef.current.style.boxShadow = `0 ${shadowY}px ${shadowBlur}px -12px rgba(10, 15, 30, ${shadowAlpha}), 0 0 0 1px rgba(255, 255, 255, ${(0.18 + 0.16 * ptr.lift).toFixed(2)})`;
+        const nextShadowCss = `0 ${shadowY}px ${shadowBlur}px -12px rgba(10, 15, 30, ${shadowAlpha}), 0 0 0 1px rgba(255, 255, 255, ${(0.18 + 0.16 * ptr.lift).toFixed(2)})`;
+        if (nextShadowCss !== lastShadowCss) {
+          lastShadowCss = nextShadowCss;
+          cardRef.current.style.boxShadow = nextShadowCss;
+        }
       }
 
       if (canvas.width !== p.cw || canvas.height !== p.ch) {
@@ -1189,6 +1200,8 @@ export const ParallaxCardStage: React.FC<ParallaxCardStageProps> = ({
 
       if (!isSettled) {
         st.rafId = requestAnimationFrame(renderFrame);
+      } else {
+        lastFrameTime = 0;
       }
     };
 

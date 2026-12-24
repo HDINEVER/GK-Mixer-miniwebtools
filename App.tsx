@@ -2252,8 +2252,13 @@ const App: React.FC = () => {
   }, [handleSwitchDesktopTab]);
 
   useEffect(() => {
+    let lastScrolled = window.scrollY > 8;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 8);
+      const next = window.scrollY > 8;
+      if (next !== lastScrolled) {
+        lastScrolled = next;
+        setIsScrolled(next);
+      }
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);

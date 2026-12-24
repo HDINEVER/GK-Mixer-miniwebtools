@@ -2544,15 +2544,36 @@ export const ShoulderPad3DStudio: React.FC<ShoulderPad3DStudioProps> = ({
     ro.observe(container);
 
     let animId = 0;
+    let isVisible = true;
     const animate = () => {
+      if (!isVisible || document.hidden) {
+        animId = 0;
+        return;
+      }
       animId = requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
     };
-    animate();
+    const startLoop = () => {
+      if (!animId && isVisible && !document.hidden) {
+        animId = requestAnimationFrame(animate);
+      }
+    };
+    const io = new IntersectionObserver((entries) => {
+      isVisible = entries.some((entry) => entry.isIntersecting);
+      if (isVisible) startLoop();
+    });
+    io.observe(container);
+    const onVisibilityChange = () => {
+      if (!document.hidden) startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       ro.disconnect();
       controls.removeEventListener("change", handleControlsChange);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);

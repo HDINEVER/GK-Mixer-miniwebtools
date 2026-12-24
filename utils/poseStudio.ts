@@ -34,10 +34,13 @@ export interface PosePresetDef {
   tierLabel: string;
   spineShape: string;
   silhouetteLabel: string;
+  shortDesc: string;
   desc: string;
   defaultCamera: PoseCameraAngleId;
   defaultGrounding: PoseGroundingId;
   defaultFx: PoseFxId;
+  /** 原创无 IP 测试素体安全预览缩略图路径（WebP） */
+  thumbImage?: string;
   promptFragment: string;
 }
 
@@ -53,10 +56,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "保真微调 · 最稳不崩件",
     spineShape: "S 字微扭",
     silhouetteLabel: "稳重站姿",
+    shortDesc: "耸肩微拧腰 · 消除僵硬站姿",
     desc: "耸肩收下巴 + S 轴微拧腰 + 腋下留缝 + 沉髋分腿脚踝内扣，专治呆板站尸",
     defaultCamera: "low_wide",
     defaultGrounding: "grounded",
     defaultFx: "clean_physical",
+    thumbImage: "/ai-style-thumbs/pose_heroic_s_stand.webp",
     promptFragment:
       "将图1的站尸站姿微调为顶级模型展品的「王道英雄站姿（Katoki / Heroic S-Stance）」：不改变大动作幅度以极致保真装甲刻线与水贴，但彻底消除笔直僵硬感——① 头部下巴微收、视线向侧前方微偏；② 双肩轻微上提呈硬朗怒り肩，肩线与髋线呈微妙反向倾斜，腰部水平轻拧约 15°~20° 并微挺胸压出克制 S 字脊柱曲线；③ 双臂手肘略微外张，刻意在腋下与腰侧留出清晰的背景负空间缝隙，绝不贴死躯干；④ 手持武器/盾牌略微外转亮出宽面与层次；⑤ 双腿自然向八字分开跨立、微沉重心、脚踝轻微内扣稳稳踩实地面",
   },
@@ -68,10 +73,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "保真微调 · 亮出武装",
     spineShape: "く 字折曲",
     silhouetteLabel: "不对称警戒",
+    shortDesc: "亮出武装宽面 · 错位戒备",
     desc: "肩髋反向倾斜 + 亮出武器宽面/盾面 + 异侧手脚错位，突出装备质感",
     defaultCamera: "eye_level",
     defaultGrounding: "grounded",
     defaultFx: "clean_physical",
+    thumbImage: "/ai-style-thumbs/pose_guard_weapon_face.webp",
     promptFragment:
       "将图1重排为极具张力的「持械亮面戒备姿态」：① 躯干微向前倾并拧转压出利落「く」字轴线，肩线与髋线形成明确反向倾斜；② 持武器的手臂手肘适度外张，手腕刻意呈 90° 直角或与小臂呈一条直线，将武器宽面（剑刃平面、枪身侧面或盾牌正面）清晰亮向镜头，主动覆盖身侧空白画面，严禁让武器侧面对着镜头变成细条；③ 副手/盾牌向外抬起留出躯干与手臂之间的清晰透空隙；④ 下肢呈前后错步微屈膝重心前压，前探手臂与前跨腿保持异侧错位避免顺拐，脚掌内扣抓地",
   },
@@ -83,10 +90,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "接地大片 · ◇ 菱形剪影",
     spineShape: "逆く 字",
     silhouetteLabel: "◇ 菱形大框",
+    shortDesc: "沉髋大跨步 · ◇ 菱形蓄力",
     desc: "深度沉髋大跨步 + 双脚内扣蹬地 + 武器/大剑斜拉形成菱形对角张力",
     defaultCamera: "low_wide",
     defaultGrounding: "grounded",
     defaultFx: "clean_physical",
+    thumbImage: "/ai-style-thumbs/pose_diamond_charge.webp",
     promptFragment:
       "将图1重排为力量感爆棚的「低重心 ◇ 菱形蓄力姿态」：① 整机（含武装与背包）宏观外轮廓收束进醒目的「◇ 菱形」对角几何框架；② 深度沉髋大幅张开双腿跨步，双膝屈曲且双脚脚踝强劲内扣蹬地（内回し踏ん張り）传递沉重钢铁重量感；③ 上半身强烈水平拧转并压出「逆く」字核心折曲，双肩上提压低重心，下巴内收目光凌厉锁向前方；④ 主武器（大剑、光束军刀或重型步枪）以锐角斜向高举或背拉，完整亮出宽阔面并填满画面对角大面积负空间，另一侧手臂外展平衡构图",
   },
@@ -98,10 +107,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "接地大片 · 弧线动势",
     spineShape: "S 字强扭",
     silhouetteLabel: "大弧线挥斩",
+    shortDesc: "由下至上大弧线挥斩爆发",
     desc: "由下至上挥斩/横扫动势 + 强拧腰纵转 + 副手高举填补上方空间",
     defaultCamera: "low_wide",
     defaultGrounding: "grounded",
     defaultFx: "subtle_thruster_arc",
+    thumbImage: "/ai-style-thumbs/pose_upward_sweep.webp",
     promptFragment:
       "将图1重排为富有瞬间爆发力的「由下至上挥斩 / 突袭上挑姿态」：① 躯干同时施加大幅度水平拧腰与纵向俯仰旋转，压出极具张力的强「S」字脊柱线条，肩线与髋线大幅错斜；② 主持械臂与武器保持近乎一条直线斜向下后方蓄势或正由下向上划出大弧线挥斩，清晰亮出武器宽面并填补侧下方空间；③ 副手（或盾牌/副武装臂）大幅抬高、手肘强劲外张，主动覆盖画面正上方与另一侧留白；④ 双腿深沉大跨步，前景支撑腿屈膝前顶、脚踝微内扣稳稳发力",
   },
@@ -113,10 +124,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "接地大片 · > 字伏击",
     spineShape: "> 字前压",
     silhouetteLabel: "低姿掠地",
+    shortDesc: "深屈膝后脚点地 · 低姿突进",
     desc: "深屈膝外展 + 后脚脚尖点地 + 副手撑地或后展 + 武器横斜填补空白",
     defaultCamera: "eye_level",
     defaultGrounding: "grounded",
     defaultFx: "clean_physical",
+    thumbImage: "/ai-style-thumbs/pose_low_crouch_dash.webp",
     promptFragment:
       "将图1重排为敏捷凌厉的「低重心单膝蹲伏 / 贴地突进姿态」：① 深度下压胯部，躯干强烈前压折出锐利「>」字核心曲线，头部微向纵深偏转并凝视前方；② 前腿膝盖外展深屈、脚掌稳踩地面，后腿膝盖大幅外翻深弯、仅脚尖触地随时爆发冲刺；③ 一侧手臂外张屈肘（或顺势轻撑地面/向后上方架起），刻意拉开手臂与大腿之间的负空间距离；④ 另一侧手臂斜向伸展紧握武器（或顺势贴身亮出宽面），用武器线条横向/斜向填补画面一侧的空旷区域",
   },
@@ -128,10 +141,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "动感大片 · 梯形透视",
     spineShape: "逆S 字",
     silhouetteLabel: "近大远小梯形",
+    shortDesc: "广角近大远小 · 破框突刺",
     desc: "广角微仰拍 + 武器尖端冲向镜头角做极致近大远小 + 逆 S/Z 浮空双腿",
     defaultCamera: "low_wide",
     defaultGrounding: "aerial",
     defaultFx: "subtle_thruster_arc",
+    thumbImage: "/ai-style-thumbs/pose_wide_perspective_slash.webp",
     promptFragment:
       "将图1重排为极具视觉冲击力的「广角梯形透视破框斩 / 突刺大片」：① 明确采用略广角低机位镜头制造强烈「近大远小」透视张力，将主武器尖端（大剑/光束军刀/长枪口）陡峭急折地压向画面左上或右上近景边角，完整展示武器宽面并主导画面对角线；② 机甲高耸怒り肩、上半身大幅横纵双轴扭转压出「逆S」字脊柱，肩髋强烈错斜；③ 双腿呈凌空不对称黄金节奏：前景腿深折成锐利「Z」字凸显膝甲与脚掌透视，远景腿向对角舒展成舒缓「逆S」字延伸出画面平衡感；④ 背包/羽翼自然向后上方张开填补剩余负空间",
   },
@@ -143,10 +158,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "浮空大片 · △ 三角剪影",
     spineShape: "Z / く 字",
     silhouetteLabel: "△ 稳态三角",
+    shortDesc: "去支架浮空 · △ 三角剪影",
     desc: "隐去支架凌空悬浮 + 背包/羽翼填左空 + 武器填右空 + 一腿深 Z 一腿舒展",
     defaultCamera: "low_wide",
     defaultGrounding: "aerial",
     defaultFx: "clean_physical",
+    thumbImage: "/ai-style-thumbs/pose_aerial_triangle_hover.webp",
     promptFragment:
       "将图1重排为经典高机动「凌空 △ 稳态三角剪影大片」（自动隐去塑料支架呈现自然悬浮）：① 整机、背包推进翼与武器共同围合出一个稳重饱满的宏观「△ 三角形」构图；② 背部推进器/羽翼/推进荚大幅上下或「八」字展开，主动覆盖画面左上方空白；③ 躯干高机动前倾并水平拧转呈利落「く」或「Z」字，双肩上提、头部微向纵深压低；④ 持武器手臂与躯干拉开清晰空隙，武器以果断角度向画面另一侧斜伸填满右侧负空间并清晰亮面；⑤ 双腿一深一浅错落凌空——远侧腿深屈折出干脆「Z」字、近侧腿顺势斜下方伸直呈微「く」字拉长视觉比例",
   },
@@ -158,10 +175,12 @@ export const POSE_PRESETS: PosePresetDef[] = [
     tierLabel: "浮空大片 · X 字剪影",
     spineShape: "S 字展开",
     silhouetteLabel: "X 四向放射",
+    shortDesc: "四向全弹展开 · X 字张力",
     desc: "适配双枪/双刀/浮游炮/大背包，正面四向 X 型展开填满四角负空间",
     defaultCamera: "low_wide",
     defaultGrounding: "aerial",
     defaultFx: "subtle_thruster_arc",
+    thumbImage: "/ai-style-thumbs/pose_full_burst_x.webp",
     promptFragment:
       "将图1重排为张力拉满的「全武装正面 X 字放射展开大片」（尤其适合双枪、双刀、浮游炮或大型背包机体）：① 从正面略仰视看整体剪影构成鲜明饱满的「X」字交叉框架，四肢、双武器与背部装备/浮游炮分别向画面四个对角线方向展开，彻底填满四周负空间；② 躯干并非呆板正对，而是带明显水平拧腰与微挺胸的「S」字弹性曲线，肩线与髋线反向错斜，耸肩收下巴聚焦镜头；③ 双臂充分张开远离躯干，前手与后手武器形成前后景深层次；④ 双腿大幅向两侧张开并错开膝盖屈曲度（一腿微曲承力、一腿斜展），隐去支架呈现极具压迫感的霸气展品气场",
   },

@@ -181,6 +181,28 @@ export function getPosterTextSlots(templateId: string): PosterTextSlotDef[] {
           promptTarget: "画面底部居中 2~3 行紧凑全大写纯白无衬线诗意宣言短句",
         },
       ];
+    case "illust_splatter_cel":
+    case "illust_chromatic_flare":
+    case "illust_dark_ova_cel":
+    case "illust_mecha_concept":
+    case "illust_ink_crosshatch":
+    case "illust_clean_line_white":
+      return [
+        {
+          key: "mainTitle",
+          label: "插画主标题（选填）",
+          defaultText: "",
+          placeholder: "留空保持纯插画无字；或输入机型代号如 RX-93",
+          promptTarget: "画面角落或留白区极克制的艺术画集标题文字",
+        },
+        {
+          key: "subtitle",
+          label: "角标署名 / 编号（选填）",
+          defaultText: "",
+          placeholder: "留空无字；或输入如 CUSTOM ART / NO.01",
+          promptTarget: "画面右下角微小克制的画册角标编号或署名",
+        },
+      ];
     default:
       return [
         {
@@ -222,6 +244,8 @@ export interface PosterStyleTemplate {
   compositionMode?: "preserve" | "reframe";
   /** 原创无 IP 测试素体安全预览缩略图路径（如 /ai-style-thumbs/poster_constructivist_geo.webp） */
   thumbImage?: string;
+  /** 供全图像大模型直传识别的压缩 JPEG 无 IP 风格参考图路径（如 /ai-style-thumbs/poster_illust_*_ref.jpg） */
+  styleRefImage?: string;
   isCustom?: boolean;
   enabled?: boolean;
 }
@@ -345,6 +369,102 @@ export const DEFAULT_POSTER_TEMPLATES: PosterStyleTemplate[] = [
       "将图1的模型主体演绎为一幅极具先锋独立平面美学的「浅雾蓝白边破框 · 衬线残影重噪点艺术画报」（Editorial Serif Echo & Heavy Film Grain Mecha Poster）：严格忠实保留图1模型的头部面罩、V字天线、肩胸装甲刻线、微缩警示水贴与核心配色特征，重构为极具压迫感与雕塑感的微仰「头部与胸甲近景大特写」；① 构图与破框景深：画面外缘包裹一圈利落克制的窄纯白印刷白边，内部为低饱和哑光浅雾冰蓝色（#B8CCE4）底面，而机甲宽阔的头部天线尖端与两侧肩甲大胆冲破白边延伸至画幅最边缘，形成极强的前景破框立体层次；② 标志性衬线残影背景排版：在浅雾蓝背景顶部满宽排布一行高瘦优雅、笔画粗细对比强烈的纯白现代艺术衬线英文大标题（如「SERENITY」风格），并在其正下方纵向连续叠印 3～4 行完全相同的极细白色镂空描边轮廓残影字，机甲头雕与天线稳稳立于文字前方形成前后遮挡纵深；③ 重胶片噪点与发光核心反差：对整幅画面（包括冷雾白灰哑光装甲、背景与发光区）统一覆盖细腻密集的复古高感光胶片颗粒与 Risograph 细砂印刷噪点质感，令装甲呈低饱和微冷淡紫灰白柔光阴影；同时让双目监视器透出清冽通透的翠绿/青色微光，并让胸口内构装甲缝隙、下巴或能量槽散发出极具情绪张力的炽热霓虹洋红/猩红（或呼应原机核心发光色）自发光辉，带有微弱网点星斑与漫射溢光映照在邻近装甲内壁上；④ 克制细节与底部诗歌脚注：在眼部与面颊斜上方叠印一枚极其纤细的微倾半透明白色线框小方框取景器；胸口发光区下方居中点缀一枚极简白色几何星徽小图腾，底部居中排布 2～3 行紧凑的全大写纯白小号几何无衬线诗意短句，并在中左（DAILY POSTER）、中右（六位日期码）、左下与右下四角对称点缀极小号白色元数据标注，呈现独立海报设计师每日限定艺术印刷品的高级空灵质感",
     negativePrompt:
       "上下拼接，左右分屏，严禁出现 GNENDRAAW 等第三方个人署名或 BANDAI、GUNDAM 商标字样，避免光滑无颗粒的廉价 3D 塑料渲染感、过度花哨的多彩霓虹光污染、遮挡眼睛的杂乱大字或机械结构变形",
+  },
+  {
+    id: "illust_splatter_cel",
+    name: "逆光喷溅硬派赛璐璐",
+    badge: "喷溅赛璐璐",
+    desc: "硬切纯白爆光 + 紫红/暖金逆光染边 + 喷溅光尘与同心圆光环",
+    defaultAspect: "3:4",
+    supportsPaper: false,
+    compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_illust_splatter_cel.webp",
+    styleRefImage: "/ai-style-thumbs/poster_illust_splatter_cel_ref.jpg",
+    enabled: true,
+    prompt:
+      "将图1的模型主体重绘为一幅极具视觉冲击力的「日系硬派图形赛璐璐 · 强逆光喷溅粒子海报插画」（Hard-Edge Graphic Anime Cel & Overexposed Splatter-Dust Key-Art）：【绝对锁定原机】100% 严格忠实保留图1模型的原始涂装配色方案、头部面罩/眼部造型、天线形状、肩胸装甲结构、自带盾牌与武器背包轮廓，绝对禁止篡改原机外甲底漆颜色，严禁凭空增添原机不存在的巨型羽翼背包、发光裂纹、多余天线或更换其他机体零件；【动作构图与硬派画风】重构为极具压迫感的低角度大仰拍上半身突进英雄特写，在画面右下角前景以图1自身重度景深虚化的巨型手部/前臂压境制造强烈空间纵深，采用锋利粗黑墨线勾边、厚重实心纯黑凹槽暗影块与受光面强曝光纯白（#FFFFFF）硬边高光切面的日系硬派图形赛璐璐画风（杜绝柔和灰蒙 3D 感）；【标志性逆光与粒子特效】背景为刺眼纯净的纯白天空（#FFFFFF），头顶背景隐约套印极淡的半透明粉紫/洋红同心圆冲击波光环，机身背后飘散高明度过曝消融的左暖金/右珊瑚粉光雾气浪；环境逆光仅在原机装甲与盾牌暗部边缘打出鲜明的紫洋红与暖琥珀轮廓染边（绝不覆盖原机主漆色）；在装甲暗影面、盾面与前景空气中密集铺撒大小不一的不规则白色/淡紫/金橙色笔刷喷溅式细碎光尘与火星点阵，头肩排气口爆发风格化手绘赛璐璐白蓝爆焰烟簇，并叠加斜向高速动态模糊的暗色长条碎屑（纯画无字、无水印）",
+    negativePrompt:
+      "上下拼接，左右分屏，擅自修改图1原机涂装底色，凭空添加原机没有的巨型羽翼背包、发光精神骨架裂纹、独角兽/报丧女妖部件或 V 字天线，柔和 3D CG 塑料感，多余文字水印边框",
+  },
+  {
+    id: "illust_chromatic_flare",
+    name: "色散耀斑剧场版插画",
+    badge: "色散耀斑",
+    desc: "大倾角疾冲构图 + 翠青气焰流光 + 双冰蓝喷口焰束与 RGB 色散",
+    defaultAspect: "3:4",
+    supportsPaper: false,
+    compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_illust_chromatic_flare.webp",
+    styleRefImage: "/ai-style-thumbs/poster_illust_chromatic_flare_ref.jpg",
+    enabled: true,
+    prompt:
+      "将图1的模型主体重绘为一幅顶级「日系剧场版色散耀斑动感机甲厚涂插画」（Theatrical Japanese Mecha Action Painting with Chromatic Aberration & Lens Flares）：【绝对锁定原机】100% 严格忠实保留图1模型的原始涂装主配色、头部造型、眼部/护目镜特征、装甲分块、武器与机械轮廓，绝对禁止将原机改涂为红色或其他非原机配色，严禁照搬参考图的其他机体结构；【倾角动作与厚涂画风】重构为极具速度感的极端大倾角（Dutch Angle）斜向突进特写构图——左侧前景以图1自身巨大肩甲强势压入镜头，躯干与头部斜向疾冲，右上方远景配合强烈透视压缩的握拳/武装蓄力，采用充满笔触张力的日系剧场版金属赛璐璐厚涂与锐利深墨刻线；【标志性光效与光学色散】画面右上与左下角为强曝光纯白（#FFFFFF）爆裂径向强光，周身缠绕灵动流动的半透明翠青/薄荷绿高能气焰流光丝带；眼部/监视器划出一道极细凌厉的横向激光镜头耀斑（Lens Flare），胸肩姿态微调喷口猛烈喷射双道炽白→冰蓝锥形高能微推焰束，下腹侧方迸发耀眼暖金能量闪光；全图高反差亮边与前景高速掠过的大块重度动态模糊暗色碎屑边缘均带有鲜明的光学 RGB 三原色色散彩虹边（Chromatic Aberration），呈现院线级动作大片海报张力（纯画无字、无水印）",
+    negativePrompt:
+      "上下拼接，左右分屏，擅自把图1原机改漆成红色或其他颜色，凭空增添沙扎比独眼/动力管/其他高达装甲部件，静态站尸，写实塑料棚拍照，3D CG 僵硬渲染，多余文字水印边框",
+  },
+  {
+    id: "illust_dark_ova_cel",
+    name: "黑底 OVA 精描赛璐璐",
+    badge: "黑底赛璐璐",
+    desc: "纯黑极净背景 + 极细黑线 OVA 精描平涂 + 喷笔金属高光胸像",
+    defaultAspect: "3:4",
+    supportsPaper: false,
+    compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_illust_dark_ova_cel.webp",
+    styleRefImage: "/ai-style-thumbs/poster_illust_dark_ova_cel_ref.jpg",
+    enabled: true,
+    prompt:
+      "将图1的模型主体重绘为一幅高规格「日系黑底 OVA 剧场版精描赛璐璐机甲胸像插画」（Dark-Ground Japanese OVA Anime Cel Bust）：严格忠实保留图1模型的头部面罩、天线、领口、胸甲与肩甲几何结构及核心配色方案，重构为充满张力的微侧 3/4 胸像大特写（头部、双肩与上胸饱满占据画幅约 85%）；背景为绝对纯净深邃的实色纯黑（#000000），零粒子、零杂物、零背景干扰；全图采用高预算日系 OVA 动画精修作画技法——极细均匀锐利的黑色墨线轮廓与精密刻线勾勒，装甲主体呈干净利落的哑光动画赛璐璐平涂明暗色块，金属饰件、领口或散热格栅施以柔和丝滑的喷笔渐变金属高光带与锐利线性反光，双目/监视器透出高饱和自发光并带克制柔和辉光晕染，宛如顶级蓝光限定版精装动画设定封面（纯画无字、无水印）",
+    negativePrompt:
+      "上下拼接，左右分屏，写实模型照片，3D 塑料反光，脏污旧化噪点，杂乱背景元素，照搬参考图机体结构或多余头饰，文字水印边框",
+  },
+  {
+    id: "illust_mecha_concept",
+    name: "机设马克笔设定原画",
+    badge: "机设原画",
+    desc: "浅灰暗角棚底 + 手绘黑墨精线 + 工业马克笔平涂全身设定立绘",
+    defaultAspect: "3:4",
+    supportsPaper: false,
+    compositionMode: "preserve",
+    thumbImage: "/ai-style-thumbs/poster_illust_mecha_concept.webp",
+    styleRefImage: "/ai-style-thumbs/poster_illust_mecha_concept_ref.jpg",
+    enabled: true,
+    prompt:
+      "将图1的完整模型主体重绘为一幅顶级日系机甲设计师画册风格的「手绘黑墨精线 · 工业马克笔全身设定原画」（Master Mecha Designer Concept Sheet & Copic Marker Art）：100% 严格忠实保留图1模型的全身机械比例、头身轮廓、外甲分块、手持武装与核心配色方案，呈经典微微俯视的 3/4 帅气立绘站姿完整居中，四周留出克制平衡的呼吸空间；背景为干净高级的浅冷灰中心柔光渐变暗角纸底（无地面杂物）；全图以自信利落的手绘黑色针管笔/蘸水笔精准勾勒外轮廓与高密度机械刻线、转轴关节与微小红色/深灰警示标识，上色采用克制高级的酒精马克笔（Copic Marker）与水粉平涂质感，硬边明暗块面清晰利落、色彩略带温润纸面低饱和高级灰调，彻底去除 3D CG 塑料光泽感，呈现大师级官方机设设定集原画质感（纯画无字、无水印）",
+    negativePrompt:
+      "上下拼接，左右分屏，写实塑料棚拍反光，3D CG 渲染，强霓虹眩光，畸形裁切头脚，照搬参考图的其他机体零件或浮游炮，乱码文字水印",
+  },
+  {
+    id: "illust_ink_crosshatch",
+    name: "彩墨钢笔排线素描",
+    badge: "钢笔排线",
+    desc: "纯白画纸 + 密集斜向黑钢笔交叉排线重墨阴影 + 局部彩铅点染",
+    defaultAspect: "3:4",
+    supportsPaper: false,
+    compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_illust_ink_crosshatch.webp",
+    styleRefImage: "/ai-style-thumbs/poster_illust_ink_crosshatch_ref.jpg",
+    enabled: true,
+    prompt:
+      "将图1的模型主体重绘为一幅张力十足的「纯白画纸 · 密集黑钢笔排线与局部彩墨点染手绘插画」（Colored Fineliner & Crosshatch Ink Mecha Sketch）：严格忠实保留图1模型的头部面罩、天线、肩胸装甲结构、武装与核心涂装色系，重构为极具力量感的半身/腰以上 3/4 动感特写构图，主体边缘与底部自然以手绘排线笔触渐隐融入纯白画纸（#FFFFFF）；技法上呈现标志性的密集斜向黑色针管笔/圆珠笔交叉排线（Directional Crosshatching）来雕刻所有装甲阴影过渡，在深凹缝隙与内构关节大胆压入浓郁实心黑墨暗块，与大片干净留白的受光亮面形成强烈黑白视觉反差；同时仅在核心分色外甲与发光部件上施以鲜明利落的彩色排线笔触（呼应图1原有主色如钴蓝、绯红、暖金与翠绿监视器微光），保留手绘纸面笔锋与极微缩手写机械标线，宛如机甲画师亲笔原稿（纯画无字、无水印）",
+    negativePrompt:
+      "上下拼接，左右分屏，写实摄影照片，光滑 3D CG 渲染，油画厚涂，杂乱彩色背景，照搬参考图机体结构或 V 字天线，水印标题边框",
+  },
+  {
+    id: "illust_clean_line_white",
+    name: "白底精线清透设定画",
+    badge: "白底精线",
+    desc: "纯白极净留白 + 建筑制图级极细精线 + 极浅冷灰两阶平涂胸像",
+    defaultAspect: "3:4",
+    supportsPaper: false,
+    compositionMode: "reframe",
+    thumbImage: "/ai-style-thumbs/poster_illust_clean_line_white.webp",
+    styleRefImage: "/ai-style-thumbs/poster_illust_clean_line_white_ref.jpg",
+    enabled: true,
+    prompt:
+      "将图1的模型主体重绘为一幅极具高级极简美学的「纯白底建筑级极细精线 · 高明度清透设定插画」（High-Key Pure-White Architectural Clean-Line Mecha Cel Art）：严格忠实保留图1模型的头部造型、天线、肩胸装甲刻线与核心配色逻辑，重构为沉静克制的 3/4 头部与上胸近景胸像特写，上方与背景保留大片绝对洁净的纯白负空间（#FFFFFF）；全图以建筑制图针管笔般极其纤细、均匀锐利的深灰黑色精线精确描绘每一道装甲接缝、C 面折角、圆孔铆钉与散热格栅；色彩上追求极致的清透高明度质感——主外甲保持明澈干净的浅白/原机清透主色，仅以极浅柔和的冷灰两阶平涂环境阴影勾勒立体层次，搭配克制低饱和暖灰褐机械内构与细微精致的红色微缩警示条，仅在双目监视器处点亮一抹清冽通透的微光，零重黑阴影、零杂乱噪点、零油腻渐变，宛如顶级日系极简工业美学画集扉页（纯画无字、无水印）",
+    negativePrompt:
+      "上下拼接，左右分屏，暗黑重阴影，写实照片塑料反光，浓重颗粒噪点，油腻渐变光效，照搬参考图独角兽独角或 V 字天线，乱码文字水印边框",
   },
 ];
 
@@ -2123,6 +2243,10 @@ export async function fetchPosterTemplates(): Promise<PosterStyleTemplate[]> {
           typeof item.thumbImage === "string"
             ? item.thumbImage
             : DEFAULT_POSTER_TEMPLATES.find((d) => d.id === String(item.id))?.thumbImage,
+        styleRefImage:
+          typeof item.styleRefImage === "string"
+            ? item.styleRefImage
+            : DEFAULT_POSTER_TEMPLATES.find((d) => d.id === String(item.id))?.styleRefImage,
         isCustom: false,
         enabled: true,
       }));
@@ -2138,6 +2262,7 @@ export function buildPosterPromptBlocks(opts: {
   paperId?: PosterAbstractPaperId;
   includeTechGuides: boolean;
   includeMiniSwatches: boolean;
+  hasStyleRefImage?: boolean;
   nodes: FloatingSwatchNode[];
   injectPalette: boolean;
   posterTexts?: PosterCustomTexts;
@@ -2175,6 +2300,17 @@ export function buildPosterPromptBlocks(opts: {
       section: "positive",
     },
   ];
+
+  if (opts.hasStyleRefImage && tpl.styleRefImage) {
+    blocks.push({
+      id: "poster_style_ref",
+      label: "插画风格样板参考（图2 · 仅学画风与光效，严锁原机配色造型）",
+      text: "同时将图2作为纯粹的「艺术画风、动作镜头与粒子光效参考样板」：仅精准学习图2的插画绘制媒介、勾线粗细、硬派赛璐璐/排线/马克笔明暗逻辑、镜头动势与喷溅粒子/同心圆光环/耀斑色散特效；绝对禁止照搬图2的机体头雕、面罩、天线、背包、盾牌或涂装底色，必须 100% 忠实保留图1用户模型的原始涂装配色方案、机体造型特征与自有武装",
+      kind: "ref",
+      section: "ref",
+      requiresStyleRef: true,
+    });
+  }
 
   if (paperObj) {
     blocks.push({

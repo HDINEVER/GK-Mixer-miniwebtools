@@ -1,4 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { motion, useIsPresent, useReducedMotion } from "motion/react";
+
+const clearDetailFabIdentityTransform = (
+  latest: { scale?: string | number; x?: string | number; y?: string | number },
+  generated: string
+) => {
+  const scaleNum =
+    typeof latest.scale === "number" ? latest.scale : Number(latest.scale ?? 1);
+  const xNum =
+    typeof latest.x === "number" ? latest.x : parseFloat(String(latest.x ?? 0)) || 0;
+  const yNum =
+    typeof latest.y === "number" ? latest.y : parseFloat(String(latest.y ?? 0)) || 0;
+  if (Math.abs(scaleNum - 1) < 0.0005 && Math.abs(xNum) < 0.1 && Math.abs(yNum) < 0.1) {
+    return "none";
+  }
+  return generated;
+};
 import {
   CatalogPaint,
   ColorData,
@@ -121,6 +139,8 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
   isMobileTopBarHidden = false,
   lang,
 }) => {
+  const isPresent = useIsPresent();
+  const prefersReducedMotion = useReducedMotion();
   const [activePartIndex, setActivePartIndex] = useState<number>(() => {
     const raw = project.lastActivePartIndex ?? 0;
     return Math.min(Math.max(0, raw), Math.max(0, project.parts.length - 1));
@@ -1862,7 +1882,7 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
         }
       >
       {/* Arc-style Left Edge Hover Trigger Rail when reference stage is auto-hidden */}
-      {isProjectArcAutoHide && partStageCard && (
+      {isProjectArcAutoHide && partStageCard && isPresent && (
         <div
           onMouseEnter={openProjectLeftPeek}
           onClick={openProjectLeftPeek}
@@ -2139,8 +2159,24 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
       </div>
       </div>
 
-      {/* Bottom-Right Floating Export Button (Unified 58x58 FAB, crisp high-contrast popover menu) */}
-      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-[65] overflow-visible">
+      {/* Bottom-Right Floating Export Button (Portaled to body so view zoom transform never traps fixed positioning) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+            animate={
+              isPresent
+                ? { opacity: 1, scale: 1 }
+                : prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 0.9 }
+            }
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+            transformTemplate={clearDetailFabIdentityTransform}
+            className={`fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-[65] overflow-visible ${
+              isPresent ? "" : "pointer-events-none"
+            }`}
+          >
         {showExportFabMenu && (
           <>
             <div
@@ -2272,7 +2308,9 @@ export const PaintProjectDetailView: React.FC<PaintProjectDetailViewProps> = ({
             <ExportIcon className="h-[26px] w-[26px]" weight="bold" />
           </button>
         </GlisseClearWrapper>
-      </div>
+          </motion.div>,
+          document.body
+        )}
 
       {/* Shared Swatch Editor Modal */}
       {activePart && (

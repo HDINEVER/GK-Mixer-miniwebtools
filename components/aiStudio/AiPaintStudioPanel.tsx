@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { FloatingSwatchNode, PartCanvas } from "../../types";
 import { GlisseClearWrapper } from "../GlisseGlassBox";
 import {
@@ -1081,12 +1082,12 @@ export const AiStyleRefDock: React.FC<{
                 type="button"
                 onClick={() =>
                   setZoomedImg({
-                    src: activePoster.thumbImage!,
+                    src: activePoster.styleRefImage || activePoster.thumbImage!,
                     label: `海报模板预览 · ${activePoster.name}`,
                   })
                 }
                 className="shrink-0 rounded-lg cursor-zoom-in transition hover:scale-[1.03]"
-                title="点击放大查看海报风格预览"
+                title="点击放大查看高清海报风格预览"
               >
                 <PosterTemplateThumb tpl={activePoster} className="h-[52px] w-[40px]" />
               </button>
@@ -1095,10 +1096,15 @@ export const AiStyleRefDock: React.FC<{
             ))}
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="bp-badge rounded bg-coral/12 border border-coral/30 px-2 py-0.5 text-[10px] font-semibold text-coral">
                   完整单幅海报模式
                 </span>
+                {activePoster?.styleRefImage && (
+                  <span className="bp-badge rounded bg-emerald-500/12 border border-emerald-400/35 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                    画风样板直传 · AI 风格锁定
+                  </span>
+                )}
                 {activePoster?.compositionMode === "reframe" && (
                   <span className="bp-badge rounded bg-indigo-500/12 border border-indigo-400/35 px-1.5 py-0.5 text-[9px] font-extrabold text-indigo-600 dark:text-indigo-300">
                     专属海报镜头重构
@@ -1106,7 +1112,9 @@ export const AiStyleRefDock: React.FC<{
                 )}
               </div>
               <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                单图直出 · 推荐 Nano Banana 3
+                {activePoster?.styleRefImage
+                  ? "图2风格直传 · 推荐 Nano Banana 3"
+                  : "单图直出 · 推荐 Nano Banana 3"}
               </span>
             </div>
             <div className="text-[11px] text-slate-700 dark:text-slate-200 truncate">
@@ -1477,6 +1485,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
   const [shutterZoomOpen, setShutterZoomOpen] = useState<boolean>(false);
   const [enginePopoverOpen, setEnginePopoverOpen] = useState<boolean>(false);
   const enginePopoverRef = useRef<HTMLDivElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
   const isMacPlatform = useMemo(
     () =>
       typeof navigator !== "undefined" &&
@@ -2075,6 +2084,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         paperId: posterPaper,
         includeTechGuides: posterIncludeGuides,
         includeMiniSwatches: posterIncludeSwatches,
+        hasStyleRefImage: Boolean(activePosterTemplate.styleRefImage),
         nodes,
         injectPalette,
         posterTexts: activePosterTexts,
@@ -2372,8 +2382,18 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
       const inputSources = effectiveDualRawRef
         ? [effectiveDualRawRef, primaryBeforeSrc]
         : [primaryBeforeSrc];
+      const posterStyleRefPath =
+        mode === "poster" && activePosterTemplate.styleRefImage
+          ? activePosterTemplate.styleRefImage
+          : null;
       const styleRefMode: "none" | "preset" | "custom" =
-        mode === "poster" || mode === "pose" || !useStyleRef
+        mode === "pose"
+          ? "none"
+          : mode === "poster"
+          ? posterStyleRefPath
+            ? "preset"
+            : "none"
+          : !useStyleRef
           ? "none"
           : customStyleRefSrc
           ? "custom"
@@ -2392,11 +2412,19 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         rawImageSources: inputSources,
         styleRefMode,
         presetStyleRefPath:
-          styleRefMode === "preset" ? loadedPresetRefItems[0]?.url || null : null,
+          styleRefMode === "preset"
+            ? posterStyleRefPath || loadedPresetRefItems[0]?.url || null
+            : null,
         presetStyleRefPaths:
-          styleRefMode === "preset" ? loadedPresetRefItems.map((i) => i.url) : undefined,
+          styleRefMode === "preset"
+            ? posterStyleRefPath
+              ? [posterStyleRefPath]
+              : loadedPresetRefItems.map((i) => i.url)
+            : undefined,
         fallbackStyleRefPath:
-          styleRefMode === "preset" ? activePresetObj.sampleImageUrl : null,
+          styleRefMode === "preset"
+            ? posterStyleRefPath || activePresetObj.sampleImageUrl
+            : null,
         customStyleRefSrc: styleRefMode === "custom" ? customStyleRefSrc : null,
         size: renderQuality,
         aspectRatioOverride:
@@ -4267,8 +4295,17 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     </div>
                   </div>
 
-                  {activePoseAnalysis && poseDiagnosisExpanded && (
-                    <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                  <AnimatePresence initial={false}>
+                    {activePoseAnalysis && poseDiagnosisExpanded && (
+                      <motion.div
+                        key="pose-diagnosis-body"
+                        initial={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                       {/* Score + Detected Subject & Loadout */}
                       <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 p-2.5 space-y-2">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -4483,7 +4520,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         </div>
                       </div>
                     </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {/* Mode 4 Part A Step 01: 4-Column Portrait Pose Gallery Grid (Zero Horizontal Dead Space) */}
@@ -4602,8 +4641,17 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         </button>
                       </div>
 
-                      {poseParamsExpanded && (
-                        <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                      <AnimatePresence initial={false}>
+                        {poseParamsExpanded && (
+                          <motion.div
+                            key="pose-params-body"
+                            initial={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                            className="overflow-hidden"
+                          >
+                            <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                           <div className="space-y-1">
                             <span className="block text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
                               机位视角
@@ -4757,7 +4805,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                             </label>
                           )}
                         </div>
-                      )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })()}
@@ -5190,16 +5240,25 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                 )}
               </div>
             ) : mode === "poster" ? (
-              /* Mode 3 Poster Info Preview (single complete full-frame poster, no split) */
+              /* Mode 3 Poster Info Preview (single complete full-frame poster, optional HD style ref) */
               <div className="bp-dashed-box flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 p-4 text-center">
-                <span className="bp-badge rounded bg-coral/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-coral">
-                  {activePosterTemplate.badge} · {posterAspect === "auto" ? "跟随原图比例" : posterAspect}
-                </span>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <span className="bp-badge rounded bg-coral/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-coral">
+                    {activePosterTemplate.badge} · {posterAspect === "auto" ? "跟随原图比例" : posterAspect}
+                  </span>
+                  {activePosterTemplate.styleRefImage && (
+                    <span className="bp-badge rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      图2画风样板直传
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
                   {activePosterTemplate.name}
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-[260px] leading-relaxed">
-                  完整单幅海报直出（不拼接、不拉伸主体比例），点击下方「立即生成特色模型海报」即可出图
+                  {activePosterTemplate.styleRefImage
+                    ? "自动附带无版权高清插画风格样板（JPEG）直传大模型，仅学笔触光效不换机体"
+                    : "完整单幅海报直出（不拼接、不拉伸主体比例），点击下方快门即可出图"}
                 </p>
               </div>
             ) : (
@@ -5563,7 +5622,7 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                         {slot.label}
                       </span>
                       <span className="font-mono text-[9.5px] text-slate-400 shrink-0">
-                        默认 {slot.defaultText}
+                        {slot.defaultText ? `默认 ${slot.defaultText}` : "默认纯画无字"}
                       </span>
                     </div>
                     <input
@@ -5682,13 +5741,20 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
             ref={enginePopoverRef}
             className="pointer-events-auto relative max-w-full"
           >
-            {/* Origin-Aware In-Place Engine Popover (outside GlisseClearWrapper so overflow never clips) */}
-            {channel === "official" && enginePopoverOpen && (
-              <div
-                role="listbox"
-                aria-label="选择 AI 生图引擎"
-                className="gk-engine-popover bp-subcard-lg absolute bottom-[calc(100%+12px)] left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 z-50 w-[min(348px,calc(100vw-2rem))] rounded-2xl border border-slate-200/90 dark:border-slate-700/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl"
-              >
+            {/* Origin-Aware In-Place Engine Popover (Motion AnimatePresence enter + exit, outside GlisseClearWrapper) */}
+            <AnimatePresence>
+              {channel === "official" && enginePopoverOpen && (
+                <motion.div
+                  key="engine-popover"
+                  role="listbox"
+                  aria-label="选择 AI 生图引擎"
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
+                  transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+                  style={{ transformOrigin: "bottom left" }}
+                  className="gk-engine-popover bp-subcard-lg absolute bottom-[calc(100%+12px)] left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 z-50 w-[min(348px,calc(100vw-2rem))] rounded-2xl border border-slate-200/90 dark:border-slate-700/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl"
+                >
                 <div className="flex items-center justify-between gap-2 px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                     切换 AI 生图引擎
@@ -5762,8 +5828,9 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
                     );
                   })}
                 </div>
-              </div>
-            )}
+              </motion.div>
+              )}
+            </AnimatePresence>
 
             <GlisseClearWrapper
               variant="clear"
@@ -5969,35 +6036,46 @@ export const AiPaintStudioPanel: React.FC<AiPaintStudioPanelProps> = ({
         </div>
 
         {/* Viewfinder Quick-Peek Lightbox when clicking thumbnail next to Camera Shutter */}
-        {shutterZoomOpen && shutterPreview.src && (
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-6 cursor-zoom-out"
-            onClick={() => setShutterZoomOpen(false)}
-          >
-            <div
-              className="relative max-w-xl max-h-[85vh] rounded-2xl border border-white/20 bg-slate-950 p-3 shadow-2xl space-y-2"
-              onClick={(e) => e.stopPropagation()}
+        <AnimatePresence>
+          {shutterZoomOpen && shutterPreview.src && (
+            <motion.div
+              key="shutter-lightbox"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-6 cursor-zoom-out"
+              onClick={() => setShutterZoomOpen(false)}
             >
-              <div className="flex items-center justify-between gap-4 px-1">
-                <span className="text-xs font-semibold text-white">
-                  目标参考 · {shutterPreview.label}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShutterZoomOpen(false)}
-                  className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
-                >
-                  关闭
-                </button>
-              </div>
-              <img
-                src={shutterPreview.src}
-                alt={shutterPreview.label}
-                className="max-h-[75vh] w-auto max-w-full rounded-xl object-contain bg-slate-900 mx-auto"
-              />
-            </div>
-          </div>
-        )}
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
+                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                className="relative max-w-xl max-h-[85vh] rounded-2xl border border-white/20 bg-slate-950 p-3 shadow-2xl space-y-2"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-4 px-1">
+                  <span className="text-xs font-semibold text-white">
+                    目标参考 · {shutterPreview.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShutterZoomOpen(false)}
+                    className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    关闭
+                  </button>
+                </div>
+                <img
+                  src={shutterPreview.src}
+                  alt={shutterPreview.label}
+                  className="max-h-[75vh] w-auto max-w-full rounded-xl object-contain bg-slate-900 mx-auto"
+                />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

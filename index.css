@@ -7605,21 +7605,9 @@ html.dark .gk-optical-thumb::after {
   transform: scale(1) translateY(0);
 }
 
-/* Origin-aware in-place engine popover anchored above Command Shutter Dock */
-@keyframes gk-popover-up-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
+/* Origin-aware in-place engine popover (animation driven by motion/react AnimatePresence) */
 .gk-engine-popover {
   transform-origin: bottom left;
-  animation: gk-popover-up-in 175ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 
 html[data-ui-style="glisse"] .gk-engine-popover {
@@ -8006,6 +7994,134 @@ html.dark .gk-spine-notch {
 
 .gk-pipeline-drop-bar {
   animation: gk-pipeline-drop-in 140ms var(--gk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+/* 12.6 Shared-Element Motion Tab Track (6-theme harmonious sliding layoutId pill) */
+.gk-motion-tab-track {
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.07);
+}
+
+html.dark .gk-motion-tab-track {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.gk-motion-tab-btn {
+  border-radius: 9px;
+}
+
+.gk-motion-tab-btn-active {
+  color: #0f172a;
+}
+
+html.dark .gk-motion-tab-btn-active {
+  color: #ffffff;
+}
+
+.gk-motion-tab-indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: #ffffff;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.12),
+    0 0 0 0.5px rgba(15, 23, 42, 0.06);
+}
+
+html.dark .gk-motion-tab-indicator {
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+html[data-ui-style="glisse"] .gk-motion-tab-track {
+  border-radius: 9999px;
+  background: var(--gl-well-bg, rgba(15, 23, 42, 0.055));
+  padding: 3px;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.05),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.72);
+}
+
+html[data-ui-style="glisse"] .gk-motion-tab-btn {
+  border-radius: 9999px;
+}
+
+html[data-ui-style="glisse"] .gk-motion-tab-btn-active {
+  color: var(--accent-color);
+}
+
+html.dark[data-ui-style="glisse"] .gk-motion-tab-btn-active {
+  color: #ffffff;
+}
+
+html[data-ui-style="glisse"] .gk-motion-tab-indicator {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.52) 100%);
+  box-shadow:
+    inset 0 1.25px 0.75px rgba(255, 255, 255, 1),
+    0 0 0 0.6px rgba(0, 0, 0, 0.08),
+    0 3px 10px -2px rgba(0, 0, 0, 0.1);
+}
+
+html.dark[data-ui-style="glisse"] .gk-motion-tab-indicator {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.3),
+    0 0 0 0.6px rgba(255, 255, 255, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+html[data-ui-style="blueprint"] .gk-motion-tab-track {
+  border-radius: 6px;
+  border: 1.5px solid #0f172a;
+  background: #f1f5f9;
+  box-shadow: none;
+}
+
+html.dark[data-ui-style="blueprint"] .gk-motion-tab-track {
+  border-color: #334155;
+  background: #0f172a;
+}
+
+html[data-ui-style="blueprint"] .gk-motion-tab-btn {
+  border-radius: 4px;
+}
+
+html[data-ui-style="blueprint"] .gk-motion-tab-btn-active {
+  color: #ffffff;
+}
+
+html[data-ui-style="blueprint"] .gk-motion-tab-indicator {
+  background: var(--accent-color);
+  border: 1px solid #0f172a;
+  box-shadow: none;
+}
+
+html[data-ui-style="ascii"] .gk-motion-tab-track,
+html[data-ui-style="catalog"] .gk-motion-tab-track {
+  border-radius: 0px;
+  border: 1px solid currentColor;
+  box-shadow: none;
+}
+
+html[data-ui-style="ascii"] .gk-motion-tab-btn,
+html[data-ui-style="catalog"] .gk-motion-tab-btn {
+  border-radius: 0px;
+}
+
+html[data-ui-style="ascii"] .gk-motion-tab-btn-active,
+html[data-ui-style="catalog"] .gk-motion-tab-btn-active {
+  color: #ffffff;
+}
+
+html[data-ui-style="ascii"] .gk-motion-tab-indicator,
+html[data-ui-style="catalog"] .gk-motion-tab-indicator {
+  background: var(--accent-color);
+  box-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) {

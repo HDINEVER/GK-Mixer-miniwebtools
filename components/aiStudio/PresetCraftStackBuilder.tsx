@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { FloatingSwatchNode } from "../../types";
 import {
   AiPresetStyle,
@@ -297,6 +298,7 @@ export const PresetCraftStackBuilder: React.FC<PresetCraftStackBuilderProps> = (
   const [dragOverSlot, setDragOverSlot] = useState<SlotId | null>(null);
   const [snapFlashSlot, setSnapFlashSlot] = useState<SlotId | null>(null);
   const flashTimerRef = useRef<number | null>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     return () => {
@@ -470,9 +472,9 @@ export const PresetCraftStackBuilder: React.FC<PresetCraftStackBuilderProps> = (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
       {/* LEFT (7 cols on md+): Visual Material & Craft Preview Card Tray — Drag OR 1-Click Snap */}
       <div className="order-2 md:order-1 md:col-span-7 space-y-2.5">
-        {/* Category Switcher + Drag/Click Micro-Hint */}
+        {/* Category Switcher (Shared-Element Spring Pill) + Drag/Click Micro-Hint */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="bp-segmented inline-flex items-center rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/80 p-0.5">
+          <div className="gk-motion-tab-track inline-flex items-center p-0.5">
             {trayTabs.map((tab) => {
               const active = trayTab === tab.id;
               return (
@@ -480,15 +482,27 @@ export const PresetCraftStackBuilder: React.FC<PresetCraftStackBuilderProps> = (
                   key={tab.id}
                   type="button"
                   onClick={() => setTrayTab(tab.id)}
-                  className={`bp-segmented-item inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                  className={`gk-motion-tab-btn relative inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 cursor-pointer ${
                     active
-                      ? "bp-segmented-item-active bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+                      ? "gk-motion-tab-btn-active"
                       : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   }`}
                 >
-                  <span>{tab.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="gk-craft-tray-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0.1 }
+                          : { type: "spring", duration: 0.28, bounce: 0.12 }
+                      }
+                      className="gk-motion-tab-indicator"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
                   {typeof tab.count === "number" && tab.count > 0 && (
-                    <span className="font-mono text-[9.5px] opacity-70 tabular-nums">
+                    <span className="relative z-10 font-mono text-[9.5px] opacity-70 tabular-nums">
                       {tab.count}
                     </span>
                   )}
@@ -1285,31 +1299,38 @@ export const PresetCraftStackBuilder: React.FC<PresetCraftStackBuilderProps> = (
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {crafts.map((cid) => {
-                    const c = DETAIL_CRAFT_OPTIONS.find((item) => item.id === cid);
-                    if (!c) return null;
-                    return (
-                      <span
-                        key={cid}
-                        className="gk-stacked-chip inline-flex items-center gap-1 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/90 px-2 py-0.5 text-[10.5px] font-semibold text-slate-800 dark:text-slate-100"
-                      >
-                        <SparkleIcon className="h-2.5 w-2.5 text-coral shrink-0" weight="fill" />
-                        <span>{c.name}</span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleCraft(cid);
-                            triggerSnapFlash("craft");
-                          }}
-                          className="ml-0.5 rounded p-0.25 text-slate-400 hover:text-rose-500 transition cursor-pointer"
-                          aria-label={`移除工艺 ${c.name}`}
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {crafts.map((cid) => {
+                      const c = DETAIL_CRAFT_OPTIONS.find((item) => item.id === cid);
+                      if (!c) return null;
+                      return (
+                        <motion.span
+                          key={cid}
+                          layout={shouldReduceMotion ? false : "position"}
+                          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.88 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
+                          transition={{ type: "spring", duration: 0.24, bounce: 0.12 }}
+                          className="gk-stacked-chip inline-flex items-center gap-1 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/90 px-2 py-0.5 text-[10.5px] font-semibold text-slate-800 dark:text-slate-100"
                         >
-                          <XIcon className="h-2.5 w-2.5" weight="bold" />
-                        </button>
-                      </span>
-                    );
-                  })}
+                          <SparkleIcon className="h-2.5 w-2.5 text-coral shrink-0" weight="fill" />
+                          <span>{c.name}</span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleCraft(cid);
+                              triggerSnapFlash("craft");
+                            }}
+                            className="ml-0.5 rounded p-0.25 text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
+                            aria-label={`移除工艺 ${c.name}`}
+                          >
+                            <XIcon className="h-2.5 w-2.5" weight="bold" />
+                          </button>
+                        </motion.span>
+                      );
+                    })}
+                  </AnimatePresence>
                   {crafts.length < DETAIL_CRAFT_OPTIONS.length && (
                     <span className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300/90 dark:border-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-400">
                       <PlusIcon className="h-2.5 w-2.5" weight="bold" />

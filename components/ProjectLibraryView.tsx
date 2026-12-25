@@ -1,5 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+const clearIdentityTransform = (
+  latest: { scale?: string | number; x?: string | number; y?: string | number },
+  generated: string
+) => {
+  const scaleNum =
+    typeof latest.scale === "number" ? latest.scale : Number(latest.scale ?? 1);
+  const xNum =
+    typeof latest.x === "number" ? latest.x : parseFloat(String(latest.x ?? 0)) || 0;
+  const yNum =
+    typeof latest.y === "number" ? latest.y : parseFloat(String(latest.y ?? 0)) || 0;
+  if (Math.abs(scaleNum - 1) < 0.0005 && Math.abs(xNum) < 0.1 && Math.abs(yNum) < 0.1) {
+    return "none";
+  }
+  return generated;
+};
 import {
   CatalogPaint,
   Language,
@@ -91,11 +108,56 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   const [libraryMode, setLibraryMode] = useState<"projects" | "colors">("projects");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [zoomOrigin, setZoomOrigin] = useState<string>("50% 240px");
+  const libraryShellRef = useRef<HTMLDivElement | null>(null);
+  const savedScrollYRef = useRef<number>(0);
+  const prefersReducedMotion = useReducedMotion();
+
+  const openProjectWithOrigin = (projectId: string, sourceEl?: HTMLElement | null) => {
+    setCardMenuId(null);
+    setCardMenuAnchor(null);
+    setShowFabMenu(false);
+    if (typeof window !== "undefined") {
+      savedScrollYRef.current = window.scrollY;
+    }
+    const shell = libraryShellRef.current;
+    if (sourceEl && shell && typeof window !== "undefined") {
+      const cardRect = sourceEl.getBoundingClientRect();
+      const shellRect = shell.getBoundingClientRect();
+      const shellTopAtZero = shellRect.top + window.scrollY;
+      const cx = cardRect.left + cardRect.width / 2 - shellRect.left;
+      const cy = cardRect.top + cardRect.height / 2 - shellTopAtZero;
+      const clampedX = Math.max(48, Math.min(Math.max(48, shellRect.width - 48), cx));
+      const maxVisibleY = Math.max(120, window.innerHeight - shellTopAtZero - 48);
+      const clampedY = Math.max(48, Math.min(maxVisibleY, cy));
+      setZoomOrigin(`${Math.round(clampedX)}px ${Math.round(clampedY)}px`);
+    } else {
+      setZoomOrigin("50% 240px");
+    }
+    setActiveProjectId(projectId);
+    if (typeof window !== "undefined" && window.scrollY > 12) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      });
+    }
+  };
+
+  const closeProjectToLibrary = () => {
+    setActiveProjectId(null);
+    const targetY = savedScrollYRef.current;
+    if (typeof window !== "undefined") {
+      requestAnimationFrame(() => {
+        if (Math.abs(window.scrollY - targetY) > 4) {
+          window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
+        }
+      });
+    }
+  };
 
   useEffect(() => {
     if (focusProjectId) {
       setLibraryMode("projects");
-      setActiveProjectId(focusProjectId);
+      openProjectWithOrigin(focusProjectId);
       onClearFocusProject?.();
     }
   }, [focusProjectId, onClearFocusProject]);
@@ -146,39 +208,6 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
 
   const activeProject = projects.find((p) => p.id === activeProjectId) || null;
 
-  if (activeProject) {
-    return (
-      <>
-        <PaintProjectDetailView
-          project={activeProject}
-          categories={categories}
-          onChangeCategories={onChangeCategories}
-          catalogPaints={catalogPaints}
-          swatchSettings={swatchSettings}
-          onUpdateSwatchSettings={onUpdateSwatchSettings}
-          onUpdateProject={(updatedOrFn) => {
-            onChangeProjects((prevProjects) =>
-              prevProjects.map((p) => {
-                if (p.id !== activeProject.id) return p;
-                return typeof updatedOrFn === "function" ? updatedOrFn(p) : updatedOrFn;
-              })
-            );
-          }}
-          onDeleteProject={(id) => {
-            onChangeProjects(projects.filter((p) => p.id !== id));
-            setActiveProjectId(null);
-          }}
-          onBack={() => setActiveProjectId(null)}
-          onSendImageToColoring={onSendImageToColoring}
-          isWideMode={isWideMode}
-          onToggleWideMode={onToggleWideMode}
-          isMobileTopBarHidden={isMobileTopBarHidden}
-          lang={lang}
-        />
-      </>
-    );
-  }
-
   const filteredProjects = projects.filter((p) => {
     if (selectedCategoryId === "all") return true;
     if (selectedCategoryId === "uncategorized") return !p.categoryId;
@@ -216,7 +245,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
     setNewProjectTitle("");
     setNewProjectCover("");
     setShowNewProjectModal(false);
-    setActiveProjectId(created.id);
+    openProjectWithOrigin(created.id);
   };
 
   const handleCustomCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -278,7 +307,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
     try {
       const imported = await importGKMixArchive(file, catalogPaints);
       onChangeProjects([imported, ...projects]);
-      setActiveProjectId(imported.id);
+      openProjectWithOrigin(imported.id);
       const swatchCount = imported.parts.reduce((acc, p) => acc + p.nodes.length, 0);
       const parallaxCount = imported.parts.reduce(
         (acc, p) =>
@@ -318,7 +347,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
       setShowScanPosterModal(false);
       setScanPosterFile(null);
       setManualGkmCode("");
-      setActiveProjectId(restored.id);
+      openProjectWithOrigin(restored.id);
       const swatchCount = restored.parts.reduce((acc, p) => acc + p.nodes.length, 0);
       showImportToast(
         `✓ 已从海报/工程码还原「${restored.title}」（${restored.parts.length} 张零件 · ${swatchCount} 组色卡）`
@@ -382,7 +411,72 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   };
 
   return (
-    <div className="relative min-h-[70dvh] space-y-3.5 pb-20 select-none">
+    <div ref={libraryShellRef} className="relative min-h-[70dvh]">
+      <AnimatePresence initial={false} mode="popLayout">
+        {activeProject ? (
+          <motion.div
+            key={`detail-${activeProject.id}`}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.935 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.945 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.12, ease: "easeOut" }
+                : {
+                    duration: 0.24,
+                    ease: [0.32, 0.72, 0, 1],
+                    opacity: { duration: 0.18, ease: "easeOut" },
+                  }
+            }
+            style={{ transformOrigin: zoomOrigin }}
+            transformTemplate={clearIdentityTransform}
+          >
+            <PaintProjectDetailView
+              project={activeProject}
+              categories={categories}
+              onChangeCategories={onChangeCategories}
+              catalogPaints={catalogPaints}
+              swatchSettings={swatchSettings}
+              onUpdateSwatchSettings={onUpdateSwatchSettings}
+              onUpdateProject={(updatedOrFn) => {
+                onChangeProjects((prevProjects) =>
+                  prevProjects.map((p) => {
+                    if (p.id !== activeProject.id) return p;
+                    return typeof updatedOrFn === "function" ? updatedOrFn(p) : updatedOrFn;
+                  })
+                );
+              }}
+              onDeleteProject={(id) => {
+                onChangeProjects(projects.filter((p) => p.id !== id));
+                closeProjectToLibrary();
+              }}
+              onBack={closeProjectToLibrary}
+              onSendImageToColoring={onSendImageToColoring}
+              isWideMode={isWideMode}
+              onToggleWideMode={onToggleWideMode}
+              isMobileTopBarHidden={isMobileTopBarHidden}
+              lang={lang}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="library-grid"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.975 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.12, ease: "easeOut" }
+                : {
+                    duration: 0.22,
+                    ease: [0.32, 0.72, 0, 1],
+                    opacity: { duration: 0.16, ease: "easeOut" },
+                  }
+            }
+            style={{ transformOrigin: zoomOrigin }}
+            transformTemplate={clearIdentityTransform}
+            className="space-y-3.5 pb-20 select-none"
+          >
       {/* 1. Top Segmented Switcher & Category Bar — clean, no backdrop band / blur / heavy shadow */}
       <div className="relative z-20 pt-1 pb-1 space-y-2.5">
         <div className="flex items-center justify-between gap-2 sm:gap-4 w-full pr-11 lg:pr-1.5">
@@ -593,7 +687,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
               return (
                 <div
                   key={proj.id}
-                  onClick={() => setActiveProjectId(proj.id)}
+                  onClick={(e) => openProjectWithOrigin(proj.id, e.currentTarget)}
                   className={`bp-project-card group relative ${
                     isMenuOpen ? "z-50" : "z-10"
                   } flex flex-col rounded-2xl sm:rounded-3xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs hover:shadow-lg hover:border-accent/50 transition cursor-pointer`}
@@ -823,9 +917,22 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
           )}
         </div>
       )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* 3. Bottom-Right Floating Circular + Button (Unified 58x58 FAB, crisp high-contrast popover menu) */}
-      <div className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-[65] overflow-visible">
+      {/* 3. Bottom-Right Floating Circular + Button (Unified 58x58 FAB, outside scaled container so fixed stays viewport-pinned) */}
+      <AnimatePresence initial={false}>
+        {!activeProject && (
+          <motion.div
+            key="library-fab"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+            transformTemplate={clearIdentityTransform}
+            className="fixed bottom-24 right-5 lg:bottom-6 lg:right-6 z-[65] overflow-visible"
+          >
         {showFabMenu && (
           <>
             <div
@@ -941,15 +1048,17 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
             />
           </button>
         </GlisseClearWrapper>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        <input
-          ref={gkmixInputRef}
-          type="file"
-          accept=".gkmix,application/octet-stream,application/json"
-          onChange={handleImportGKMixFile}
-          className="hidden"
-        />
-      </div>
+      <input
+        ref={gkmixInputRef}
+        type="file"
+        accept=".gkmix,application/octet-stream,application/json"
+        onChange={handleImportGKMixFile}
+        className="hidden"
+      />
 
       {/* Modal 1: 新建涂装工程 — Mobile Bottom Sheet / Desktop FAB Popover */}
       <ResponsiveSheet

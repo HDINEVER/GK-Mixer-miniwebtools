@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FloatingSwatchNode, Language, PaintingStep } from "../types";
 import {
   buildStepParams,
@@ -182,6 +183,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
   const [snapFlashStepId, setSnapFlashStepId] = useState<string | null>(null);
   const flashTimerRef = useRef<number | null>(null);
   const pipelineContainerRef = useRef<HTMLDivElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     return () => {
@@ -854,7 +856,8 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
               {/* Top Insertion Zone (Index 0) */}
               {renderDropSlot(0, false)}
 
-              {steps.map((step, index) => {
+              <AnimatePresence initial={false}>
+                {steps.map((step, index) => {
                 const { ratio, pressure, technique, nozzle } = parseStepParams(
                   step.ratioAndPressure,
                   step.nozzle
@@ -868,7 +871,20 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                 const isLast = index === steps.length - 1;
 
                 return (
-                  <React.Fragment key={step.id}>
+                  <motion.div
+                    key={step.id}
+                    layout={shouldReduceMotion ? false : "position"}
+                    initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
+                    transition={{
+                      layout: { type: "spring", duration: 0.3, bounce: 0.12 },
+                      opacity: { duration: 0.16, ease: [0.23, 1, 0.32, 1] },
+                      scale: { duration: 0.18, ease: [0.23, 1, 0.32, 1] },
+                      y: { duration: 0.18, ease: [0.23, 1, 0.32, 1] },
+                    }}
+                    className={`relative ${openMenu?.stepId === step.id ? "z-50" : "z-10"}`}
+                  >
                     <div
                       draggable={openMenu === null}
                       onDragStart={(e) =>
@@ -891,7 +907,7 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
                           : isLast
                           ? "rounded-t-xl rounded-b-2xl"
                           : "rounded-xl"
-                      } ${openMenu?.stepId === step.id ? "z-50" : "z-10"} ${
+                      } ${
                         isDraggingSelf ? "opacity-45 scale-[0.99]" : ""
                       } ${snapFlashStepId === step.id ? "gk-block-snap-pop" : ""}`}
                     >
@@ -1224,9 +1240,10 @@ export const PaintingStepBuilderView: React.FC<PaintingStepBuilderViewProps> = (
 
                     {/* Seam Connector + Magnetic Insert Drop Bar Between Consecutive Blocks */}
                     {renderDropSlot(index + 1, !isLast)}
-                  </React.Fragment>
+                  </motion.div>
                 );
               })}
+              </AnimatePresence>
             </div>
           )}
         </div>

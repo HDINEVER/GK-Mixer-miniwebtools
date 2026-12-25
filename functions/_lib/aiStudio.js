@@ -1659,7 +1659,11 @@ export async function callOpenAiCompatibleImage({
       images.forEach((img, idx) => {
         const parsed = parseDataUri(img);
         const bytes = base64ToUint8Array(parsed.base64);
-        const ext = parsed.mimeType.includes("png") ? "png" : "jpg";
+        const ext = parsed.mimeType.includes("png")
+          ? "png"
+          : parsed.mimeType.includes("webp")
+          ? "webp"
+          : "jpg";
         const blob = new Blob([bytes], { type: parsed.mimeType });
         form.append(useArrayField ? "image[]" : "image", blob, `ref_${idx}.${ext}`);
       });
@@ -1864,7 +1868,7 @@ export async function callQuickRouterImage({
 // ==========================================
 // Unified Request Handlers (used by Cloudflare Pages Functions & Vite Dev Server)
 // ==========================================
-const SAFE_PRESET_STYLE_REF_RE = /^\/ai-style-refs\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
+const SAFE_PRESET_STYLE_REF_RE = /^\/ai-style-(?:refs|thumbs)\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
 
 export function assemblePromptFromBlocks(promptBlocks, fallbackPrompt, styleRefAttached) {
   if (Array.isArray(promptBlocks) && promptBlocks.length > 0) {

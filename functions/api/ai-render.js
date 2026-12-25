@@ -30,14 +30,19 @@ export async function onRequest(context) {
     request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
     "unknown";
 
-  const SAFE_STYLE_REF_RE = /^\/ai-style-refs\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
+  const SAFE_STYLE_REF_RE = /^\/ai-style-(?:refs|thumbs)\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
 
   const loadStaticAsset = async (assetPath) => {
     if (!SAFE_STYLE_REF_RE.test(assetPath)) return null;
 
-    // 1. Prefer private Cloudflare R2 bucket (keeps style reference photos out of public GitHub)
-    const fileName = assetPath.replace(/^\/ai-style-refs\//, "");
-    if (env && env.STYLE_REFS_R2 && typeof env.STYLE_REFS_R2.get === "function") {
+    // 1. For private `/ai-style-refs/*`, prefer private Cloudflare R2 bucket first
+    if (
+      assetPath.startsWith("/ai-style-refs/") &&
+      env &&
+      env.STYLE_REFS_R2 &&
+      typeof env.STYLE_REFS_R2.get === "function"
+    ) {
+      const fileName = assetPath.replace(/^\/ai-style-refs\//, "");
       try {
         let obj = await env.STYLE_REFS_R2.get(fileName);
         if (!obj) {

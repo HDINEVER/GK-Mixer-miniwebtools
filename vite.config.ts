@@ -99,7 +99,7 @@ function aiStudioProxy(env: Record<string, string>): Plugin {
     }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     const loadStaticAsset = async (assetPath: string) => {
-      if (!/^\/ai-style-refs\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(assetPath)) {
+      if (!/^\/ai-style-(?:refs|thumbs)\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(assetPath)) {
         return null;
       }
       const cleanRel = assetPath.replace(/^\/+/, '');
